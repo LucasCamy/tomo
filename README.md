@@ -4,7 +4,7 @@ Extensao para **Google Chrome**, **Microsoft Edge** e **Brave** (Manifest V3) cr
 
 A estante funciona sem conta. Seus dados ficam no navegador (IndexedDB). Exportar e importar JSON continua disponível com ou sem o Google. Para compartilhar mudanças entre dispositivos, ative o [Google Drive opcional](docs/google-drive.md) na extensão e na web com a mesma conta.
 
-> **Já usa o Tomo?** [Atualize sem remover a extensão](#atualizar).
+> **Já usa o Tomo?** [Atualize na mesma pasta](#atualizar) ou [migre para o ID fixo com backup](docs/release-1.5.0.md#como-migrar-sem-perder-os-links).
 >
 > **Primeira instalação:** [**Baixar ultima versao (.zip) em Releases**](https://github.com/LucasCamy/tomo/releases/latest)
 
@@ -25,7 +25,7 @@ Cada origem (protocolo, endereço e porta) e perfil do navegador tem seu própri
 
 A web permite criar coleções, cadastrar links, atualizar capítulos, pesquisar e usar o mesmo JSON da extensão. Capas incorporadas aparecem normalmente. URLs de imagens externas ficam preservadas no arquivo, sem carregamento automático na web. O backup em arquivo fixo depende do suporte do navegador. Captura de abas, auditoria de sites, popup, atalhos globais e atualização da extensão continuam exclusivos da extensão.
 
-O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. A integração opcional com o [Google Drive](docs/google-drive.md) está em teste. Os recursos sociais continuam no [plano de evolução](docs/plano-homelab.md).
+O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). Os recursos sociais continuam no [plano de evolução](docs/plano-homelab.md).
 
 ### Publicação da web
 
