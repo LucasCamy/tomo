@@ -3,6 +3,7 @@ import { socialRequest } from './login';
 export type SocialProfile = { handle: string; name: string };
 export type SocialAction = 'request' | 'accept' | 'decline' | 'cancel' | 'remove' | 'block' | 'unblock';
 export type SocialState = {
+  admin?: boolean;
   profile: SocialProfile | null;
   friends: SocialProfile[];
   incoming: SocialProfile[];

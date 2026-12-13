@@ -93,6 +93,7 @@ export function subscribe(listener: () => void) {
 export const snapshot = () => state;
 
 const limits = new Map([
+  ['report_limit', 'Cada conta pode enviar até 5 denúncias em 24 horas. Tente novamente mais tarde.'],
   ['friend_limit', 'O limite é de 200 amigos por conta. Uma das contas atingiu esse limite.'],
   ['request_limit', 'Você atingiu o limite de 30 pedidos de amizade por dia. Tente novamente após 00h UTC.'],
   ['shelf_limit', 'Você pode manter até 20 coleções publicadas. Atualize uma coleção existente ou remova uma publicação.'],
@@ -106,7 +107,12 @@ function endSession(next: Status) {
   update(next);
 }
 
-export async function socialRequest(operation: 'social_delete' | 'social_state' | 'social_action' | 'social_profile' | 'shelf_publish' | 'shelf_remove' | 'shelf_action' | 'shelf_list', body: object): Promise<unknown> {
+type SocialOperation =
+  | 'social_delete' | 'social_state' | 'social_action' | 'social_profile' | 'social_report'
+  | 'shelf_publish' | 'shelf_remove' | 'shelf_action' | 'shelf_list'
+  | 'admin_dashboard' | 'admin_action';
+
+export async function socialRequest(operation: SocialOperation, body: object): Promise<unknown> {
   const active = token;
   if (!active) throw new Error('Entre no Tomo Social.');
   let res: Response;

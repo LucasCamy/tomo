@@ -39,6 +39,12 @@ Cada conta pode ter 200 amigos, enviar 30 pedidos de amizade e 100 convites de l
 
 Para apagar sua conta, vá a **Social → Editar perfil → Excluir conta social**. Se ainda não criou o perfil, use **Meu perfil**. Confira a conta exibida e leia os efeitos da exclusão antes de confirmar.
 
+### Administração e denúncias na web
+
+Em **Social**, use **Denunciar** ao lado do perfil ou **Bloqueios → Denunciar por @usuário** e escolha o motivo. Bloquear e denunciar são ações independentes.
+
+A única conta autorizada no servidor encontra **Social → Administração** no [Tomo Web](https://tomo.cloudlane.com.br/). O painel mostra contas com login nos últimos sete dias, suspensões, denúncias e o espaço ocupado pelos itens compartilhados no banco. Esse total exclui arquivos locais, Drive, backups e o restante do banco. A busca usa o @usuário. Suspender encerra as sessões sociais e reativar permite entrar novamente. Consulte o [guia de operação](k8s/social/README.md) e a [decisão de acesso](docs/adr/0013-administracao.md).
+
 ### Compartilhar uma coleção privada
 
 Abra uma aba com links, use **Preparar compartilhamento** ao lado da engrenagem, marque os itens e edite os títulos ou endereços da cópia. A prévia remove credenciais, parâmetros e fragmentos. Confira se os endereços ainda funcionam e se o caminho tem informações pessoais. **Copiar texto** usa a área de transferência do dispositivo. A estante original permanece intacta.

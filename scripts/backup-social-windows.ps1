@@ -8,6 +8,7 @@ $folder = Join-Path $env:LOCALAPPDATA 'Tomo\Backups'
 $tables = @('auth.users','auth.identities','tomo_social.participants','tomo_social.shared_shelves',
   'tomo_private.readers','tomo_private.profiles','tomo_private.friendships','tomo_private.blocks',
   'tomo_private.registration','tomo_private.suspended','tomo_private.daily_usage')
+$adminTables = @('tomo_private.admin_owner','tomo_private.reports','tomo_private.admin_audit')
 function Invoke-TomoArchiveTool([string[]]$Arguments, [byte[]]$Bytes) {
   $start = [Diagnostics.ProcessStartInfo]::new('kubectl')
   $start.UseShellExecute = $false
@@ -33,7 +34,7 @@ function Invoke-TomoArchiveTool([string[]]$Arguments, [byte[]]$Bytes) {
 }
 if (!$Verify) {
   $options = @('pg_dump','-h','127.0.0.1','-U','supabase_admin','-d','postgres','--data-only','-Fc','--strict-names')
-  foreach ($table in $tables) { $options += @('-t',$table) }
+  foreach ($table in ($tables + $adminTables)) { $options += @('-t',$table) }
   $archive = Invoke-TomoArchiveTool $options
   $sealed = [Security.Cryptography.ProtectedData]::Protect($archive,$null,$scope)
   [void][IO.Directory]::CreateDirectory($folder)
@@ -42,6 +43,7 @@ if (!$Verify) {
 }
 $copy = [Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($Verify),$null,$scope)
 $listing = [Text.Encoding]::UTF8.GetString((Invoke-TomoArchiveTool @('pg_restore','-l') $copy))
+if ($archive -or $listing.Contains('TABLE DATA tomo_private admin_owner ')) { $tables += $adminTables }
 foreach ($table in $tables) {
   if (!$listing.Contains('TABLE DATA ' + $table.Replace('.',' ') + ' ')) { throw "Tabela ausente $table" }
 }

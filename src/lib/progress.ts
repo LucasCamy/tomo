@@ -186,11 +186,7 @@ export function rewriteUrlDomain(
   if (!safe) return null;
   try {
     const parsed = new URL(safe);
-    const hadWww = /^www\./i.test(parsed.hostname);
-    const cleanTarget = targetHost.replace(/^www\./i, '').toLowerCase();
-    parsed.hostname = hadWww && !cleanTarget.startsWith('www.')
-      ? cleanTarget
-      : cleanTarget;
+    parsed.hostname = targetHost.replace(/^www\./i, '').toLowerCase();
     parsed.protocol = targetProtocol;
     return parsed.toString();
   } catch {

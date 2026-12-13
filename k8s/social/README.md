@@ -1,10 +1,17 @@
 # Operação do Supabase do Tomo
 
+## Fase 6.2 · Administração no Tomo Web
+
+1. Com a fase 6.1 ativa, valide um dump antes da alteração. Execute `node scripts/provision-social.mjs admin` para aplicar a 007 e conceder leitura ao papel de backup.
+2. No banco administrativo, confirme a conta Google verificada com o titular e identifique seu UUID em auth.users. Evite registrar e-mails e IDs no repositório. No PowerShell, com o UUID em $id, execute `$id | node scripts/provision-social.mjs owner`. O comando aceita só um titular e recusa substituições. A exclusão da conta exige novo provisionamento explícito.
+3. Aplique `kubectl apply -f k8s/social/backup.yaml`. Verifique as 14 tabelas do dump, incluindo admin_owner, reports e admin_audit. Para recuperar um dump 6.2, instale a 007 após a 006 antes de importar e reconfira o único vínculo administrativo antes de liberar o tráfego.
+4. Publique a PWA e o proxy juntos. Confira **Social → Administração** na conta autorizada e a ausência em uma conta comum. A autorização é validada no banco em cada chamada. Nunca atribua acesso pelo @usuário. A suspensão pela CLI permanece uma operação de contingência separada do histórico do painel.
+
 Na fase 5.3 usamos o namespace `tomo` do K3s. Os serviços são ClusterIP. A política de entrada permite ao pod `tomo-web` alcançar `auth:9999` e `rest:3000`. Só Auth, REST e o backup podem acessar `db:5432` pela rede dos pods. Na instalação base, cadastro e provedores estão desativados. Com as fases 5.4 e 5.5 o Nginx encaminha o login e as três funções de compartilhamento. A API só expõe o esquema `tomo_social`.
 
 ## Cadastro pelo Google na fase 6.1
 
-Para atualizar a partir da 1.8.0, confira o contexto do K3s e faça um backup **com o CronJob anterior**. A nova definição exige todas as tabelas da migração 006. O comando `public` instala a migração com o cadastro inicialmente pausado. Reaplicá-la preserva o estado escolhido. Não reaplique as fases antigas a um banco migrado.
+Para atualizar a partir da 1.8.0, confira o contexto do K3s e faça um backup **com o CronJob anterior**. O CronJob atual exige também a migração 007. Aplique a 007 antes de atualizar o CronJob ou use a versão do CronJob correspondente à 006. O comando `public` instala a migração com o cadastro inicialmente pausado. Reaplicá-la preserva o estado escolhido. Não reaplique as fases antigas a um banco migrado.
 
 ```powershell
 kubectl config current-context
@@ -27,7 +34,7 @@ Valide o dump, publique o proxy e os clientes atualizados e teste o acesso exist
 | Suspender o acesso de uma conta e revogar sessões | `Read-Host 'UUID da conta' \| node scripts/provision-social.mjs suspend` |
 | Permitir nova entrada dessa conta | `Read-Host 'UUID da conta' \| node scripts/provision-social.mjs resume` |
 
-Os comandos usam o contexto administrativo atual e o namespace `tomo`. Para suspender, confira a identidade no banco administrativo e use o UUID de `auth.users.id`, estável mesmo se o @usuário mudar. A suspensão preserva os dados e a reativação exige nova autenticação. Nenhum comando de administração fica exposto na API. Em incidente, pause novos cadastros antes de investigar. Uma reversão do cliente deve preservar as proteções da migração 006.
+Os comandos usam o contexto administrativo atual e o namespace `tomo`. Para suspender, confira a identidade no banco administrativo e use o UUID de `auth.users.id`, estável mesmo se o @usuário mudar. A suspensão preserva os dados e a reativação exige nova autenticação. Os comandos de provisionamento permanecem fora da API. Em incidente, pause novos cadastros antes de investigar. Uma reversão do cliente deve preservar as proteções da migração 006.
 
 O Nginx aplica orçamentos separados de 30 requisições por minuto ao início do login e à troca do código, com rajada de 10 por rota e endereço de origem imediato. O retorno OAuth tem limite próprio de três requisições por segundo, com rajada de 12. O limite geral da API também se aplica à troca do código. Excesso retorna HTTP 429. Um proxy ou NAT pode agregar vários usuários no mesmo endereço. Monitore recusas e avalie limites adicionais na borda. Cabeçalhos de IP enviados pelo cliente não são confiáveis.
 

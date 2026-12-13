@@ -1,5 +1,6 @@
 import { SocialArea } from '../social/SocialArea';
-import { SocialPanel } from '../social/SocialPanel';
+import { SettingsDialog, useDashboardSettings } from './SettingsDialog';
+import { itemsInTab, unsavedUrls } from './shelfSelectors';
 import {
   useCallback,
   useEffect,
@@ -11,7 +12,6 @@ import {
 } from 'react';
 import {
   AlertCircle,
-  AlertTriangle,
   ArrowDown,
   ArrowDownAZ,
   ArrowUp,
@@ -19,32 +19,25 @@ import {
   CircleCheck,
   Clock,
   Download,
-  ExternalLink,
   FolderInput,
   FolderPlus,
-  Globe,
   Grid2x2,
-  HardDrive,
   UsersRound,
   ImagePlus,
   Keyboard,
   Layers,
-  Link2,
   List,
   Moon,
   Plus,
   RefreshCw,
-  RotateCw,
   Search,
   Settings2,
   Settings,
   Cloud,
   Share2,
-  ShieldCheck,
   Sparkles,
   Sun,
   Trash2,
-  Unlink,
   Upload,
   X,
 } from 'lucide-react';
@@ -65,11 +58,6 @@ import {
 } from '../components/ShelfIcons';
 import { parseAndValidateBackupJson } from '../lib/backup';
 import {
-  auditAndSyncShelfLinks,
-  type ShelfSyncProgress,
-  type ShelfSyncSummary,
-} from '../lib/shelfSync';
-import {
   canDisplayShelfImage,
   isChromeExtensionEnv,
   closeBrowserTabs,
@@ -88,7 +76,6 @@ import {
   exportShelfBackupJson,
   importShelfBackupJson,
   loadShelfState,
-  migrateSavedLinksDomain,
   reorderCollectionTab,
   subscribeShelfUpdates,
   updateCollectionTab,
@@ -97,8 +84,6 @@ import {
 import {
   detectProgressFromTab,
   findMatchingSavedItem,
-  normalizeDomainHost,
-  rewriteUrlDomain,
   sanitizeCoverSource,
   sanitizeHttpUrl,
   stepProgressLabel,
@@ -110,23 +95,7 @@ import {
   setPreferredTabId,
   type ExtensionShortcutInfo,
 } from '../lib/shortcuts';
-import {
-  getLinkedBackupStatus,
-  isFileSyncSupported,
-  pickAndLinkBackupFile,
-  pullFromLinkedBackupFile,
-  syncToLinkedBackupFile,
-  unlinkBackupFile,
-  type LinkedBackupStatus,
-} from '../lib/fileSync';
 import { applyTheme, getInitialTheme, type ThemeMode } from '../lib/theme';
-import {
-  GITHUB_RELEASES_PAGE,
-  checkGitHubReleaseUpdate,
-  getCurrentExtensionVersion,
-  triggerExtensionReload,
-  type UpdateCheckResult,
-} from '../lib/updater';
 import type {
   BrowserTabSnapshot,
   CollectionTab,
@@ -139,7 +108,6 @@ import type {
 
 type SortOption = 'updated' | 'title' | 'created';
 type DensityMode = 'gallery' | 'compact';
-type SyncModalTab = 'app' | 'drive' | 'audit' | 'backup' | 'domain' | 'version' | 'social';
 
 const VIEW_DENSITY_KEY = 'tomo_view_density';
 
@@ -181,7 +149,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Feedback global discreto
-  const [bannerMsg, setBannerMsg] = useState<string | null>(null);
+  const [bannerMsg, showBanner] = useState<string | null>(null);
 
   // Modal Criar / Editar Link
   const [itemModalOpen, setItemModalOpen] = useState(false);
@@ -245,43 +213,6 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
     []
   );
 
-  // Modal Sincronizacao Local (.json), Migracao de Dominio e Atualizacao (GitHub)
-  const extVersion = useMemo(() => getCurrentExtensionVersion(), []);
-  const [syncModalOpen, setSyncModalOpen] = useState(false);
-  const [syncModalTab, setSyncModalTab] = useState<SyncModalTab>('backup');
-  const [linkedBackup, setLinkedBackup] = useState<LinkedBackupStatus>(() => ({
-    supported: isFileSyncSupported(),
-    linked: false,
-    permission: isFileSyncSupported() ? 'prompt' : 'unsupported',
-  }));
-  const [syncBusy, setSyncBusy] = useState(false);
-  const [syncFeedback, setSyncFeedback] = useState<{
-    tone: 'success' | 'warning' | 'error';
-    message: string;
-  } | null>(null);
-  const [domainOld, setDomainOld] = useState('');
-  const [domainNew, setDomainNew] = useState('');
-  const [domainBusy, setDomainBusy] = useState(false);
-  const [domainFeedback, setDomainFeedback] = useState<{
-    tone: 'success' | 'warning' | 'error';
-    message: string;
-  } | null>(null);
-  const [updateChecking, setUpdateChecking] = useState(false);
-  const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(
-    null
-  );
-  const [updateError, setUpdateError] = useState('');
-  // Auditoria e Sincronizacao de Links da Estante
-  const [auditScope, setAuditScope] = useState<'current' | 'all'>('current');
-  const [auditCheckHealth, setAuditCheckHealth] = useState(true);
-  const [auditFillCovers, setAuditFillCovers] = useState(true);
-  const [auditForceCovers, setAuditForceCovers] = useState(false);
-  const [auditRunning, setAuditRunning] = useState(false);
-  const [auditProgress, setAuditProgress] = useState<ShelfSyncProgress | null>(null);
-  const [auditSummary, setAuditSummary] = useState<ShelfSyncSummary | null>(null);
-  const auditAbortControllerRef = useRef<AbortController | null>(null);
-  const prevShelfFingerprintRef = useRef<string | null>(null);
-
   const refreshShelf = useCallback(async () => {
     const state = await loadShelfState();
     setTabs(state.tabs);
@@ -293,54 +224,10 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
 
   useEffect(() => {
     refreshShelf();
-    getLinkedBackupStatus().then(setLinkedBackup);
     return subscribeShelfUpdates(() => {
       refreshShelf();
     });
   }, [refreshShelf]);
-
-  const shelfFingerprint = useMemo(() => {
-    if (loading) return '';
-    const tabSig = tabs
-      .map((t) => `${t.id}:${t.order}:${t.updatedAt}`)
-      .join('|');
-    const itemSig = items
-      .map((i) => `${i.id}:${i.tabId}:${i.updatedAt}`)
-      .join('|');
-    return `${tabSig}##${itemSig}`;
-  }, [loading, tabs, items]);
-
-  // Gravacao automatica no arquivo .json vinculado sempre que a estante mudar
-  useEffect(() => {
-    if (loading || !shelfFingerprint) return;
-
-    if (prevShelfFingerprintRef.current === null) {
-      prevShelfFingerprintRef.current = shelfFingerprint;
-      return;
-    }
-
-    if (prevShelfFingerprintRef.current === shelfFingerprint) {
-      return;
-    }
-
-    prevShelfFingerprintRef.current = shelfFingerprint;
-
-    if (!linkedBackup.linked || linkedBackup.permission !== 'granted') {
-      return;
-    }
-
-    const timer = window.setTimeout(() => {
-      syncToLinkedBackupFile({ requestPermission: false })
-        .then((res) => {
-          setLinkedBackup(res.status);
-        })
-        .catch(() => {
-          // mantem estado atual sem interromper uso caso o arquivo esteja bloqueado
-        });
-    }, 450);
-
-    return () => window.clearTimeout(timer);
-  }, [loading, shelfFingerprint, linkedBackup.linked, linkedBackup.permission]);
 
   useEffect(() => {
     applyTheme(theme);
@@ -371,17 +258,14 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
     setShortcutsModalOpen(true);
   }, []);
 
-  const openSyncModal = useCallback(
-    async (initialTab?: SyncModalTab) => {
-      setSyncFeedback(null);
-      setDomainFeedback(null);
-      setSyncModalTab(previous => initialTab ?? (['social','drive','backup'].includes(previous) ? previous : 'backup'));
-      const status = await getLinkedBackupStatus();
-      setLinkedBackup(status);
-      setSyncModalOpen(true);
-    },
-    []
-  );
+  const currentItems = useMemo(() => itemsInTab(items, activeTabId), [items, activeTabId]);
+  const savedUrls = useMemo(() => new Set(items.map(item => item.url)), [items]);
+  const defaultTabId = activeTabId !== 'ALL' ? activeTabId : (tabs[0]?.id ?? '');
+  const { openSyncModal, openSettings, syncModalOpen, dialog } = useDashboardSettings({
+    items, currentItems, tabs, loading, showBanner, refreshShelf, inExtension, appPanel, drivePanel,
+  });
+  const { extVersion, updateResult } = dialog.version;
+  const { linkedBackup, syncBusy, handleManualSyncToLinkedFile } = dialog.backup;
 
   const anyModalOpen =
     itemModalOpen ||
@@ -421,38 +305,13 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
 
       if (event.key === 'n' || event.key === 'N') {
         event.preventDefault();
-        const defaultTabId =
-          activeTabId !== 'ALL' ? activeTabId : (tabs[0]?.id ?? '');
-        setEditingItem(null);
-        setFormTitle('');
-        setFormUrl('');
-        setFormTabId(defaultTabId);
-        setFormProgress('');
-        setFormStatus('reading');
-        setFormCover('');
-        setFormNotes('');
-        setFormPinned(false);
-        setFormError('');
-        setItemModalOpen(true);
+        openCreateItemModal();
         return;
       }
 
       if (inExtension && (event.key === 'g' || event.key === 'G')) {
         event.preventDefault();
-        const defaultTarget =
-          activeTabId !== 'ALL' ? activeTabId : (tabs[0]?.id ?? '');
-        setBatchTargetTabId(defaultTarget);
-        listOpenBrowserTabs().then((list) => {
-          setOpenBrowserTabs(list);
-          const unsaved = new Set<string>();
-          for (const bt of list) {
-            if (!items.some((it) => it.url === bt.url)) {
-              unsaved.add(bt.url);
-            }
-          }
-          setSelectedBrowserUrls(unsaved);
-          setBatchModalOpen(true);
-        });
+        void openBatchTabs({ enrichCovers: false });
         return;
       }
 
@@ -475,11 +334,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [anyModalOpen, socialOpen, activeTabId, tabs, items, openShortcutsModal]);
-
-  const showBanner = (msg: string) => {
-    setBannerMsg(msg);
-  };
+  }, [anyModalOpen, socialOpen, defaultTabId, tabs, savedUrls, openShortcutsModal]);
 
   const tabNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -500,9 +355,8 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
   const filteredItems = useMemo(() => {
     const normSearch = searchQuery.trim().toLowerCase();
 
-    return items
+    return currentItems
       .filter((item) => {
-        if (activeTabId !== 'ALL' && item.tabId !== activeTabId) return false;
         if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
 
         if (normSearch) {
@@ -527,20 +381,17 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
         }
         return b.updatedAt.localeCompare(a.updatedAt);
       });
-  }, [items, activeTabId, statusFilter, searchQuery, sortBy, tabNameById]);
+  }, [currentItems, statusFilter, searchQuery, sortBy, tabNameById]);
 
   const activeTabObj = useMemo(
     () => tabs.find((t) => t.id === activeTabId) ?? null,
     [tabs, activeTabId]
   );
 
-  const readingCountInView = useMemo(() => {
-    const base =
-      activeTabId === 'ALL'
-        ? items
-        : items.filter((item) => item.tabId === activeTabId);
-    return base.filter((i) => i.status === 'reading').length;
-  }, [items, activeTabId]);
+  const readingCountInView = useMemo(
+    () => currentItems.filter(item => item.status === 'reading').length,
+    [currentItems],
+  );
 
   const sortOptions = useMemo<DropdownOption<SortOption>[]>(
     () => [
@@ -604,63 +455,6 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
     ];
   }, [tabs, editingTab]);
 
-  const savedDomainStats = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const item of items) {
-      const parsed = normalizeDomainHost(item.domain);
-      const host = parsed ? parsed.host : item.domain.toLowerCase();
-      if (!host) continue;
-      counts.set(host, (counts.get(host) ?? 0) + 1);
-    }
-    return [...counts.entries()]
-      .map(([domain, count]) => ({ domain, count }))
-      .sort((a, b) => b.count - a.count || a.domain.localeCompare(b.domain));
-  }, [items]);
-
-  const savedDomainOptions = useMemo<DropdownOption<string>[]>(
-    () =>
-      savedDomainStats.map((entry) => ({
-        value: entry.domain,
-        label: `${entry.domain} (${entry.count} ${
-          entry.count === 1 ? 'link' : 'links'
-        })`,
-        icon: <Globe size={15} />,
-      })),
-    [savedDomainStats]
-  );
-
-  useEffect(() => {
-    if (savedDomainStats.length === 0) {
-      if (domainOld) setDomainOld('');
-      return;
-    }
-    if (!domainOld || !savedDomainStats.some((s) => s.domain === domainOld)) {
-      setDomainOld(savedDomainStats[0].domain);
-    }
-  }, [savedDomainStats, domainOld]);
-
-  const domainMigrationPreview = useMemo(() => {
-    if (!domainOld) return null;
-    const matching = items.filter((it) => {
-      const parsed = normalizeDomainHost(it.domain);
-      const host = parsed ? parsed.host : it.domain.toLowerCase();
-      return host === domainOld;
-    });
-    if (matching.length === 0) return null;
-    const parsedNew = normalizeDomainHost(domainNew);
-    const sample = matching[0];
-    const sampleAfter =
-      parsedNew && parsedNew.host !== domainOld
-        ? rewriteUrlDomain(sample.url, parsedNew.host, parsedNew.protocol)
-        : null;
-    return {
-      count: matching.length,
-      sampleBefore: sample.url,
-      sampleAfter,
-      parsedNew,
-    };
-  }, [items, domainOld, domainNew]);
-
   const handleCoverBlobSelected = async (blob: Blob | undefined | null) => {
     if (!blob || !blob.type.startsWith('image/')) return;
     setCoverUploading(true);
@@ -695,35 +489,23 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
   };
 
   // Abertura de modais
-  const openCreateItemModal = () => {
-    const defaultTabId =
-      activeTabId !== 'ALL' ? activeTabId : (tabs[0]?.id ?? '');
-    setEditingItem(null);
-    setFormTitle('');
-    setFormUrl('');
-    setFormTabId(defaultTabId);
-    setFormProgress('');
-    setFormStatus('reading');
-    setFormCover('');
-    setFormNotes('');
-    setFormPinned(false);
-    setFormError('');
-    setItemModalOpen(true);
-  };
-
-  const openEditItemModal = (item: SavedLinkItem) => {
+  function openItemModal(item: SavedLinkItem | null) {
     setEditingItem(item);
-    setFormTitle(item.title);
-    setFormUrl(item.url);
-    setFormTabId(item.tabId);
-    setFormProgress(item.progressLabel ?? '');
-    setFormStatus(item.status);
-    setFormCover(item.coverImage ?? '');
-    setFormNotes(item.notes ?? '');
-    setFormPinned(item.pinned);
+    setFormTitle(item?.title ?? '');
+    setFormUrl(item?.url ?? '');
+    setFormTabId(item?.tabId ?? defaultTabId);
+    setFormProgress(item?.progressLabel ?? '');
+    setFormStatus(item?.status ?? 'reading');
+    setFormCover(item?.coverImage ?? '');
+    setFormNotes(item?.notes ?? '');
+    setFormPinned(item?.pinned ?? false);
     setFormError('');
     setItemModalOpen(true);
-  };
+  }
+
+  function openCreateItemModal() {
+    openItemModal(null);
+  }
 
   const handleSaveItemForm = async () => {
     setFormError('');
@@ -941,33 +723,27 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
   };
 
   // Guardar abas abertas em lote
-  const openBatchTabsModal = async () => {
-    const defaultTarget =
-      activeTabId !== 'ALL' ? activeTabId : (tabs[0]?.id ?? '');
-    setBatchTargetTabId(defaultTarget);
+  const openBatchTabsModal = () => openBatchTabs({ enrichCovers: true });
+
+  async function openBatchTabs({ enrichCovers }: { enrichCovers: boolean }) {
+    setBatchTargetTabId(defaultTabId);
     const list = await listOpenBrowserTabs();
     setOpenBrowserTabs(list);
-
-    const unsavedUrls = new Set<string>();
-    for (const bt of list) {
-      const alreadySaved = items.some((it) => it.url === bt.url);
-      if (!alreadySaved) {
-        unsavedUrls.add(bt.url);
-      }
-    }
-    setSelectedBrowserUrls(unsavedUrls);
+    setSelectedBrowserUrls(unsavedUrls(list, savedUrls));
     setBatchModalOpen(true);
+    if (!enrichCovers) return;
 
     // Enriquece em segundo plano com capas detectadas enquanto o usuario revisa
-    enrichOpenTabsWithCovers(list).then((enriched) => {
-      setOpenBrowserTabs((current) =>
-        current.map((curr) => {
-          const match = enriched.find((e) => e.url === curr.url);
-          return match?.ogImageUrl ? { ...curr, ogImageUrl: match.ogImageUrl } : curr;
-        })
-      );
-    });
-  };
+    const enriched = await enrichOpenTabsWithCovers(list);
+    const firstByUrl = new Map<string, BrowserTabSnapshot>();
+    for (const tab of enriched) {
+      if (!firstByUrl.has(tab.url)) firstByUrl.set(tab.url, tab);
+    }
+    setOpenBrowserTabs(current => current.map(tab => {
+      const cover = firstByUrl.get(tab.url)?.ogImageUrl;
+      return cover ? { ...tab, ogImageUrl: cover } : tab;
+    }));
+  }
 
   const handleSaveSelectedBrowserTabs = async (closeAfter: boolean) => {
     if (!batchTargetTabId || selectedBrowserUrls.size === 0 || batchSaving) return;
@@ -1072,237 +848,8 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
     }
   };
 
-  // Sincronizacao local automatica (.json fixo) e verificacao de versao (GitHub)
-  const formatSyncTimestamp = (iso?: string): string => {
-    if (!iso) return '';
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) return '';
-    return date.toLocaleString('pt-BR', {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  };
-
-  const handlePickBackupFile = async () => {
-    setSyncBusy(true);
-    setSyncFeedback(null);
-    try {
-      const status = await pickAndLinkBackupFile();
-      if (!status) return;
-      setLinkedBackup(status);
-      setSyncFeedback({
-        tone: 'success',
-        message: `Arquivo "${status.fileName}" vinculado e atualizado automaticamente.`,
-      });
-      showBanner(
-        `Backup automatico ativado em "${status.fileName}".`
-      );
-    } catch (err) {
-      setSyncFeedback({
-        tone: 'error',
-        message:
-          err instanceof Error
-            ? err.message
-            : 'Nao foi possivel vincular o arquivo local.',
-      });
-    } finally {
-      setSyncBusy(false);
-    }
-  };
-
-  const handleManualSyncToLinkedFile = async (fromSidebar = false) => {
-    setSyncBusy(true);
-    setSyncFeedback(null);
-    try {
-      const result = await syncToLinkedBackupFile({ requestPermission: true });
-      setLinkedBackup(result.status);
-      if (result.synced) {
-        const msg = `Backup atualizado em "${result.status.fileName ?? 'arquivo local'}".`;
-        if (fromSidebar) {
-          showBanner(msg);
-        } else {
-          setSyncFeedback({ tone: 'success', message: msg });
-        }
-      } else if (result.needsPermission) {
-        const warnMsg =
-          'Permissao de gravacao nao concedida. Autorize o acesso ao arquivo para ativar.';
-        if (fromSidebar) {
-          setSyncModalTab('backup');
-          setSyncModalOpen(true);
-        }
-        setSyncFeedback({ tone: 'warning', message: warnMsg });
-      }
-    } catch (err) {
-      const errMsg =
-        err instanceof Error
-          ? err.message
-          : 'Falha ao gravar no arquivo vinculado.';
-      if (fromSidebar) {
-        setSyncModalTab('backup');
-        setSyncModalOpen(true);
-      }
-      setSyncFeedback({ tone: 'error', message: errMsg });
-    } finally {
-      setSyncBusy(false);
-    }
-  };
-
-  const handlePullFromLinkedFile = async () => {
-    setSyncBusy(true);
-    setSyncFeedback(null);
-    try {
-      const summary = await pullFromLinkedBackupFile('merge');
-      await refreshShelf();
-      const msg = `Leitura concluida: ${summary.itemsImported} novos links, ${summary.itemsUpdated} verificados/atualizados.`;
-      setSyncFeedback({ tone: 'success', message: msg });
-      showBanner(msg);
-    } catch (err) {
-      setSyncFeedback({
-        tone: 'error',
-        message:
-          err instanceof Error
-            ? err.message
-            : 'Nao foi possivel ler o arquivo vinculado.',
-      });
-    } finally {
-      setSyncBusy(false);
-    }
-  };
-
-  const handleUnlinkBackupFile = async () => {
-    setSyncBusy(true);
-    setSyncFeedback(null);
-    try {
-      await unlinkBackupFile();
-      const fresh = await getLinkedBackupStatus();
-      setLinkedBackup(fresh);
-      setSyncFeedback({
-        tone: 'warning',
-        message: 'Vinculo automatico removido. Seus links continuam salvos nesta maquina.',
-      });
-    } finally {
-      setSyncBusy(false);
-    }
-  };
-
-  const handleMigrateDomain = async () => {
-    setDomainBusy(true);
-    setDomainFeedback(null);
-    try {
-      const result = await migrateSavedLinksDomain(domainOld, domainNew);
-      await refreshShelf();
-      setDomainOld(result.newDomain);
-      setDomainNew('');
-      if (result.updatedCount === 0) {
-        setDomainFeedback({
-          tone: 'warning',
-          message: `Nenhum link do dominio "${result.oldDomain}" precisou ser alterado.`,
-        });
-      } else {
-        const msg = `${result.updatedCount} ${
-          result.updatedCount === 1 ? 'link migrado' : 'links migrados'
-        } de ${result.oldDomain} para ${result.newDomain}.`;
-        setDomainFeedback({ tone: 'success', message: msg });
-        showBanner(msg);
-      }
-    } catch (err) {
-      setDomainFeedback({
-        tone: 'error',
-        message:
-          err instanceof Error
-            ? err.message
-            : 'Nao foi possivel migrar o dominio.',
-      });
-    } finally {
-      setDomainBusy(false);
-    }
-  };
-
-  const handleCheckUpdate = async () => {
-    setUpdateChecking(true);
-    setUpdateError('');
-    try {
-      const result = await checkGitHubReleaseUpdate();
-      setUpdateResult(result);
-    } catch (err) {
-      setUpdateError(
-        err instanceof Error
-          ? err.message
-          : 'Falha ao consultar versoes no GitHub.'
-      );
-    } finally {
-      setUpdateChecking(false);
-    }
-  };
-
-  const handleReloadExtension = async () => {
-    await triggerExtensionReload();
-  };
-
-  const handleStartShelfSync = async () => {
-    if (auditRunning) return;
-
-    const targetItems =
-      auditScope === 'current' && activeTabId !== 'ALL'
-        ? items.filter((it) => it.tabId === activeTabId)
-        : items;
-
-    if (targetItems.length === 0) {
-      showBanner('Nenhum link encontrado para auditar.');
-      return;
-    }
-
-    const controller = new AbortController();
-    auditAbortControllerRef.current = controller;
-    setAuditRunning(true);
-    setAuditProgress(null);
-    setAuditSummary(null);
-
-    try {
-      const summary = await auditAndSyncShelfLinks(targetItems, {
-        checkHealth: auditCheckHealth,
-        fillMissingCovers: auditFillCovers,
-        forceCovers: auditForceCovers,
-        signal: controller.signal,
-        onProgress: (prog) => {
-          setAuditProgress(prog);
-        },
-      });
-
-      setAuditSummary(summary);
-      await refreshShelf();
-      if (!summary.aborted) {
-        showBanner(
-          `Auditoria concluída, ${summary.online} ativos${
-            summary.coversUpdated > 0 ? `, ${summary.coversUpdated} capas salvas` : ''
-          }${summary.offline > 0 ? `, ${summary.offline} inativos` : ''}.`
-        );
-      } else {
-        showBanner('Auditoria interrompida.');
-      }
-    } catch {
-      showBanner('Não foi possível concluir a auditoria.');
-    } finally {
-      setAuditRunning(false);
-      auditAbortControllerRef.current = null;
-    }
-  };
-
-  const handleCancelShelfSync = () => {
-    if (auditAbortControllerRef.current) {
-      auditAbortControllerRef.current.abort();
-    }
-  };
-
-  const settingsOpen = ['audit','version','domain','app'].includes(syncModalTab);
-  const openSettings = () => openSyncModal(inExtension ? (updateResult?.hasUpdate ? 'version' : 'audit') : appPanel ? 'app' : 'domain');
-  const syncAttentionDot = driveAttention ? 'warning' : linkedBackup.linked && linkedBackup.permission !== 'granted'
-        ? 'warning'
-        : linkedBackup.linked && linkedBackup.permission === 'granted'
-          ? 'success'
-          : null;
+  const needsPermission = linkedBackup.linked && linkedBackup.permission !== 'granted';
+  const syncAttentionDot = driveAttention || needsPermission ? 'warning' : linkedBackup.linked ? 'success' : null;
 
   const appButton = appAction && (
     <button type="button" className="app-action" onClick={() => openSyncModal(driveAttention ? 'drive' : 'app')}>
@@ -1612,7 +1159,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
               <button
                 type="button"
                 className="btn btn-ghost btn-icon btn-sm"
-                onClick={() => setBannerMsg(null)}
+                onClick={() => showBanner(null)}
                 aria-label="Fechar aviso"
               >
                 <X size={15} />
@@ -1894,7 +1441,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
                   onCycleStatus={handleCycleCardStatus}
                   onTogglePin={handleTogglePin}
                   onQuickUpdateStop={openQuickStopModal}
-                  onEdit={openEditItemModal}
+                  onEdit={openItemModal}
                   onDelete={(it) => setItemPendingDelete(it)}
                 />
               ))}
@@ -2535,7 +2082,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
             <div className="open-tabs-list">
               {openBrowserTabs.map((bt) => {
                 const checked = selectedBrowserUrls.has(bt.url);
-                const alreadySaved = items.some((it) => it.url === bt.url);
+                const alreadySaved = savedUrls.has(bt.url);
                 return (
                   <label
                     key={`${bt.chromeTabId ?? bt.url}`}
@@ -2851,740 +2398,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
         </div>
       </ModalDialog>
 
-      {/* MODAL 8: Sincronizacao Automatica Local (.json), Troca de Dominio e Atualizacao via GitHub */}
-      <ModalDialog
-        open={syncModalOpen}
-        key={settingsOpen ? 'settings' : 'accounts'}
-        title={settingsOpen ? 'Configurações' : 'Contas e backup'}
-        onClose={() => setSyncModalOpen(false)}
-        footer={
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={() => setSyncModalOpen(false)}
-          >
-            Fechar
-          </button>
-        }
-      >
-        <div className="sync-modal-stack">
-          <div className="sync-tabs-bar" role="tablist" aria-label={settingsOpen ? 'Configurações' : 'Contas e backup'}>
-            {([
-              ['drive','Drive',Cloud,!!drivePanel],
-              ['social','Social',UsersRound,true],
-              ['backup','Backup',HardDrive,true],
-              ['audit','Auditoria',ShieldCheck,inExtension],
-              ['domain','Domínios',Globe,true],
-              ['version','Versão',Sparkles,inExtension],
-              ['app','App',Download,!!appPanel],
-            ] as const).map(([tab,label,Icon,enabled]) => {
-              if (!enabled || settingsOpen !== ['audit','version','domain','app'].includes(tab)) return null;
-              return <button key={tab} type="button" role="tab" aria-selected={syncModalTab===tab}
-                className={'sync-tab-btn'+(syncModalTab===tab?' is-active':'')} onClick={()=>setSyncModalTab(tab)}>
-                <Icon size={15} aria-hidden="true"/>{label}
-                {tab==='version' && updateResult?.hasUpdate && <span className="btn-status-dot btn-status-dot--action"/>}
-              </button>;
-            })}
-          </div>
-
-          {syncModalTab === 'app' && appPanel}
-          {syncModalTab === 'drive' && drivePanel}
-          {syncModalTab === 'social' && <SocialPanel extension={inExtension} onOpen={() => { setSyncModalOpen(false); setSocialOpen(true); }} />}
-          {/* Secao 0: Sincronizar e Auditar Links da Estante */}
-          {syncModalTab === 'audit' ? (
-            <section className="sync-section" aria-label="Auditoria de links">
-              <h3 className="shortcuts-section-title">
-                Verificar links e recuperar capas
-              </h3>
-              <p className="field-hint" style={{ margin: 0 }}>
-                Abre os sites selecionados em abas de segundo plano para verificar se respondem e recuperar capas. As alterações locais também podem ir para o Drive se a sincronização estiver ativa.
-              </p>
-
-              {/* Seletor de Escopo */}
-              <div className="field-group" style={{ marginTop: 12 }}>
-                <label className="field-label">Escopo da verificacao</label>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                  <button
-                    type="button"
-                    disabled={auditRunning}
-                    className={`filter-chip ${auditScope === 'current' ? 'is-active' : ''}`}
-                    onClick={() => setAuditScope('current')}
-                  >
-                    {activeTabObj ? `Aba "${activeTabObj.name}"` : 'Aba atual'}{' '}
-                    ({activeTabId !== 'ALL' ? items.filter((it) => it.tabId === activeTabId).length : items.length} links)
-                  </button>
-                  <button
-                    type="button"
-                    disabled={auditRunning}
-                    className={`filter-chip ${auditScope === 'all' ? 'is-active' : ''}`}
-                    onClick={() => setAuditScope('all')}
-                  >
-                    Toda a estante ({items.length} links)
-                  </button>
-                </div>
-              </div>
-
-              {/* Opcoes de auditoria */}
-              <div
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 10,
-                  padding: '10px 12px',
-                  background: 'var(--subtle)',
-                  borderRadius: 'var(--radius-sm)',
-                }}
-              >
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    fontSize: 13,
-                    color: 'var(--ink)',
-                    cursor: auditRunning ? 'not-allowed' : 'pointer',
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    disabled={auditRunning}
-                    checked={auditCheckHealth}
-                    onChange={(e) => setAuditCheckHealth(e.target.checked)}
-                  />
-                  <span>Verificar se os dominios estao ativos e respondendo</span>
-                </label>
-
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    fontSize: 13,
-                    color: 'var(--ink)',
-                    cursor: auditRunning ? 'not-allowed' : 'pointer',
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    disabled={auditRunning}
-                    checked={auditFillCovers}
-                    onChange={(e) => setAuditFillCovers(e.target.checked)}
-                  />
-                  <span>Preencher capas apenas dos links sem imagem (preserva capas de sinopse)</span>
-                </label>
-
-                <label
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    fontSize: 12,
-                    color: 'var(--muted)',
-                    cursor: auditRunning ? 'not-allowed' : 'pointer',
-                  }}
-                >
-                  <input
-                    type="checkbox"
-                    disabled={auditRunning}
-                    checked={auditForceCovers}
-                    onChange={(e) => setAuditForceCovers(e.target.checked)}
-                  />
-                  <span>Forcar nova captura para todos os links (sobrescreve capas existentes)</span>
-                </label>
-              </div>
-
-              {/* Barra de Progresso Durante Execucao */}
-              {auditRunning && auditProgress ? (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    gap: 8,
-                    padding: '12px',
-                    border: '1px solid var(--line-strong)',
-                    borderRadius: 'var(--radius-sm)',
-                    background: 'var(--surface)',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, fontWeight: 600 }}>
-                    <span>Verificando links ({auditProgress.current}/{auditProgress.total})...</span>
-                    <span className="font-data">
-                      {Math.round((auditProgress.current / auditProgress.total) * 100)}%
-                    </span>
-                  </div>
-
-                  <div
-                    style={{
-                      height: 6,
-                      background: 'var(--subtle)',
-                      borderRadius: 'var(--radius-pill)',
-                      overflow: 'hidden',
-                    }}
-                  >
-                    <div
-                      style={{
-                        height: '100%',
-                        width: `${Math.round((auditProgress.current / auditProgress.total) * 100)}%`,
-                        background: 'var(--action)',
-                        transition: 'width 180ms ease',
-                      }}
-                    />
-                  </div>
-
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'var(--muted)' }}>
-                    <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '75%' }}>
-                      {auditProgress.item.title} ({auditProgress.item.domain})
-                    </span>
-                    <span className="font-data" style={{ color: auditProgress.status === 'offline' ? 'var(--destructive)' : 'var(--success)' }}>
-                      {auditProgress.detail ?? auditProgress.status}
-                    </span>
-                  </div>
-                </div>
-              ) : null}
-
-              {/* Resumo da Ultima Auditoria */}
-              {auditSummary ? (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(3, 1fr)',
-                      gap: 10,
-                    }}
-                  >
-                    <div
-                      style={{
-                        padding: '10px 12px',
-                        background: 'var(--subtle)',
-                        borderRadius: 'var(--radius-sm)',
-                        textAlign: 'center',
-                      }}
-                    >
-                      <div className="font-data" style={{ fontSize: 20, fontWeight: 700, color: 'var(--success)' }}>
-                        {auditSummary.online}
-                      </div>
-                      <div style={{ fontSize: 12, color: 'var(--muted)' }}>Ativos / Online</div>
-                    </div>
-
-                    <div
-                      style={{
-                        padding: '10px 12px',
-                        background: 'var(--subtle)',
-                        borderRadius: 'var(--radius-sm)',
-                        textAlign: 'center',
-                      }}
-                    >
-                      <div className="font-data" style={{ fontSize: 20, fontWeight: 700, color: 'var(--action)' }}>
-                        {auditSummary.coversUpdated}
-                      </div>
-                      <div style={{ fontSize: 12, color: 'var(--muted)' }}>Capas Salvas</div>
-                    </div>
-
-                    <div
-                      style={{
-                        padding: '10px 12px',
-                        background: 'var(--subtle)',
-                        borderRadius: 'var(--radius-sm)',
-                        textAlign: 'center',
-                      }}
-                    >
-                      <div className="font-data" style={{ fontSize: 20, fontWeight: 700, color: auditSummary.offline > 0 ? 'var(--destructive)' : 'var(--muted)' }}>
-                        {auditSummary.offline}
-                      </div>
-                      <div style={{ fontSize: 12, color: 'var(--muted)' }}>Inativos</div>
-                    </div>
-                  </div>
-
-                  {auditSummary.inactiveItems.length > 0 ? (
-                    <div
-                      style={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        gap: 8,
-                        padding: '10px 12px',
-                        background: 'var(--destructive-soft)',
-                        border: '1px solid var(--destructive)',
-                        borderRadius: 'var(--radius-sm)',
-                      }}
-                    >
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 600, fontSize: 13, color: 'var(--destructive)' }}>
-                        <AlertTriangle size={15} aria-hidden="true" />
-                        <span>{auditSummary.inactiveItems.length} {auditSummary.inactiveItems.length === 1 ? 'link nao respondeu' : 'links nao responderam'}:</span>
-                      </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 120, overflowY: 'auto' }}>
-                        {auditSummary.inactiveItems.map(({ item, reason }) => (
-                          <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, gap: 10 }}>
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              <strong>{item.title}</strong> ({item.domain})
-                            </span>
-                            <span style={{ color: 'var(--muted)', flexShrink: 0 }}>{reason}</span>
-                          </div>
-                        ))}
-                      </div>
-                      {auditSummary.inactiveItems[0]?.item.domain ? (
-                        <div style={{ paddingTop: 4 }}>
-                          <button
-                            type="button"
-                            className="btn btn-secondary btn-sm"
-                            onClick={() => {
-                              setDomainOld(auditSummary.inactiveItems[0].item.domain);
-                              setSyncModalTab('domain');
-                            }}
-                          >
-                            <Globe size={14} aria-hidden="true" />
-                            <span>Trocar dominio de {auditSummary.inactiveItems[0].item.domain}</span>
-                          </button>
-                        </div>
-                      ) : null}
-                    </div>
-                  ) : null}
-                </div>
-              ) : null}
-
-              {/* Botoes de Acao */}
-              <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
-                {auditRunning ? (
-                  <button
-                    type="button"
-                    className="btn btn-secondary"
-                    style={{ flex: 1 }}
-                    onClick={handleCancelShelfSync}
-                  >
-                    <X size={15} aria-hidden="true" />
-                    <span>Cancelar / Parar</span>
-                  </button>
-                ) : (
-                  <button
-                    type="button"
-                    className="btn btn-primary"
-                    style={{ flex: 1 }}
-                    onClick={handleStartShelfSync}
-                  >
-                    <ShieldCheck size={16} aria-hidden="true" />
-                    <span>Iniciar auditoria</span>
-                  </button>
-                )}
-              </div>
-            </section>
-          ) : null}
-
-          {/* Secao 1: Backup Automatico em Arquivo Fixo no PC */}
-          {syncModalTab === 'backup' ? (
-            <section className="sync-section" aria-label="Backup automatico no computador">
-              <h3 className="shortcuts-section-title">
-                Backup automatico no computador (.json fixo)
-              </h3>
-            <p className="field-hint">
-              Vincule um arquivo <code>.json</code> em uma pasta fixa (como{' '}
-              <code>Documentos</code>, OneDrive ou Google Drive). Enquanto ativo, toda
-              alteracao na estante grava nesse mesmo arquivo sem gerar copias repetidas.
-            </p>
-
-            <div className="sync-status-card">
-              {!linkedBackup.supported ? (
-                <div className="sync-alert sync-alert--warning" role="status">
-                  <div className="sync-alert-head">
-                    <AlertCircle size={16} aria-hidden="true" />
-                    <span>Gravacao direta indisponivel neste navegador</span>
-                  </div>
-                  <p className="field-hint">
-                    Use os botoes Exportar e Importar para salvar ou
-                    restaurar seu arquivo .json.
-                  </p>
-                </div>
-              ) : !linkedBackup.linked ? (
-                <>
-                  <div className="sync-status-row">
-                    <div className="sync-badge-line sync-badge-line--muted">
-                      <HardDrive size={16} aria-hidden="true" />
-                      <span>Nenhum arquivo fixo vinculado</span>
-                    </div>
-                  </div>
-                  <p className="field-hint">
-                    Escolha uma unica vez onde criar ou apontar seu arquivo{' '}
-                    <code>tomo-backup.json</code>.
-                  </p>
-                  <div className="sync-actions-wrap">
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      disabled={syncBusy}
-                      onClick={handlePickBackupFile}
-                    >
-                      <Link2 size={15} aria-hidden="true" />
-                      <span>Escolher arquivo .json fixo</span>
-                    </button>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <div className="sync-status-row">
-                    {linkedBackup.permission === 'granted' ? (
-                      <div className="sync-badge-line sync-badge-line--success">
-                        <CircleCheck size={16} aria-hidden="true" />
-                        <span>Backup automático ativo</span>
-                      </div>
-                    ) : linkedBackup.permission === 'denied' ? (
-                      <div className="sync-badge-line sync-badge-line--danger">
-                        <AlertCircle size={16} aria-hidden="true" />
-                        <span>Permissao negada pelo navegador</span>
-                      </div>
-                    ) : (
-                      <div className="sync-badge-line sync-badge-line--warning">
-                        <AlertCircle size={16} aria-hidden="true" />
-                        <span>Reativacao pendente nesta sessao</span>
-                      </div>
-                    )}
-
-                    <span className="version-pill font-data">
-                      {linkedBackup.fileName}
-                    </span>
-                  </div>
-
-                  {linkedBackup.lastSyncedAt ? (
-                    <p className="field-hint font-data">
-                      Ultima gravacao: {formatSyncTimestamp(linkedBackup.lastSyncedAt)}
-                    </p>
-                  ) : null}
-
-                  {linkedBackup.permission !== 'granted' ? (
-                    <p className="field-hint">
-                      Apos reiniciar o navegador, clique em{' '}
-                      <strong>Gravar agora</strong> para confirmar a permissao e retomar o
-                      salvamento automatico.
-                    </p>
-                  ) : null}
-
-                  <div className="sync-actions-wrap">
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      disabled={syncBusy}
-                      onClick={() => handleManualSyncToLinkedFile(false)}
-                    >
-                      <RefreshCw
-                        size={14}
-                        className={syncBusy ? 'is-spinning' : undefined}
-                        aria-hidden="true"
-                      />
-                      <span>Gravar agora</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      disabled={syncBusy}
-                      onClick={handlePullFromLinkedFile}
-                      title="Mesclar links mais recentes vindos deste arquivo"
-                    >
-                      <Upload size={14} aria-hidden="true" />
-                      <span>Ler do arquivo (Mesclar)</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      disabled={syncBusy}
-                      onClick={handlePickBackupFile}
-                    >
-                      <Link2 size={14} aria-hidden="true" />
-                      <span>Trocar arquivo</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      disabled={syncBusy}
-                      onClick={handleUnlinkBackupFile}
-                    >
-                      <Unlink size={14} aria-hidden="true" />
-                      <span>Desvincular</span>
-                    </button>
-                  </div>
-                </>
-              )}
-
-              {syncFeedback ? (
-                <div
-                  className={
-                    syncFeedback.tone === 'error'
-                      ? 'field-error'
-                      : `sync-alert sync-alert--${syncFeedback.tone}`
-                  }
-                  role={syncFeedback.tone === 'error' ? 'alert' : 'status'}
-                >
-                  <div className="sync-alert-head">
-                    {syncFeedback.tone === 'success' ? (
-                      <CircleCheck size={16} aria-hidden="true" />
-                    ) : (
-                      <AlertCircle size={16} aria-hidden="true" />
-                    )}
-                    <span>{syncFeedback.message}</span>
-                  </div>
-                </div>
-              ) : null}
-            </div>
-          </section>
-        ) : null}
-
-        {/* Secao 2: Trocar Dominio em Massa */}
-        {syncModalTab === 'domain' ? (
-          <section
-            className="sync-section"
-            aria-label="Migracao em lote de dominio"
-          >
-            <h3 className="shortcuts-section-title">
-              Trocar dominio de sites em massa
-            </h3>
-            <p className="field-hint">
-              Quando um site ou scan mudar de dominio (ex.: de{' '}
-              <code>mangadex.org</code> para <code>mangadex.dev</code>),
-              atualize todos os seus links salvos de uma so vez, mantendo
-              capitulos, notas, capas e abas intactos.
-            </p>
-
-            <div className="sync-status-card">
-              {savedDomainStats.length === 0 ? (
-                <p className="field-hint">
-                  Voce ainda nao possui links salvos na estante.
-                </p>
-              ) : (
-                <>
-                  <div className="field-group">
-                    <label className="field-label" htmlFor="domain-old-select">
-                      Dominio atual dos links salvos
-                    </label>
-                    <SelectDropdown
-                      id="domain-old-select"
-                      ariaLabel="Dominio atual dos links salvos"
-                      value={domainOld}
-                      options={savedDomainOptions}
-                      onChange={setDomainOld}
-                    />
-                  </div>
-
-                  <div className="field-group">
-                    <label className="field-label" htmlFor="domain-new-input">
-                      Novo dominio ou endereco
-                    </label>
-                    <input
-                      id="domain-new-input"
-                      type="text"
-                      className="text-input font-data"
-                      placeholder="Ex.: novo-site.org"
-                      value={domainNew}
-                      onChange={(e) => setDomainNew(e.target.value)}
-                    />
-                  </div>
-
-                  {domainMigrationPreview ? (
-                    <div className="domain-preview-box">
-                      <strong style={{ fontSize: 13 }}>
-                        {domainMigrationPreview.count}{' '}
-                        {domainMigrationPreview.count === 1
-                          ? 'link sera atualizado'
-                          : 'links serao atualizados'}
-                      </strong>
-                      <div className="domain-preview-url">
-                        Antes: {domainMigrationPreview.sampleBefore}
-                      </div>
-                      {domainMigrationPreview.sampleAfter ? (
-                        <div className="domain-preview-url domain-preview-url--after">
-                          Depois: {domainMigrationPreview.sampleAfter}
-                        </div>
-                      ) : null}
-                    </div>
-                  ) : null}
-
-                  <div className="sync-actions-wrap">
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      disabled={
-                        domainBusy ||
-                        !domainOld ||
-                        !domainNew.trim() ||
-                        normalizeDomainHost(domainOld)?.host ===
-                          normalizeDomainHost(domainNew)?.host
-                      }
-                      onClick={handleMigrateDomain}
-                    >
-                      <RefreshCw
-                        size={14}
-                        className={domainBusy ? 'is-spinning' : undefined}
-                        aria-hidden="true"
-                      />
-                      <span>Atualizar links deste dominio</span>
-                    </button>
-                  </div>
-
-                  {domainFeedback ? (
-                    <div
-                      className={
-                        domainFeedback.tone === 'error'
-                          ? 'field-error'
-                          : `sync-alert sync-alert--${domainFeedback.tone}`
-                      }
-                      role={
-                        domainFeedback.tone === 'error' ? 'alert' : 'status'
-                      }
-                    >
-                      <div className="sync-alert-head">
-                        {domainFeedback.tone === 'success' ? (
-                          <CircleCheck size={16} aria-hidden="true" />
-                        ) : (
-                          <AlertCircle size={16} aria-hidden="true" />
-                        )}
-                        <span>{domainFeedback.message}</span>
-                      </div>
-                    </div>
-                  ) : null}
-                </>
-              )}
-            </div>
-          </section>
-        ) : null}
-
-        {/* Secao 3: Verificacao de Nova Versao no GitHub + Recarregar Extensao */}
-        {syncModalTab === 'version' ? (
-          <section className="sync-section" aria-label="Atualizacao da extensao">
-            <h3 className="shortcuts-section-title">
-              Versao da extensao (GitHub Releases)
-            </h3>
-            <p className="field-hint">
-              Consulta publica sob demanda ao repositorio oficial para conferir se saiu
-              uma versao nova. Nenhum link salvo ou dado pessoal e enviado.
-            </p>
-
-            <div className="sync-status-card">
-              <div className="sync-status-row">
-                <div>
-                  <div style={{ fontSize: 13, fontWeight: 600 }}>
-                    Versao instalada nesta maquina
-                  </div>
-                  <div className="field-hint font-data">v{extVersion}</div>
-                </div>
-
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  disabled={updateChecking}
-                  onClick={handleCheckUpdate}
-                >
-                  <RefreshCw
-                    size={14}
-                    className={updateChecking ? 'is-spinning' : undefined}
-                    aria-hidden="true"
-                  />
-                  <span>
-                    {updateChecking ? 'Verificando...' : 'Verificar nova versao'}
-                  </span>
-                </button>
-              </div>
-
-              {updateError ? (
-                <div className="field-error" role="alert">
-                  <AlertCircle size={16} aria-hidden="true" />
-                  <div style={{ flex: 1 }}>
-                    <div>{updateError}</div>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      style={{ marginTop: 6 }}
-                      onClick={() => openExternalLink(GITHUB_RELEASES_PAGE)}
-                    >
-                      <ExternalLink size={14} aria-hidden="true" />
-                      <span>Abrir GitHub Releases manualmente</span>
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-
-              {updateResult && !updateResult.hasUpdate ? (
-                <div className="sync-alert sync-alert--success" role="status">
-                  <div className="sync-alert-head">
-                    <CircleCheck size={16} aria-hidden="true" />
-                    <span>
-                      Extensao em dia (v{updateResult.currentVersion})
-                    </span>
-                  </div>
-                  <p className="field-hint font-data">
-                    Ultima versao publicada no GitHub: v{updateResult.latestVersion}
-                  </p>
-                </div>
-              ) : null}
-
-              {updateResult && updateResult.hasUpdate ? (
-                <div className="sync-alert sync-alert--action" role="status">
-                  <div className="sync-alert-head">
-                    <Sparkles size={16} aria-hidden="true" />
-                    <span>
-                      Nova versao v{updateResult.latestVersion} disponivel!
-                    </span>
-                  </div>
-
-                  <ol className="sync-steps-list">
-                    <li>
-                      Exporte o JSON e baixe o pacote indicado abaixo.
-                    </li>
-                    <li>
-                      Extraia os arquivos dentro da <strong>mesma pasta</strong> onde voce
-                      instalou o Tomo (substituindo os antigos).
-                    </li>
-                    <li>
-                      Clique em <strong>Aplicar e recarregar extensao</strong> para ativar
-                      sem perder seus links.
-                    </li>
-                  </ol>
-
-                  <div className="sync-actions-wrap">
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={() =>
-                        openExternalLink(
-                          updateResult.zipDownloadUrl ?? updateResult.releaseUrl
-                        )
-                      }
-                    >
-                      <Download size={14} aria-hidden="true" />
-                      <span>
-                        Baixar{' '}
-                        {updateResult.zipAssetName ??
-                          'na página da versão'}
-                      </span>
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn btn-secondary btn-sm"
-                      onClick={() => openExternalLink(updateResult.releaseUrl)}
-                    >
-                      <ExternalLink size={14} aria-hidden="true" />
-                      <span>Ver notas da versao</span>
-                    </button>
-                  </div>
-                </div>
-              ) : null}
-
-              <div className="sync-reload-bar">
-                <span className="field-hint">
-                  Ja extraiu os arquivos novos na pasta da extensao?
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-surface btn-sm"
-                  onClick={handleReloadExtension}
-                >
-                  <RotateCw size={14} aria-hidden="true" />
-                  <span>Aplicar e recarregar extensao</span>
-                </button>
-              </div>
-            </div>
-          </section>
-        ) : null}
-        </div>
-      </ModalDialog>
+      <SettingsDialog {...dialog} tabName={activeTabObj?.name} onOpenSocial={() => setSocialOpen(true)} />
     </div>
   );
 }

@@ -8,8 +8,17 @@ function run(args, input) {
 }
 const sql = ['exec','-i','deploy/tomo-db','-c','db','--','psql','-X','-h','127.0.0.1','-U','supabase_admin','-d','postgres','-v','ON_ERROR_STOP=1'];
 const command = process.argv[2];
+function readAccountId() {
+  if (process.stdin.isTTY) throw new Error('Informe o UUID da conta pela entrada padrão.');
+  const id = readFileSync(0, 'utf8').trim();
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) throw new Error('UUID de conta inválido.');
+  return id;
+}
 function query(statement) {
   return run([...sql, '-qAt'], statement).trim();
+}
+if (command === 'public' && query("select to_regclass('tomo_private.admin_owner') is not null;") === 't') {
+  throw new Error('A fase 6.2 já está instalada. Não reaplique a migração 006.');
 }
 if (['login', 'sharing', 'collections', 'community'].includes(command) &&
     query("select to_regclass('tomo_private.registration') is not null;") === 't') {
@@ -66,19 +75,27 @@ grant select on tomo_private.readers to tomo_backup;`);
 } else if (command === 'public') {
   run(sql, readFileSync(new URL('../social/006_open.sql', import.meta.url), 'utf8'));
   run(sql, 'grant select on tomo_private.registration, tomo_private.suspended, tomo_private.daily_usage to tomo_backup;');
+} else if (command === 'admin') {
+  run(sql, readFileSync(new URL('../social/007_admin.sql', import.meta.url), 'utf8'));
+  run(sql, 'grant select on tomo_private.admin_owner, tomo_private.reports, tomo_private.admin_audit to tomo_backup;');
+} else if (command === 'owner') {
+  const id = readAccountId();
+  const confirmed = query(`insert into tomo_private.admin_owner(id)
+    select id from tomo_social.participants where id='${id}' and tomo_private.verified(id)
+    on conflict do nothing;
+    select count(*)=1 and bool_and(id='${id}') from tomo_private.admin_owner;`);
+  if (confirmed !== 't') throw new Error('Conta inválida ou administrador já definido. Nenhuma substituição foi feita.');
 } else if (command === 'open' || command === 'pause') {
   if (query(`select tomo_private.set_registration(${command === 'open'});`) !== 't') {
     throw new Error('A alteração do cadastro não foi confirmada.');
   }
 } else if (command === 'suspend' || command === 'resume') {
-  if (process.stdin.isTTY) throw new Error('Informe o UUID da conta pela entrada padrão.');
-  const id = readFileSync(0, 'utf8').trim();
-  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) throw new Error('UUID de conta inválido.');
+  const id = readAccountId();
   if (query(`select tomo_private.set_suspended('${id}'::uuid, ${command === 'suspend'});`) !== 't') {
     throw new Error('A alteração não foi confirmada. Confira a conta.');
   }
 } else if (command !== 'status') {
-  throw new Error('Use roles, schema, login, sharing, collections, community, public, status, open, pause, suspend ou resume.');
+  throw new Error('Use roles, schema, login, sharing, collections, community, public, admin, owner, status, open, pause, suspend ou resume.');
 }
 if (['public', 'status', 'open', 'pause', 'suspend', 'resume'].includes(command)) {
   console.log(query(`select json_build_object(

@@ -33,6 +33,8 @@ A [fase 6](adr/0011-perfis-e-amizades.md) adiciona perfis privados, pedidos de a
 
 A [fase 6.1](adr/0012-cadastro-social.md) libera o cadastro Google sem convite, com cotas por conta, suspensão e pausa administrativa de novos cadastros.
 
+A [fase 6.2](adr/0013-administracao.md) inclui o painel web com uma conta administradora e denúncias por motivo.
+
 ## Compartilhamento privado
 
 O dono escolhe uma coleção, marca itens, revisa os títulos e endereços e escolhe os destinatários. Sinalizar parâmetros de URL que possam conter dados pessoais. Permitir editar a URL publicada sem mudar a privada. Não enviar notas, progresso, capturas, ícones, outras abas ou o JSON completo. Mostrar uma prévia exata antes de publicar.

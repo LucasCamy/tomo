@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  ArrowLeft, Ban, Bell, BookOpen, Check, CircleAlert, CircleCheck, LockKeyhole,
+  ArrowLeft, Ban, Bell, BookOpen, Check, CircleAlert, CircleCheck, Flag, LockKeyhole,
   LogOut, Pencil, RefreshCw, Send, ShieldCheck, Trash2, UserMinus, UserPlus, Users, X,
 } from 'lucide-react';
 import { ModalDialog } from '../components/ModalDialog';
@@ -14,6 +14,9 @@ import {
 import '../styles/social.css';
 
 type Props = { extension: boolean; onBack: () => void };
+const web = import.meta.env.MODE === 'web' || import.meta.env.DEV;
+const AdminPanel = web ? lazy(() => import('./AdminPanel')) : null;
+const ReportDialog = web ? lazy(() => import('./AdminReportDialog')) : null;
 const tabs = [
   ['friends', 'Amigos', Users],
   ['requests', 'Pedidos', Bell],
@@ -97,8 +100,11 @@ function DeleteAccountDialog({ email, close }: { email: string; close: () => voi
   </ModalDialog>;
 }
 
-function Community({ email }: { email: string }) {
+function Community({ email, extension }: { email: string; extension: boolean }) {
   const [state, setState] = useState<SocialState>();
+  const [managing, setManaging] = useState(false);
+  const [report, setReport] = useState<string>();
+  const canManage = !extension && state?.admin === true;
   const [tab, setTab] = useState<Tab>('friends');
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -134,12 +140,12 @@ function Community({ email }: { email: string }) {
   }, []);
 
   useEffect(() => {
-    if (!profile || tab === 'shelves' || busy || loading || showForm || confirmation || error) return;
+    if (!profile || tab === 'shelves' || busy || loading || showForm || confirmation || error || report !== undefined || managing) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void refresh(true);
     }, 30000);
     return () => window.clearInterval(timer);
-  }, [!!profile, tab, busy, loading, showForm, confirmation, error]);
+  }, [!!profile, tab, busy, loading, showForm, confirmation, error, report, managing]);
 
   function switchTab(next: Tab) {
     setTab(next);
@@ -194,9 +200,19 @@ function Community({ email }: { email: string }) {
               className={'btn ' + (action === 'accept' ? 'btn-primary' : action === 'block' ? 'btn-danger' : 'btn-secondary')}
               onClick={() => choose(action, person.handle)}><Icon size={16} />{label}</button>;
           })}
+          {!extension && ReportDialog && <button className="btn btn-ghost" disabled={busy || loading}
+            aria-label={'Denunciar @' + person.handle} onClick={() => setReport(person.handle)}>
+            <Flag size={16} />Denunciar
+          </button>}
         </div>
       </article>)}
     </section>;
+  }
+
+  if (managing && canManage && AdminPanel) {
+    return <Suspense fallback={<p role="status">Carregando painel…</p>}>
+      <AdminPanel onClose={() => { setManaging(false); void refresh(); }} />
+    </Suspense>;
   }
 
   const blocking = tab === 'blocked';
@@ -211,6 +227,10 @@ function Community({ email }: { email: string }) {
         </div>
       </div>
       <div className="social-controls">
+        {canManage && AdminPanel && <button className="btn btn-secondary" disabled={busy || loading}
+          onClick={() => { switchTab('friends'); setManaging(true); }}>
+          <ShieldCheck size={16} />Administração
+        </button>}
         {profile && <button className="btn btn-secondary" disabled={busy} aria-expanded={editing}
           onClick={() => { switchTab(tab); setEditing(!editing); }}>
           <Pencil size={16} />{editing ? 'Fechar edição' : 'Editar perfil'}
@@ -299,7 +319,18 @@ function Community({ email }: { email: string }) {
         {list('Enviados', state.outgoing, ['cancel', 'block'], 'Nenhum pedido enviado em espera.')}
       </>}
       {blocking && list('Usuários bloqueados', state.blocked, ['unblock'], 'Você não bloqueou ninguém.')}
+      {blocking && !extension && ReportDialog && <button className="btn btn-secondary" disabled={busy || loading}
+        onClick={() => setReport('')}><Flag size={16} />Denunciar por @usuário</button>}
     </>}
+    {!extension && ReportDialog && profile && report !== undefined && <Suspense fallback={<p role="status">Carregando…</p>}>
+      <ReportDialog handle={report} self={profile.handle} close={sent => {
+        setReport(undefined);
+        if (sent) {
+          setError('');
+          setNotice('Denúncia enviada para análise.');
+        }
+      }} />
+    </Suspense>}
     {confirmation && <ModalDialog open title={actions[confirmation.action][1] + ' @' + confirmation.handle + '?'}
       onClose={() => setConfirmation(undefined)} footer={<>
         <button className="btn btn-secondary" onClick={() => setConfirmation(undefined)}>Voltar</button>
@@ -321,7 +352,7 @@ export function SocialArea({ extension, onBack }: Props) {
       </div>
     </header>
     <div className="shelf-content">
-      {email ? <Community key={email} email={email} /> : <SignInPanel extension={extension} />}
+      {email ? <Community key={email} email={email} extension={extension} /> : <SignInPanel extension={extension} />}
     </div>
   </main>;
 }
