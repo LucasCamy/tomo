@@ -36,6 +36,8 @@ import {
   RotateCw,
   Search,
   Settings2,
+  Settings,
+  Cloud,
   Share2,
   ShieldCheck,
   Sparkles,
@@ -367,16 +369,12 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
     async (initialTab?: SyncModalTab) => {
       setSyncFeedback(null);
       setDomainFeedback(null);
-      if (initialTab) {
-        setSyncModalTab(initialTab);
-      } else if (updateResult?.hasUpdate) {
-        setSyncModalTab('version');
-      }
+      setSyncModalTab(previous => initialTab ?? (['social','drive','backup'].includes(previous) ? previous : 'backup'));
       const status = await getLinkedBackupStatus();
       setLinkedBackup(status);
       setSyncModalOpen(true);
     },
-    [updateResult?.hasUpdate]
+    []
   );
 
   const anyModalOpen =
@@ -1125,6 +1123,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
         const warnMsg =
           'Permissao de gravacao nao concedida. Autorize o acesso ao arquivo para ativar.';
         if (fromSidebar) {
+          setSyncModalTab('backup');
           setSyncModalOpen(true);
         }
         setSyncFeedback({ tone: 'warning', message: warnMsg });
@@ -1135,6 +1134,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
           ? err.message
           : 'Falha ao gravar no arquivo vinculado.';
       if (fromSidebar) {
+        setSyncModalTab('backup');
         setSyncModalOpen(true);
       }
       setSyncFeedback({ tone: 'error', message: errMsg });
@@ -1244,7 +1244,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
         : items;
 
     if (targetItems.length === 0) {
-      showBanner('Nenhum link encontrado para sincronizar.');
+      showBanner('Nenhum link encontrado para auditar.');
       return;
     }
 
@@ -1269,15 +1269,15 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
       await refreshShelf();
       if (!summary.aborted) {
         showBanner(
-          `Sincronizacao concluida: ${summary.online} ativos${
+          `Auditoria concluída, ${summary.online} ativos${
             summary.coversUpdated > 0 ? `, ${summary.coversUpdated} capas salvas` : ''
           }${summary.offline > 0 ? `, ${summary.offline} inativos` : ''}.`
         );
       } else {
-        showBanner('Sincronizacao interrompida.');
+        showBanner('Auditoria interrompida.');
       }
     } catch {
-      showBanner('Nao foi possivel concluir a sincronizacao dos links.');
+      showBanner('Não foi possível concluir a auditoria.');
     } finally {
       setAuditRunning(false);
       auditAbortControllerRef.current = null;
@@ -1290,10 +1290,9 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
     }
   };
 
-  const syncAttentionDot =
-    updateResult?.hasUpdate
-      ? 'action'
-      : linkedBackup.linked && linkedBackup.permission !== 'granted'
+  const settingsOpen = ['audit','version','domain','app'].includes(syncModalTab);
+  const openSettings = () => openSyncModal(inExtension ? (updateResult?.hasUpdate ? 'version' : 'audit') : appPanel ? 'app' : 'domain');
+  const syncAttentionDot = driveAttention ? 'warning' : linkedBackup.linked && linkedBackup.permission !== 'granted'
         ? 'warning'
         : linkedBackup.linked && linkedBackup.permission === 'granted'
           ? 'success'
@@ -1326,10 +1325,14 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
             type="button"
             className="btn btn-secondary btn-icon"
             onClick={() => openSyncModal()}
-            aria-label="Contas, backup e manutenção"
-            title="Contas, backup e manutenção"
+            aria-label="Contas e backup"
+            title="Contas e backup"
           >
-            <RefreshCw size={18} aria-hidden="true" />
+            <Cloud size={18} aria-hidden="true" />
+          </button>
+          <button type="button" className="btn btn-secondary btn-icon" onClick={openSettings}
+            aria-label="Configurações" title="Configurações">
+            <Settings size={18} aria-hidden="true" />
           </button>
           <button
             type="button"
@@ -1627,20 +1630,10 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
             </div>
 
             <div className="shelf-header-actions">
-              <button
-                type="button"
-                className="btn btn-surface btn-icon"
-                onClick={() => openSyncModal()}
-                aria-label="Contas, backup e manutenção"
-                title="Contas, backup e manutenção"
-              >
-                <RefreshCw size={16} aria-hidden="true" />
-                {syncAttentionDot ? (
-                  <span
-                    className={`btn-status-dot btn-status-dot--${syncAttentionDot}`}
-                    aria-hidden="true"
-                  />
-                ) : null}
+              <button type="button" className="btn btn-surface" onClick={openSettings}
+                aria-label="Configurações" title="Configurações">
+                <Settings size={16} aria-hidden="true" /> <span>Configurações</span>
+                {updateResult?.hasUpdate && <span className="btn-status-dot btn-status-dot--action"/>}
               </button>
 
               <button
@@ -1656,15 +1649,6 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
 
               {inExtension && (
                 <>
-                  <button
-                    type="button"
-                    className="btn btn-surface"
-                    onClick={() => openSyncModal('audit')}
-                    title="Auditar se os dominios estao ativos e recuperar capas faltantes"
-                  >
-                    <ShieldCheck size={16} aria-hidden="true" />
-                    <span>Sincronizar</span>
-                  </button>
 
                   <button
                     type="button"
@@ -2849,7 +2833,8 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
       {/* MODAL 8: Sincronizacao Automatica Local (.json), Troca de Dominio e Atualizacao via GitHub */}
       <ModalDialog
         open={syncModalOpen}
-        title={syncModalTab === 'app' ? 'Tomo no dispositivo' : 'Contas, backup e manutenção'}
+        key={settingsOpen ? 'settings' : 'accounts'}
+        title={settingsOpen ? 'Configurações' : 'Contas e backup'}
         onClose={() => setSyncModalOpen(false)}
         footer={
           <button
@@ -2862,80 +2847,23 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
         }
       >
         <div className="sync-modal-stack">
-          <div
-            className={inExtension ? "sync-tabs-bar sync-tabs-extension" : appPanel && !drivePanel ? "sync-tabs-bar sync-tabs-web" : "sync-tabs-bar"}
-            role="tablist"
-            aria-label="Contas, backup e manutenção"
-          >
-            {inExtension && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={syncModalTab === 'audit'}
-                className={`sync-tab-btn ${syncModalTab === 'audit' ? 'is-active' : ''}`}
-                onClick={() => setSyncModalTab('audit')}
-              >
-                <ShieldCheck size={15} aria-hidden="true" />
-                <span>Auditoria</span>
-              </button>
-            )}
-            <button
-              type="button"
-              role="tab"
-              aria-selected={syncModalTab === 'backup'}
-              className={`sync-tab-btn ${syncModalTab === 'backup' ? 'is-active' : ''}`}
-              onClick={() => setSyncModalTab('backup')}
-            >
-              <HardDrive size={15} aria-hidden="true" />
-              <span>Backup</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={syncModalTab === 'domain'}
-              className={`sync-tab-btn ${syncModalTab === 'domain' ? 'is-active' : ''}`}
-              onClick={() => setSyncModalTab('domain')}
-            >
-              <Globe size={15} aria-hidden="true" />
-              <span>Dominio</span>
-            </button>
-            {inExtension && (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={syncModalTab === 'version'}
-                className={`sync-tab-btn ${syncModalTab === 'version' ? 'is-active' : ''}`}
-                onClick={() => setSyncModalTab('version')}
-              >
-                <Sparkles size={15} aria-hidden="true" />
-                <span>Versao</span>
-                {updateResult?.hasUpdate ? (
-                  <span
-                    className="btn-status-dot btn-status-dot--action"
-                    aria-hidden="true"
-                  />
-                ) : null}
-              </button>
-            )}
-            {appPanel && (
-              <button type="button" role="tab" aria-selected={syncModalTab === 'app'}
-                className={`sync-tab-btn ${syncModalTab === 'app' ? 'is-active' : ''}`}
-                onClick={() => setSyncModalTab('app')}>
-                <Download size={15} aria-hidden="true" /> App
-              </button>
-            )}
-            {drivePanel && (
-              <button type="button" role="tab" aria-selected={syncModalTab === 'drive'}
-                className={`sync-tab-btn ${syncModalTab === 'drive' ? 'is-active' : ''}`}
-                onClick={() => setSyncModalTab('drive')}>
-                <RefreshCw size={15} aria-hidden="true" /> Drive
-              </button>
-            )}
-            <button type="button" role="tab" aria-selected={syncModalTab === 'social'}
-              className={`sync-tab-btn ${syncModalTab === 'social' ? 'is-active' : ''}`}
-              onClick={() => setSyncModalTab('social')}>
-              <UsersRound size={15} aria-hidden="true" /> Social
-            </button>
+          <div className="sync-tabs-bar" role="tablist" aria-label={settingsOpen ? 'Configurações' : 'Contas e backup'}>
+            {([
+              ['drive','Drive',Cloud,!!drivePanel],
+              ['social','Social',UsersRound,true],
+              ['backup','Backup',HardDrive,true],
+              ['audit','Auditoria',ShieldCheck,inExtension],
+              ['domain','Domínios',Globe,true],
+              ['version','Versão',Sparkles,inExtension],
+              ['app','App',Download,!!appPanel],
+            ] as const).map(([tab,label,Icon,enabled]) => {
+              if (!enabled || settingsOpen !== ['audit','version','domain','app'].includes(tab)) return null;
+              return <button key={tab} type="button" role="tab" aria-selected={syncModalTab===tab}
+                className={'sync-tab-btn'+(syncModalTab===tab?' is-active':'')} onClick={()=>setSyncModalTab(tab)}>
+                <Icon size={15} aria-hidden="true"/>{label}
+                {tab==='version' && updateResult?.hasUpdate && <span className="btn-status-dot btn-status-dot--action"/>}
+              </button>;
+            })}
           </div>
 
           {syncModalTab === 'app' && appPanel}
@@ -2943,13 +2871,12 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
           {syncModalTab === 'social' && <SocialPanel extension={inExtension} />}
           {/* Secao 0: Sincronizar e Auditar Links da Estante */}
           {syncModalTab === 'audit' ? (
-            <section className="sync-section" aria-label="Sincronizacao e auditoria de links">
+            <section className="sync-section" aria-label="Auditoria de links">
               <h3 className="shortcuts-section-title">
-                Auditoria de Saude e Recuperacao de Capas
+                Verificar links e recuperar capas
               </h3>
               <p className="field-hint" style={{ margin: 0 }}>
-                Verifica se os sites e dominios ainda estao online e ativos, e preenche capas
-                em WebP offline para links que ficaram sem imagem, preservando suas capas de sinopse.
+                Abre os sites selecionados em abas de segundo plano para verificar se respondem e recuperar capas. As alterações locais também podem ir para o Drive se a sincronização estiver ativa.
               </p>
 
               {/* Seletor de Escopo */}
@@ -3213,7 +3140,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
                     onClick={handleStartShelfSync}
                   >
                     <ShieldCheck size={16} aria-hidden="true" />
-                    <span>Iniciar Auditoria e Sincronizacao</span>
+                    <span>Iniciar auditoria</span>
                   </button>
                 )}
               </div>
@@ -3274,7 +3201,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
                     {linkedBackup.permission === 'granted' ? (
                       <div className="sync-badge-line sync-badge-line--success">
                         <CircleCheck size={16} aria-hidden="true" />
-                        <span>Sincronizacao automatica ativa</span>
+                        <span>Backup automático ativo</span>
                       </div>
                     ) : linkedBackup.permission === 'denied' ? (
                       <div className="sync-badge-line sync-badge-line--danger">

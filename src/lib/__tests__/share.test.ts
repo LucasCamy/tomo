@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { draftFor, reviewShare, shareText } from '../../social/preview';
-import { parseShelf, recipientHash } from '../../social/sharing';
+import { parseShelf, recipientHash, recipients } from '../../social/sharing';
 import { createHash } from 'node:crypto';
 import type { CollectionTab, SavedLinkItem } from '../../types/shelf';
 
@@ -16,8 +16,14 @@ describe('convites privados', () => {
     expect(await recipientHash(' Pilot@Example.ORG ')).toBe(createHash('sha256').update('pilot@example.org').digest('hex'));
     await expect(recipientHash('invalido')).rejects.toThrow();
   });
+  it('deduplica destinatários, mascara o e-mail e evita autoconvites',async()=>{
+    const result = await recipients('Pessoa@example.org, outra@example.org; pessoa@example.org','me@example.org');
+    expect(result).toHaveLength(2);
+    expect(JSON.stringify(result)).not.toContain('pessoa@');
+    await expect(recipients('me@example.org','me@example.org')).rejects.toThrow();
+  });
   it('não mostra endereços antes do aceite e rejeita URLs executáveis', () => {
-    const row = {id:'a'.repeat(36), mine:false, pending:true, title:'Exemplo', count:1,
+    const row = {readers:[], revision:1, id:'a'.repeat(36), mine:false, pending:true, title:'Exemplo', count:1,
       items:[{title:'Link',url:'javascript:alert(1)'}]};
     expect(parseShelf(row).items).toEqual([]);
     expect(() => parseShelf({...row,pending:false})).toThrow();
@@ -49,6 +55,6 @@ describe('prévia local de compartilhamento', () => {
     const row={...draftFor(tab,[item])[0],selected:true};
     expect(()=>reviewShare(' ',[row])).toThrow('nome');
     expect(()=>reviewShare('Nome',[{...row,title:'a\nb'}])).toThrow('título');
-    expect(()=>reviewShare('Nome',Array(51).fill(row))).toThrow('50');
+    expect(reviewShare('Nome',Array(51).fill(row)).items).toHaveLength(51);
   });
 });

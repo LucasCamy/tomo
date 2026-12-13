@@ -43,5 +43,14 @@ commit;`);
   run(sql, readFileSync(new URL('../social/002_social_login.sql', import.meta.url),'utf8'));
 } else if (process.argv[2] === 'sharing') {
   run(sql, readFileSync(new URL('../social/003_private_sharing.sql', import.meta.url),'utf8'));
-} else throw new Error('Use roles, schema, login ou sharing.');
+} else if (process.argv[2] === 'collections') {
+  const migration = readFileSync(new URL('../social/004_many_shelves.sql',import.meta.url),'utf8');
+  run(sql, String.raw`
+select to_regclass('tomo_private.readers') is null as install \gset
+\if :install
+${migration}
+\endif
+grant usage on schema tomo_private to tomo_backup;
+grant select on tomo_private.readers to tomo_backup;`);
+} else throw new Error('Use roles, schema, login, sharing ou collections.');
 console.log('Etapa concluída', process.argv[2]);

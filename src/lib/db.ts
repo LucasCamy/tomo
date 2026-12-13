@@ -378,6 +378,34 @@ export async function createSavedLink(input: SaveLinkInput): Promise<SavedLinkIt
   return item;
 }
 
+// Uma transação para a aba e todos os cartões. Nenhum identificador social é persistido.
+export async function savePrivateCopy(title: string, links: { title: string; url: string }[]) {
+  const db = await openShelfDb();
+  const now = new Date().toISOString();
+  const id = createId('tab');
+  const name = title.trim().slice(0,60);
+  if (!name || !links.length) throw new Error('Selecione links e informe um nome para a nova aba.');
+  const cards: SavedLinkItem[] = links.map(link => {
+    const url = sanitizeHttpUrl(link.url);
+    if (!url) throw new Error('Endereço inválido. Nenhum link salvo.');
+    return { id:createId('link'), tabId:id, title:link.title, url, domain:extractDomain(url),
+      status:'reading', pinned:false, createdAt:now, updatedAt:now };
+  });
+  await new Promise<void>((resolve,reject) => {
+    const tx = db.transaction([STORE_TABS,STORE_ITEMS],'readwrite');
+    const tabs = tx.objectStore(STORE_TABS);
+    const count = tabs.count();
+    count.onsuccess = () => {
+      tabs.add({id,name,order:count.result,icon:'folder',createdAt:now,updatedAt:now} satisfies CollectionTab);
+      const items = tx.objectStore(STORE_ITEMS);
+      for (const card of cards) items.add(card);
+    };
+    tx.oncomplete = () => resolve();
+    tx.onabort = () => reject(new Error('Não foi possível salvar a cópia. Nenhum link foi gravado.'));
+  });
+  broadcastShelfUpdate();
+}
+
 export async function createManySavedLinks(inputs: SaveLinkInput[]): Promise<number> {
   if (inputs.length === 0) return 0;
   const db = await openShelfDb();

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck, Clock, ExternalLink, Eye, RefreshCw, ShieldOff } from 'lucide-react';
 import { loadShelves, respond, type Action, type Shelf } from './sharing';
+import { ShelfTools } from './ShelfTools';
 
 export function Shelves() {
   const [rows,setRows] = useState<Shelf[]>();
@@ -57,15 +58,15 @@ export function Shelves() {
     </div>
     {error && <p className="field-error" role="alert"><CircleAlert size={16}/> {error}</p>}
     {notice && <p className="share-success" role="status"><CircleCheck size={16}/> {notice}</p>}
-    {rows && !rows.some(row => row.mine) && <p className="field-hint">
+    {rows && <p className="field-hint">
       Para convidar alguém, abra uma aba da estante, escolha Preparar compartilhamento e revise os links.
     </p>}
     {rows?.length === 0 && <p className="field-hint">Nenhum convite ou coleção por enquanto.</p>}
     {rows?.map(row => <article className="private-shelf" key={row.id}>
-      <strong>{row.title}</strong>
+      <strong>{row.title} · v{row.revision}</strong>
       <span className={row.pending ? 'share-warning' : 'share-success'}>
         {row.pending ? <Clock size={14}/> : <Eye size={14}/>} {' '}
-        {row.mine ? row.pending ? 'Convite enviado' : 'Compartilhada' : row.pending ? 'Convite recebido' : 'Somente leitura'}
+        {row.mine ? 'Minha publicação · '+row.id.slice(0,6) : row.pending ? 'Convite recebido' : 'Somente leitura'}
         {' · '}{row.count} {row.count === 1 ? 'link' : 'links'}
       </span>
       {row.items.length > 0 && <details>
@@ -75,6 +76,7 @@ export function Shelves() {
           <div className="field-hint">{url}</div>
         </li>)}</ul>
       </details>}
+      {!row.pending && <ShelfTools key={row.revision} row={row} reload={()=>void refresh()}/>}
       {row.mine ? confirm === row.id ? <>
         <p className="field-hint">A cópia será apagada do Tomo. Quem já salvou links poderá mantê-los.</p>
         <div className="share-actions">
@@ -82,7 +84,7 @@ export function Shelves() {
           <button className="btn btn-primary" disabled={busy} onClick={() => void refresh(row.id,'revoke')}>Confirmar revogação</button>
         </div>
       </> : <button className="btn btn-secondary" disabled={busy} onClick={() => setConfirm(row.id)}>
-        <ShieldOff size={14}/> Revogar acesso
+        <ShieldOff size={14}/> Excluir publicação para todos
       </button> : row.pending && <div className="share-actions">
         <button disabled={busy} className="btn btn-secondary" onClick={() => void refresh(row.id,'decline')}>Recusar</button>
         <button disabled={busy} className="btn btn-primary" onClick={() => void refresh(row.id,'accept')}>Aceitar convite</button>

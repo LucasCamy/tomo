@@ -1,7 +1,7 @@
 import { socialRequest, snapshot } from './login';
 import { reviewShare, type SharePreview } from './preview';
 
-export type Shelf = SharePreview & { id: string; mine: boolean; pending: boolean; count: number };
+export type Shelf = SharePreview & { id: string; mine: boolean; pending: boolean; count: number; revision: number; readers: {id:string; hint:string; pending:boolean}[] };
 export type Action = 'accept' | 'decline' | 'revoke';
 
 export async function recipientHash(value: string) {
@@ -14,21 +14,39 @@ export async function recipientHash(value: string) {
 export function parseShelf(row: Shelf): Shelf {
   if (!row || !/^[\da-f-]{36}$/.test(row.id) || typeof row.title !== 'string' ||
       !Array.isArray(row.items) || typeof row.mine !== 'boolean' || typeof row.pending !== 'boolean' ||
-      !Number.isInteger(row.count) || row.count < 1 || row.count > 50) throw new Error('Coleção inválida.');
+      !Number.isInteger(row.count) || row.count < 1) throw new Error('Coleção inválida.');
+  if (!Array.isArray(row.readers) || !Number.isInteger(row.revision)) throw new Error('Atualize a página do Tomo.');
   if (!row.mine && row.pending) return { ...row, items: [] };
   const checked = reviewShare(row.title, row.items.map(item => ({...item, selected:true, removed:false})));
   return { ...row, ...checked };
 }
 
-export async function invite(email: string, copy: SharePreview) {
+export async function recipients(input: string, self: string) {
+  const emails = [...new Set(input.toLowerCase().split(/[\s,;]+/).filter(Boolean))];
+  return Promise.all(emails.map(async email => {
+    if (email === self.toLowerCase()) throw new Error('Escolha outra conta para receber o convite.');
+    const target = await recipientHash(email);
+    const [user,host] = email.split('@');
+    const hint = user.slice(0,2) + '•••@' + host.slice(0,60) + ' · ' + target.slice(0,6);
+    return { target,hint };
+  }));
+}
+
+export async function publish(input: string, copy?: SharePreview, current?: Shelf) {
   const session = snapshot();
-  const target = await recipientHash(email);
-  if (snapshot() !== session || !session.email) throw new Error('Entre novamente no social.');
-  if (email.trim().toLowerCase() === session.email.toLowerCase()) throw new Error('Escolha outra conta para receber o convite.');
-  const {title,items} = reviewShare(copy.title,copy.items.map(item => ({...item,selected:true,removed:false})));
-  if (await socialRequest('shelf_invite',{target,name:title,entries:items}) !== true) {
-    throw new Error('Convite não criado. O piloto permite uma coleção por vez. Confira a aba Social.');
-  }
+  if (!session.email) throw new Error('Entre no social.');
+  const targets = await recipients(input,session.email);
+  if (snapshot() !== session) throw new Error('A conta mudou. Entre novamente.');
+  if ((!current || !copy) && !targets.length) throw new Error('Informe os e-mails dos convidados.');
+  const checked = copy && reviewShare(copy.title,copy.items.map(item => ({...item,selected:true,removed:false})));
+  if (await socialRequest('shelf_publish',{
+    shelf:current?.id ?? null, expected:current?.revision ?? null,
+    name:checked?.title ?? null, entries:checked?.items ?? null, targets
+  }) !== true) throw new Error('Confira se o convite já existe ou se a coleção foi alterada. Atualize a lista antes de repetir.');
+}
+
+export async function removeReader(shelf:string, invitation:string) {
+  return await socialRequest('shelf_remove',{shelf,invitation}) === true;
 }
 
 export async function loadShelves(): Promise<Shelf[]> {

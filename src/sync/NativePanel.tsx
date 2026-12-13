@@ -53,7 +53,7 @@ export function NativePanel({ paired }: { paired: boolean }) {
         <Cloud size={16}/> {prefs?.enabled ? 'Reconectar Google' : 'Conectar Google'}
       </button>}
       {prefs?.enabled && <>
-        <button className="btn btn-secondary" disabled={!!busy} onClick={() => perform('sync')}><RefreshCw size={16}/> Sincronizar agora</button>
+        <button className="btn btn-secondary" disabled={!!busy} onClick={() => perform('sync')}><RefreshCw size={16}/> Sincronizar agora com o Drive</button>
         <button className="btn btn-secondary" disabled={!!busy} onClick={() => perform('stop')}>Desativar sincronização direta</button>
       </>}
     </>}

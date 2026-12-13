@@ -23,7 +23,7 @@ export function reviewShare(name: string, draft: ShareDraft[]): SharePreview {
   const title = name.trim();
   if (!title || title.length > 80 || /[\x00-\x1f\x7f]/.test(title)) throw new Error('Revise o nome da coleção.');
   const chosen = draft.filter(row => row.selected);
-  if (!chosen.length || chosen.length > 50) throw new Error('Selecione de 1 a 50 links.');
+  if (!chosen.length) throw new Error('Selecione ao menos um link.');
   const items = chosen.map((row, index) => {
     const label = row.title.trim();
     if (!label || label.length > 180 || /[\x00-\x1f\x7f]/.test(label)) throw new Error('Revise o título do link ' + (index + 1) + '.');
@@ -36,6 +36,8 @@ export function reviewShare(name: string, draft: ShareDraft[]): SharePreview {
       throw new Error('Revise o endereço do link ' + (index + 1) + '. Use HTTP ou HTTPS sem credenciais, parâmetros ou fragmentos.');
     }
   });
+  if (new Blob([JSON.stringify(items)]).size + 4 * items.length > 2097152)
+    throw new Error('A cópia excede 2 MiB. Divida a coleção em partes menores.');
   return { title, items };
 }
 

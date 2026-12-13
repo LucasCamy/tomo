@@ -121,7 +121,7 @@ export function DrivePanel({ drive }: { drive: ReturnType<typeof useDriveSync> }
             <span>{drive.prefs.label} · {paired ? 'Com extensão' : 'Somente web'}</span>
             {drive.prefs.last && <span>Última troca com o Drive em {new Date(drive.prefs.last).toLocaleString('pt-BR')}</span>}
           </div>
-          {drive.active && <button className="btn btn-secondary" disabled={drive.working || busy} onClick={drive.refresh}>Sincronizar agora</button>}
+          {drive.active && <button className="btn btn-secondary" disabled={drive.working || busy} onClick={drive.refresh}>Sincronizar agora com o Drive</button>}
           <button className="btn btn-secondary" disabled={busy} onClick={() => run(async () => {
             await drive.stop(); setAccount(undefined); setCode('');
           })}>Desativar sem apagar dados</button>
