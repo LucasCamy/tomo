@@ -1,3 +1,4 @@
+import { SocialPanel } from '../social/SocialPanel';
 import {
   useCallback,
   useEffect,
@@ -23,6 +24,7 @@ import {
   Globe,
   Grid2x2,
   HardDrive,
+  UsersRound,
   ImagePlus,
   Keyboard,
   Layers,
@@ -134,7 +136,7 @@ import type {
 
 type SortOption = 'updated' | 'title' | 'created';
 type DensityMode = 'gallery' | 'compact';
-type SyncModalTab = 'app' | 'drive' | 'audit' | 'backup' | 'domain' | 'version';
+type SyncModalTab = 'app' | 'drive' | 'audit' | 'backup' | 'domain' | 'version' | 'social';
 
 const VIEW_DENSITY_KEY = 'tomo_view_density';
 
@@ -1324,8 +1326,8 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
             type="button"
             className="btn btn-secondary btn-icon"
             onClick={() => openSyncModal()}
-            aria-label={inExtension ? 'Sincronizar backup, migrar dominio e verificar atualizacao' : 'Backup e manutenção'}
-            title={inExtension ? 'Sincronizar backup, dominio e versao' : 'Backup e manutenção'}
+            aria-label="Contas, backup e manutenção"
+            title="Contas, backup e manutenção"
           >
             <RefreshCw size={18} aria-hidden="true" />
           </button>
@@ -1544,7 +1546,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
             onClick={() => openSyncModal()}
           >
             <RefreshCw size={15} aria-hidden="true" />
-            <span>{inExtension ? 'Drive e manutenção' : 'Backup e manutenção'}</span>
+            <span>Contas e backup</span>
             {syncAttentionDot ? (
               <span
                 className={`btn-status-dot btn-status-dot--${syncAttentionDot}`}
@@ -1629,8 +1631,8 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
                 type="button"
                 className="btn btn-surface btn-icon"
                 onClick={() => openSyncModal()}
-                aria-label={inExtension ? 'Atualizar e sincronizacao' : 'Backup e manutenção'}
-                title={inExtension ? 'Drive, backup JSON e atualizações' : 'Backup e manutenção'}
+                aria-label="Contas, backup e manutenção"
+                title="Contas, backup e manutenção"
               >
                 <RefreshCw size={16} aria-hidden="true" />
                 {syncAttentionDot ? (
@@ -2847,7 +2849,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
       {/* MODAL 8: Sincronizacao Automatica Local (.json), Troca de Dominio e Atualizacao via GitHub */}
       <ModalDialog
         open={syncModalOpen}
-        title={inExtension ? 'Sincronizacao e Manutencao' : syncModalTab === 'app' ? 'Tomo no dispositivo' : 'Backup e manutenção'}
+        title={syncModalTab === 'app' ? 'Tomo no dispositivo' : 'Contas, backup e manutenção'}
         onClose={() => setSyncModalOpen(false)}
         footer={
           <button
@@ -2863,7 +2865,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
           <div
             className={inExtension ? "sync-tabs-bar sync-tabs-extension" : appPanel && !drivePanel ? "sync-tabs-bar sync-tabs-web" : "sync-tabs-bar"}
             role="tablist"
-            aria-label={inExtension ? 'Opcoes de sincronizacao, backup, dominio e versao' : 'Backup e manutenção'}
+            aria-label="Contas, backup e manutenção"
           >
             {inExtension && (
               <button
@@ -2929,10 +2931,16 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
                 <RefreshCw size={15} aria-hidden="true" /> Drive
               </button>
             )}
+            <button type="button" role="tab" aria-selected={syncModalTab === 'social'}
+              className={`sync-tab-btn ${syncModalTab === 'social' ? 'is-active' : ''}`}
+              onClick={() => setSyncModalTab('social')}>
+              <UsersRound size={15} aria-hidden="true" /> Social
+            </button>
           </div>
 
           {syncModalTab === 'app' && appPanel}
           {syncModalTab === 'drive' && drivePanel}
+          {syncModalTab === 'social' && <SocialPanel extension={inExtension} />}
           {/* Secao 0: Sincronizar e Auditar Links da Estante */}
           {syncModalTab === 'audit' ? (
             <section className="sync-section" aria-label="Sincronizacao e auditoria de links">

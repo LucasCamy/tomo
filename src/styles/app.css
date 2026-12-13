@@ -2095,9 +2095,7 @@ textarea {
   border-radius: var(--radius-sm);
 }
 
-.sync-tabs-bar.sync-tabs-web {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
+.sync-tabs-bar.sync-tabs-web { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 @media (max-width: 420px) {
   .sync-tabs-web .sync-tab-btn {
@@ -2114,8 +2112,10 @@ textarea {
   .shelf-content { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
 
-@media (min-width: 640px) {
-  .sync-tabs-extension { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+@media (min-width: 521px) {
+  .sync-tabs-bar { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .sync-tabs-bar.sync-tabs-web { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sync-tabs-extension { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .sync-tabs-extension .sync-tab-btn { padding: 0 4px; }
 }
 .sync-section { overflow-wrap: anywhere; }

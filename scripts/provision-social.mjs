@@ -39,5 +39,7 @@ grant usage on schema auth, tomo_social to tomo_backup;
 grant select on auth.users, auth.identities, tomo_social.participants, tomo_social.shared_shelves to tomo_backup;
 notify pgrst, 'reload schema';
 commit;`);
-} else throw new Error('Use roles ou schema.');
+} else if (process.argv[2] === 'login') {
+  run(sql, readFileSync(new URL('../social/002_social_login.sql', import.meta.url),'utf8'));
+} else throw new Error('Use roles, schema ou login.');
 console.log('Etapa concluída', process.argv[2]);
