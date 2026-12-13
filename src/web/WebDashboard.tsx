@@ -11,7 +11,7 @@ interface InstallEvent extends Event {
 async function prepareOffline() {
   if (!('serviceWorker' in navigator)) return false;
   try {
-    const registration = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+    const registration = await navigator.serviceWorker.register('/sw.js?offline=1', { updateViaCache: 'none' });
     const worker = registration.active || registration.installing || registration.waiting;
     if (!worker) return false;
     return await new Promise<boolean>((resolve) => {
