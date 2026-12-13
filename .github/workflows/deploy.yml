@@ -49,6 +49,8 @@ jobs:
           context: .
           file: ./Dockerfile
           platforms: linux/amd64
+          build-args: |
+            VITE_TOMO_GOOGLE_CLIENT_ID=${{ vars.TOMO_GOOGLE_CLIENT_ID }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}

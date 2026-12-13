@@ -1,4 +1,4 @@
-// Gera icones PNG nitidos (16, 32, 48, 128px) para o Manifest V3 do Chrome usando apenas zlib nativo do Node.
+// Gera ícones PNG para a extensão e o app web usando apenas zlib nativo do Node.
 import { deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -24,7 +24,7 @@ function chunk(type, data) {
   return Buffer.concat([lenBuf, body, crcBuf]);
 }
 
-function createBookmarkIconPng(size) {
+function createBookmarkIconPng(size, maskable = false) {
   const raw = Buffer.alloc(size * (size * 4 + 1));
   const radius = size * 0.22;
 
@@ -39,7 +39,7 @@ function createBookmarkIconPng(size) {
       // Rounded rect SDF
       const cx = Math.max(radius, Math.min(size - radius, px));
       const cy = Math.max(radius, Math.min(size - radius, py));
-      const dist = Math.hypot(px - cx, py - cy) - radius;
+      const dist = maskable ? -size : Math.hypot(px - cx, py - cy) - radius;
 
       const offset = rowOffset + 1 + x * 4;
       if (dist > 0.6) {
@@ -65,8 +65,10 @@ function createBookmarkIconPng(size) {
       }
 
       // Book spine line on left (#F3F0EA subtle)
-      const nx = px / size;
-      const ny = py / size;
+      // Na versão adaptativa, toda a marca cabe no círculo seguro de raio 40%.
+      const scale = maskable ? 0.85 : 1;
+      const nx = (px / size - 0.5) / scale + 0.5;
+      const ny = (py / size - 0.5) / scale + 0.5;
 
       if (nx >= 0.23 && nx <= 0.29 && ny >= 0.18 && ny <= 0.82) {
         r = 0xf3;
@@ -120,4 +122,11 @@ for (const size of [16, 32, 48, 128]) {
   writeFileSync(resolve(outDir, `icon-${size}.png`), png);
 }
 
-console.log('Icones PNG gerados em public/icons (16, 32, 48, 128px).');
+const webDir = resolve('web-public/icons');
+mkdirSync(webDir, { recursive: true });
+for (const size of [32, 180, 192, 512]) {
+  writeFileSync(resolve(webDir, `icon-${size}.png`), createBookmarkIconPng(size));
+}
+writeFileSync(resolve(webDir, 'maskable-512.png'), createBookmarkIconPng(512, true));
+
+console.log('Ícones PNG gerados em public/icons e web-public/icons.');

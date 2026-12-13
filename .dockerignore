@@ -9,4 +9,7 @@
 !public/icons/*.png
 !src/
 !src/**
+!web-public/
+!web-public/**
+!scripts/web-worker.js
 !nginx.conf

@@ -5,6 +5,7 @@ import {
   useRef,
   useState,
   type ClipboardEvent,
+  type ReactNode,
 } from 'react';
 import {
   AlertCircle,
@@ -131,13 +132,19 @@ import type {
 
 type SortOption = 'updated' | 'title' | 'created';
 type DensityMode = 'gallery' | 'compact';
-type SyncModalTab = 'audit' | 'backup' | 'domain' | 'version';
+type SyncModalTab = 'app' | 'drive' | 'audit' | 'backup' | 'domain' | 'version';
 
 const VIEW_DENSITY_KEY = 'tomo_view_density';
 
 const inExtension = isChromeExtensionEnv();
 
-export function DashboardApp() {
+interface DashboardProps {
+  appAction?: ReactNode;
+  appPanel?: ReactNode;
+  drivePanel?: ReactNode;
+}
+
+export function DashboardApp({ appAction, appPanel, drivePanel }: DashboardProps) {
   const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
   const [density, setDensity] = useState<DensityMode>(() => {
     try {
@@ -1283,6 +1290,12 @@ export function DashboardApp() {
           ? 'success'
           : null;
 
+  const appButton = appAction && (
+    <button type="button" className="app-action" onClick={() => openSyncModal('app')}>
+      {appAction}
+    </button>
+  );
+
   return (
     <div className="shelf-shell" data-platform={inExtension ? 'extension' : 'web'}>
       {/* Barra superior e trilho de abas para telas estreitas (< 1024px) */}
@@ -1293,9 +1306,9 @@ export function DashboardApp() {
           </span>
           <div>
             <p className="brand-title">Tomo</p>
-            <p className="brand-subtitle font-data">
+            {appButton || <p className="brand-subtitle font-data">
               {items.length} {items.length === 1 ? 'link' : 'links'} · {tabs.length} {tabs.length === 1 ? 'aba' : 'abas'}
-            </p>
+            </p>}
           </div>
         </div>
 
@@ -1368,7 +1381,7 @@ export function DashboardApp() {
               </span>
               <div>
                 <p className="brand-title">Tomo</p>
-                <p className="brand-subtitle">Estante visual de links</p>
+                {appButton || <p className="brand-subtitle">Estante visual de links</p>}
               </div>
             </div>
 
@@ -2818,7 +2831,7 @@ export function DashboardApp() {
       {/* MODAL 8: Sincronizacao Automatica Local (.json), Troca de Dominio e Atualizacao via GitHub */}
       <ModalDialog
         open={syncModalOpen}
-        title={inExtension ? 'Sincronizacao e Manutencao' : 'Backup e manutenção'}
+        title={inExtension ? 'Sincronizacao e Manutencao' : syncModalTab === 'app' ? 'Tomo no dispositivo' : 'Backup e manutenção'}
         onClose={() => setSyncModalOpen(false)}
         footer={
           <button
@@ -2832,7 +2845,7 @@ export function DashboardApp() {
       >
         <div className="sync-modal-stack">
           <div
-            className="sync-tabs-bar"
+            className={appPanel && !drivePanel ? "sync-tabs-bar sync-tabs-web" : "sync-tabs-bar"}
             role="tablist"
             aria-label={inExtension ? 'Opcoes de sincronizacao, backup, dominio e versao' : 'Backup e manutenção'}
           >
@@ -2886,8 +2899,24 @@ export function DashboardApp() {
                 ) : null}
               </button>
             )}
+            {appPanel && (
+              <button type="button" role="tab" aria-selected={syncModalTab === 'app'}
+                className={`sync-tab-btn ${syncModalTab === 'app' ? 'is-active' : ''}`}
+                onClick={() => setSyncModalTab('app')}>
+                <Download size={15} aria-hidden="true" /> App
+              </button>
+            )}
+            {drivePanel && (
+              <button type="button" role="tab" aria-selected={syncModalTab === 'drive'}
+                className={`sync-tab-btn ${syncModalTab === 'drive' ? 'is-active' : ''}`}
+                onClick={() => setSyncModalTab('drive')}>
+                <RefreshCw size={15} aria-hidden="true" /> Drive
+              </button>
+            )}
           </div>
 
+          {syncModalTab === 'app' && appPanel}
+          {syncModalTab === 'drive' && drivePanel}
           {/* Secao 0: Sincronizar e Auditar Links da Estante */}
           {syncModalTab === 'audit' ? (
             <section className="sync-section" aria-label="Sincronizacao e auditoria de links">
