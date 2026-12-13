@@ -1,6 +1,6 @@
 # Tomo no homelab
 
-A [estante web local](adr/0002-estante-web-local.md) e o deploy interno no K3s estão implementados. A página está disponível em [tomo.cloudlane.com.br](https://tomo.cloudlane.com.br/). A sincronização opcional pelo Drive está em produção. A fase 5 está em desenvolvimento local, sem publicação de dados no homelab.
+A [estante web local](adr/0002-estante-web-local.md) e o deploy interno no K3s estão implementados. A página está disponível em [tomo.cloudlane.com.br](https://tomo.cloudlane.com.br/). A sincronização opcional pelo Drive está em produção. A infraestrutura privada da fase 5.3 está no K3s. A extensão e a PWA ainda não enviam dados sociais.
 
 ## Escolhas independentes
 
@@ -18,7 +18,7 @@ Permitir usar só o Drive, só o social, ambos ou nenhum. A tela inicial continu
 2. **Publicar a web.** Nginx sem privilégios serve apenas `dist-web/` no namespace `tomo` do K3s. O deploy usa GHCR e Keel, com verificações interna e pública do endpoint de saúde pelo Uptime Kuma. O acesso HTTPS pelo Cloudflare Tunnel foi validado em navegador com largura móvel.
 3. **Instalar como PWA.** Manifesto, ícones, instalação e cache versionado da interface implementados. O teste no Chromium inclui abertura, edição e exportação sem rede. Validar também em aparelhos físicos Android e iOS.
 4. **Conectar o Drive por escolha do usuário.** Disponível na PWA e na extensão 1.5.0. O Chrome com ID registrado sincroniza em segundo plano. A web precisa estar aberta e autorizada. O pareamento antigo segue como alternativa. A verificação de marca do Google é independente do funcionamento da sincronização.
-5. **Piloto social privado.** A prévia local e as permissões de banco estão em teste. Ainda falta integrar o serviço. Criar uma instalação independente de Auth, PostgREST e PostgreSQL no homelab, reaproveitando os modelos de deploy existentes com banco, segredos e backups separados. Começar com dois usuários convidados e uma coleção somente leitura. Login Google para identidade social com consentimento separado do Drive. Não encaminhar tokens do Drive ao homelab. Manter chaves administrativas fora dos clientes.
+5. **Piloto social privado.** A prévia local e as permissões do banco foram testadas. Consulte a [ADR-0007](adr/0007-supabase-privado.md) e o [guia de implantação e recuperação](../k8s/social/README.md). A fase 5.4 prevê integrar a identidade social. Começar com dois usuários convidados e uma coleção somente leitura. Login Google para identidade social com consentimento separado do Drive. Não encaminhar tokens do Drive ao homelab. Manter chaves administrativas fora dos clientes.
 6. **Amizades e perfis (proposta).** Adicionar pedidos, aceite, remoção e bloqueio. Perfil privado por padrão. Nome de exibição e identificador público opcionais. Autorizar publicação pública separadamente para cada coleção. Liberar comentários apenas depois de implementar denúncia, moderação, limites de uso e exclusão de conta.
 
 Veja o [guia de sincronização e cópias manuais](google-drive.md).
@@ -45,6 +45,6 @@ Criar uma cópia com identificadores sociais próprios. Novas leituras e ediçõ
 | `shelf_grants` | O dono concede e revoga leitura para pessoas específicas. Amizade não libera toda a estante. |
 | `comments` | Leitura e criação dependem de acesso à coleção e da configuração de comentários. |
 
-Antes do piloto, testar diretamente na API com dono, convidado, terceiro e visitante anônimo. Verificar tentativas de trocar IDs, editar como convidado, consultar após revogação e acessar itens sem permissão sobre a coleção. Testar também restauração dos backups e definir retenção, remoção de publicações e tratamento de logs. Avaliar consumo do cluster e custo de operação antes de abrir cadastro público.
+O [teste da API privada](../scripts/test-social-cluster.mjs) cobre dono, convidado, terceiro, visitante anônimo e revogação. Antes dos convites, revisar recuperação completa, remoção de publicações e tratamento de logs. Avaliar consumo do cluster e custo de operação antes de abrir cadastro público.
 
 O primeiro piloto pode começar depois da publicação web, independentemente do Drive. Uma queda do homelab interrompe o social e o primeiro acesso à página. A extensão deve continuar utilizável localmente.

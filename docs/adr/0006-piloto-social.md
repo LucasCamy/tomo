@@ -16,4 +16,4 @@ Permissões por item e múltiplos leitores exigiriam tabelas de concessões e re
 
 ## Consequências
 
-Os testes usam PGlite e uma simulação de auth.uid() sem dados reais. O modelo ainda não foi implantado. Antes de habilitar convites, preparar Auth e PostgREST separados do Drive, validar a sessão no servidor, definir retenção e backups, revisar a política de privacidade e repetir os testes pela API. Uma cópia manual de texto não tem controle de acesso nem revogação. Amizades, bloqueios, múltiplos leitores e comentários exigem nova revisão.
+Os testes usam PGlite e uma simulação de auth.uid() sem dados reais. Na etapa inicial, o modelo era local. A [ADR-0007](0007-supabase-privado.md) registra a implantação posterior. Antes de habilitar convites, preparar Auth e PostgREST separados do Drive, validar a sessão no servidor, definir retenção e backups, revisar a política de privacidade e repetir os testes pela API. Uma cópia manual de texto não tem controle de acesso nem revogação. Amizades, bloqueios, múltiplos leitores e comentários exigem nova revisão.

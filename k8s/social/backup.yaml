@@ -1,0 +1,82 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: tomo-backup-pvc, namespace: tomo}
+spec:
+  storageClassName: local-path
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests: {storage: 2Gi}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: tomo-backup, namespace: tomo}
+spec:
+  schedule: "45 3 * * *"
+  timeZone: America/Sao_Paulo
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 900
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels: {app: tomo-backup}
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 105
+            runAsGroup: 106
+            fsGroup: 106
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: backup
+              image: supabase/postgres:15.8.1.085@sha256:af083ef64d0408c8f098ee6f5c364a59b26f36fbc0f3a334a62c5c1d57362e9b
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities: {drop: [ALL]}
+              resources:
+                requests: {cpu: 20m, memory: 32Mi}
+                limits: {cpu: 250m, memory: 192Mi}
+              env:
+                - name: PGPASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: tomo-social-secrets, key: BACKUP_PASSWORD}
+                - {name: PGHOST, value: db}
+                - {name: PGDATABASE, value: postgres}
+                - {name: PGUSER, value: tomo_backup}
+              volumeMounts:
+                - {name: backups, mountPath: /backups}
+              command:
+                - bash
+                - -ec
+                - |
+                  set -o pipefail
+                  umask 077
+                  for attempt in {1..30}; do
+                    pg_isready -q -t 2 && break
+                    sleep 2
+                  done
+                  pg_isready -t 3
+                  cd /backups
+                  dir=$(mktemp -d .partial.XXXXXXXX)
+                  trap 'rm -rf -- "$dir"' EXIT
+                  (
+                    cd "$dir"
+                    pg_dump --data-only -Fc -t auth.users -t auth.identities \
+                      -t tomo_social.participants -t tomo_social.shared_shelves -f pilot.dump
+                    pg_restore -l pilot.dump | grep 'TABLE DATA'
+                    pg_restore -f /dev/null pilot.dump
+                    sha256sum pilot.dump > SHA256SUMS
+                    sha256sum -c SHA256SUMS
+                  )
+                  mv -T "$dir" "tomo-$(date -u +%Y%m%dT%H%M%SZ)"
+                  find . -mindepth 1 -maxdepth 1 -type d -regextype posix-extended \
+                    -regex './tomo-[0-9]{8}T[0-9]{6}Z' | sort -r | tail -n +15 | xargs -r rm -rf --
+          volumes:
+            - name: backups
+              persistentVolumeClaim: {claimName: tomo-backup-pvc}

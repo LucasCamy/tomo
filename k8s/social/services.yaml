@@ -1,0 +1,165 @@
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: tomo-social-config, namespace: tomo}
+data:
+  API_EXTERNAL_URL: https://tomo.cloudlane.com.br
+  GOTRUE_SITE_URL: https://tomo.cloudlane.com.br
+  GOTRUE_API_HOST: "0.0.0.0"
+  GOTRUE_API_PORT: "9999"
+  GOTRUE_DB_DRIVER: postgres
+  GOTRUE_DISABLE_SIGNUP: "true"
+  GOTRUE_EXTERNAL_EMAIL_ENABLED: "false"
+  GOTRUE_EXTERNAL_PHONE_ENABLED: "false"
+  GOTRUE_EXTERNAL_ANONYMOUS_USERS_ENABLED: "false"
+  GOTRUE_EXTERNAL_GOOGLE_ENABLED: "false"
+  GOTRUE_JWT_AUD: authenticated
+  GOTRUE_JWT_DEFAULT_GROUP_NAME: authenticated
+  GOTRUE_JWT_ADMIN_ROLES: service_role
+  GOTRUE_JWT_EXP: "3600"
+  PGRST_DB_SCHEMAS: tomo_social
+  PGRST_DB_ANON_ROLE: anon
+  PGRST_DB_USE_LEGACY_GUCS: "false"
+  PGRST_DB_POOL: "5"
+  PGRST_JWT_AUD: authenticated
+  PGRST_ADMIN_SERVER_PORT: "3001"
+  PGRST_OPENAPI_MODE: disabled
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: tomo-auth-private, namespace: tomo}
+spec:
+  podSelector:
+    matchLabels: {app: tomo-auth}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: tomo-web}
+      ports: [{protocol: TCP, port: 9999}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: auth, namespace: tomo}
+spec:
+  type: ClusterIP
+  selector: {app: tomo-auth}
+  ports: [{name: http, port: 9999, targetPort: http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: tomo-auth, namespace: tomo}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels: {app: tomo-auth}
+  template:
+    metadata:
+      labels: {app: tomo-auth}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: auth
+          image: supabase/gotrue:v2.177.0@sha256:6a916b47af0386b7e0152ca84f3d45d050bf056e449a75a5460b48742fd67822
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          ports: [{name: http, containerPort: 9999}]
+          envFrom:
+            - configMapRef: {name: tomo-social-config}
+          env:
+            - name: GOTRUE_DB_DATABASE_URL
+              valueFrom:
+                secretKeyRef: {name: tomo-social-secrets, key: GOTRUE_DB_DATABASE_URL}
+            - name: GOTRUE_JWT_SECRET
+              valueFrom:
+                secretKeyRef: {name: tomo-social-secrets, key: JWT_SECRET}
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {cpu: 250m, memory: 192Mi}
+          startupProbe:
+            httpGet: {path: /health, port: 9999}
+            periodSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: {path: /health, port: 9999}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /health, port: 9999}
+            periodSeconds: 20
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: tomo-rest-private, namespace: tomo}
+spec:
+  podSelector:
+    matchLabels: {app: tomo-rest}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels: {app: tomo-web}
+      ports: [{protocol: TCP, port: 3000}]
+---
+apiVersion: v1
+kind: Service
+metadata: {name: rest, namespace: tomo}
+spec:
+  type: ClusterIP
+  selector: {app: tomo-rest}
+  ports: [{name: http, port: 3000, targetPort: http}]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: tomo-rest, namespace: tomo}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  selector:
+    matchLabels: {app: tomo-rest}
+  template:
+    metadata:
+      labels: {app: tomo-rest}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: rest
+          image: postgrest/postgrest:v12.2.12@sha256:5f4ce744539bbba786b4e24dbbd95bdb2a956dcf568c5374995a0ff4a68f5bd2
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          ports: [{name: http, containerPort: 3000}]
+          envFrom:
+            - configMapRef: {name: tomo-social-config}
+          env:
+            - name: PGRST_DB_URI
+              valueFrom:
+                secretKeyRef: {name: tomo-social-secrets, key: PGRST_DB_URI}
+            - name: PGRST_JWT_SECRET
+              valueFrom:
+                secretKeyRef: {name: tomo-social-secrets, key: JWT_SECRET}
+          resources:
+            requests: {cpu: 20m, memory: 32Mi}
+            limits: {cpu: 250m, memory: 192Mi}
+          startupProbe:
+            httpGet: {path: /live, port: 3001}
+            periodSeconds: 3
+            failureThreshold: 40
+          readinessProbe:
+            httpGet: {path: /ready, port: 3001}
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: {path: /live, port: 3001}
+            periodSeconds: 20
