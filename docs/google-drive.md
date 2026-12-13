@@ -1,6 +1,6 @@
 # Google Drive opcional no Tomo
 
-A sincronização é opcional. Sem ativação o Tomo mantém o uso local e o JSON. Enquanto o projeto OAuth estiver em teste, inclua cada participante na lista de testadores.
+A sincronização é opcional. Sem ativação o Tomo mantém o uso local e o JSON. O projeto OAuth do Tomo está em produção para contas externas desde 13 de dezembro de 2026. Não é necessário cadastrar e-mails de testadores. Cada pessoa autoriza o acesso à pasta privada do Tomo na própria conta. A verificação de marca do Google é separada e o consentimento pode exibir o domínio em vez do nome do app. Confira a [apresentação](https://tomo.cloudlane.com.br/sobre.html) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html).
 
 ## Conexão direta a partir da versão 1.5.0
 
@@ -29,7 +29,7 @@ A sincronização une os registros por ID. Dois registros distintos com a mesma 
 
 1. Entre no [Google Cloud Console](https://console.cloud.google.com/) e crie ou selecione o projeto **Tomo**. Confira o projeto selecionado em cada tela.
 2. Abra [Google Drive API](https://console.cloud.google.com/apis/library/drive.googleapis.com) e clique em **Ativar**.
-3. Acesse [Google Auth Platform](https://console.cloud.google.com/auth/overview). Em **Branding**, informe o nome Tomo, o e-mail de suporte e o contato. Para uma conta pessoal escolha público **Externo**. Mantenha o app em teste e cadastre seu e-mail em [Público → Usuários de teste](https://console.cloud.google.com/auth/audience).
+3. Acesse [Google Auth Platform](https://console.cloud.google.com/auth/overview). Em **Branding**, informe o nome Tomo, o e-mail de suporte e o contato. Para uma conta pessoal escolha público **Externo**. Se estiver criando um projeto separado para desenvolvimento, mantenha-o em teste e cadastre seu e-mail em [Público → Usuários de teste](https://console.cloud.google.com/auth/audience).
 4. Em [Acesso a dados](https://console.cloud.google.com/auth/scopes), adicione apenas `https://www.googleapis.com/auth/drive.appdata`. Essa permissão limita o acesso à pasta privada do aplicativo.
 5. Em [Clientes](https://console.cloud.google.com/auth/clients), crie um cliente **Aplicativo da Web** com nome **Tomo Web**. Em **Origens JavaScript autorizadas**, adicione `https://tomo.cloudlane.com.br` sem caminho. Opcionalmente adicione `http://localhost:4174` para testes. O fluxo de token via janela do navegador não usa URI de redirecionamento.
 6. Copie somente o ID público terminado em `.apps.googleusercontent.com`. Guarde qualquer segredo fora do código, do navegador e das conversas. O pareamento atual usa somente o cliente web.
