@@ -1,6 +1,6 @@
 # Tomo no homelab
 
-Proposta para as próximas fases. Apenas a estante web local da [fase 1](adr/0002-estante-web-local.md) está implementada.
+A [estante web local](adr/0002-estante-web-local.md) e o deploy interno no K3s estão implementados. O acesso público depende da configuração do domínio pelo proprietário. As integrações abaixo são propostas.
 
 ## Escolhas independentes
 
@@ -14,7 +14,7 @@ Permitir usar só o Drive, só o social, ambos ou nenhum. A tela inicial continu
 
 ## Ordem de entrega
 
-1. **Publicar a web.** Usar React e Vite. Servir apenas `dist-web/` com Nginx sem privilégios, namespace próprio `tomo` no K3s, GHCR, Keel, Cloudflare Tunnel e Uptime Kuma. Conferir recursos e rota livres antes do deploy. Reservar uma origem HTTPS estável, proposta `tomo.cloudlane.com.br`, antes de carregar dados reais. Testar a primeira visita pelo celular fora da rede doméstica.
+1. **Publicar a web.** Nginx sem privilégios serve apenas `dist-web/` no namespace `tomo` do K3s. O deploy usa GHCR e Keel, com verificação interna pelo Uptime Kuma. Após cadastrar `tomo.cloudlane.com.br` no Cloudflare Tunnel, testar o HTTPS e a primeira visita pelo celular fora da rede doméstica antes de carregar dados reais.
 2. **Instalar como PWA.** Adicionar manifesto web, ícones e cache versionado da interface. Validar abertura sem rede após a primeira visita, atualização de versão sem perder a estante, importação e exportação em Android e iOS. Excluir respostas autenticadas e dados sociais do cache da interface.
 3. **Conectar o Drive por escolha do usuário.** Prototipar clientes OAuth da web e extensão no mesmo projeto Google, com acesso restrito a `drive.appdata`. Provar leitura cruzada entre ambos antes de migrar dados. Exibir conta e resumo da primeira mesclagem. Separar capas por conteúdo e registrar revisões, operações pendentes e exclusões por ID. Detectar edições divergentes, inclusive regressões intencionais de capítulo. Testar dois aparelhos offline, exclusão concorrente, autorização expirada e troca de conta sem misturar estantes. Manter a fila local até confirmação, sem prometer execução com a página fechada.
 4. **Piloto social privado.** Criar uma instalação independente de Auth, PostgREST e PostgreSQL no homelab, reaproveitando os modelos de deploy existentes com banco, segredos e backups separados. Começar com dois usuários convidados e uma coleção somente leitura. Login Google para identidade social com consentimento separado do Drive. Não encaminhar tokens do Drive ao homelab. Manter chaves administrativas fora dos clientes.

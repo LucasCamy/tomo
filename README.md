@@ -16,7 +16,15 @@ Cada origem (protocolo, endereço e porta) e perfil do navegador tem seu própri
 
 A web permite criar coleções, cadastrar links, atualizar capítulos, pesquisar e usar o mesmo JSON da extensão. Capas incorporadas aparecem normalmente. URLs de imagens externas ficam preservadas no arquivo, sem carregamento automático na web. O backup em arquivo fixo depende do suporte do navegador. Captura de abas, auditoria de sites, popup, atalhos globais e atualização da extensão continuam exclusivos da extensão.
 
-O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. Instalação como PWA, publicação no homelab, Drive e recursos sociais estão no [plano de evolução](docs/plano-homelab.md).
+O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. Instalação como PWA, Drive e recursos sociais estão no [plano de evolução](docs/plano-homelab.md).
+
+### Publicação da web
+
+O [workflow de deploy](.github/workflows/deploy.yml) publica a imagem Linux AMD64 no GHCR em pushes de código na `main`. O Nginx serve apenas a pasta `dist-web/` na porta 8080. A rota `/health` verifica se o arquivo inicial está presente. A publicação da extensão continua separada, por tag de versão.
+
+Para provisionar o K3s, aplique `kubectl apply -f k8s/namespace.yaml`, disponibilize o segredo de leitura do GHCR chamado `keel` no namespace `tomo` e aplique `kubectl apply -f k8s/deploy.yaml`. Verifique com `kubectl rollout status -n tomo deployment/tomo-web`. O Keel acompanha a imagem `latest` a cada minuto. Alterações nos manifestos precisam ser reaplicadas.
+
+Use a origem HTTPS definitiva ao importar sua estante. Dados gravados em uma prévia por IP ou em localhost permanecem separados dos dados do domínio.
 
 ## Previa da Extensao
 
