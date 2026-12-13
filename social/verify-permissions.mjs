@@ -72,4 +72,35 @@ test('piloto privado em PostgreSQL descartável', async t => {
     await login(guest);
     assert.deepEqual((await read(id)).rows,[]);
   });
+  await login(null);
+  await db.exec(`
+    reset role;
+    alter table auth.users add column email text, add column email_confirmed_at timestamptz,
+      add column raw_app_meta_data jsonb;
+    create table auth.identities(user_id uuid, provider text, identity_data jsonb);
+    create table auth.sessions(user_id uuid);
+  `);
+  await db.exec(await readFile(new URL('002_social_login.sql',import.meta.url),'utf8'));
+  const email = 'pilot@example.org';
+  const signup = provider => db.query(`insert into auth.users values
+    (gen_random_uuid(),$1,now(),jsonb_build_object('provider',$2::text)) returning id`,[email,provider]);
+  const invite = "sha256(convert_to('pilot@example.org','UTF8'))";
+  await t.test('cadastro exige convite e provedor Google',async()=>{
+    await assert.rejects(signup('google'),{code:'42501'});
+    await db.exec('insert into tomo_private.invites values ('+invite+')');
+    await assert.rejects(signup('email'),{code:'42501'});
+  });
+  await t.test('sessão exige identidade confirmada e convite ainda ativo',async()=>{
+    const id = (await signup('google')).rows[0].id;
+    const connect = () => db.query('insert into auth.sessions values ($1)',[id]);
+    await assert.rejects(connect(),{code:'42501'});
+    await db.query("insert into auth.identities values ($1,'google',$2)",[id,{email,email_verified:false}]);
+    await assert.rejects(connect(),{code:'42501'});
+    await db.query('update auth.identities set identity_data=$1',[{email,email_verified:true}]);
+    await connect();
+    await connect();
+    assert.equal((await db.query('select id from tomo_social.participants where id=$1',[id])).rows.length,1);
+    await db.exec('delete from tomo_private.invites');
+    await assert.rejects(connect(),{code:'42501'});
+  });
 });

@@ -47,11 +47,19 @@ try {
   const request = (url, options) => fetch(url, {signal:AbortSignal.timeout(7000), redirect:'error', ...options});
   assert.equal((await request(auth+'/health')).status,200);
   const settings = await (await request(auth+'/settings')).json();
-  assert.equal(settings.disable_signup,true);
-  assert.equal(settings.external.google,false);
-  console.log('Auth saudável, cadastro e Google desativados.');
+  const social = settings.external.google;
+  assert.equal(settings.disable_signup,!social);
+  assert.equal(settings.external.email,false);
+  console.log('Auth saudável. Login Google ativo?',social);
   assert.equal(sql('select count(*) from auth.users;'),'0','Requer um piloto vazio.');
-  sql('begin; insert into auth.users(id) values '+values+'; insert into tomo_social.participants(id) values '+values+'; commit;');
+  const seed = social ? ids.map(id => {
+    const hash = "sha256(convert_to('" + id + "@example.invalid','UTF8'))";
+    return `insert into tomo_private.invites values (${hash});
+      insert into auth.users(id,email,raw_app_meta_data)
+        values ('${id}','${id}@example.invalid','{"provider":"google"}');
+      delete from tomo_private.invites where email_hash = ${hash};`;
+  }).join('\n') : 'insert into auth.users(id) values '+values+';';
+  sql('begin; '+seed+' insert into tomo_social.participants(id) values '+values+'; commit;');
   seeded = true;
   async function api(sub, method='GET', data, path='shared_shelves') {
     const headers = {'Content-Type':'application/json', Prefer:'return=representation'};

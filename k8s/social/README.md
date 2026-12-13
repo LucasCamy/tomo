@@ -1,6 +1,6 @@
 # Supabase privado do Tomo
 
-Na fase 5.3 usamos o namespace `tomo` do K3s. Os serviços são ClusterIP. A política de entrada permite ao pod `tomo-web` alcançar `auth:9999` e `rest:3000`. Só Auth, REST e o backup podem acessar `db:5432` pela rede dos pods. O Nginx ainda não encaminha requisições à API. Cadastro, login anônimo e provedores estão desativados. A API só expõe o esquema `tomo_social`.
+Na fase 5.3 usamos o namespace `tomo` do K3s. Os serviços são ClusterIP. A política de entrada permite ao pod `tomo-web` alcançar `auth:9999` e `rest:3000`. Só Auth, REST e o backup podem acessar `db:5432` pela rede dos pods. Na instalação base, cadastro e provedores estão desativados. Com a fase 5.4 o Nginx encaminha somente o fluxo de login. A API só expõe o esquema `tomo_social`.
 
 ## Instalação
 
@@ -24,7 +24,23 @@ O gerador usa aleatoriedade criptográfica e preserva o Secret existente. A imag
 
 O script de esquema instala a migração 001 somente se o esquema ainda não existe. Evoluções precisam de migrações adicionais. O banco usa o subdiretório `cluster` do PVC de 5 GiB. Os serviços de aplicação não montam esse volume.
 
-## Validação antes do primeiro convite
+## Fase 5.4
+
+Crie um cliente OAuth Web exclusivo no Google, com retorno exato em https://tomo.cloudlane.com.br/auth/v1/callback. No namespace tomo, provisione o Secret tomo-google-social com as chaves GOTRUE_EXTERNAL_GOOGLE_CLIENT_ID e GOTRUE_EXTERNAL_GOOGLE_SECRET pelo cofre do operador. Nunca passe o segredo no build ou no repositório.
+
+Depois que o Auth executar as migrações, aplique a proteção no banco antes de permitir a criação de identidades. Não aplique a pasta inteira de uma vez.
+
+```powershell
+node scripts/provision-social.mjs login
+Read-Host 'E-mail convidado' | node scripts/social-invite.mjs
+kubectl apply -f k8s/social/google.yaml
+kubectl -n tomo rollout restart deployment/tomo-auth
+kubectl -n tomo rollout status deployment/tomo-auth
+```
+
+O ConfigMap opcional habilita somente o Google. O Auth precisa aceitar o primeiro cadastro OAuth e os gatilhos da migração 002 restringem o cadastro e a criação de sessões. Para suspender entradas, altere as opções do ConfigMap para desabilitar o provedor e o cadastro e reinicie o Auth. Para recuperar o banco, restaure os dados antes de instalar os gatilhos da migração 002. Reconstitua os convites separadamente, pois a lista não entra no dump.
+
+## Validação antes do primeiro login
 
 ```powershell
 npm --prefix social test

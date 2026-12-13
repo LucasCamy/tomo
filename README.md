@@ -25,7 +25,11 @@ Cada origem (protocolo, endereço e porta) e perfil do navegador tem seu própri
 
 A web permite criar coleções, cadastrar links, atualizar capítulos, pesquisar e usar o mesmo JSON da extensão. Capas incorporadas aparecem normalmente. URLs de imagens externas ficam preservadas no arquivo, sem carregamento automático na web. O backup em arquivo fixo depende do suporte do navegador. Captura de abas, auditoria de sites, popup, atalhos globais e atualização da extensão continuam exclusivos da extensão.
 
-O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). A [fase 5](docs/plano-homelab.md) já tem [infraestrutura privada](k8s/social/README.md) no homelab. A interface social não faz parte da versão 1.5.0 publicada.
+O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). A [fase 5](docs/plano-homelab.md) já tem [infraestrutura privada](k8s/social/README.md) no homelab. O login social está na PWA e no pacote piloto da extensão 1.6.0. A versão 1.5.0 não inclui a aba Social.
+
+### Entrar no Tomo Social
+
+Abra **Contas e backup**, escolha **Social** e clique em **Entrar com Google**. Na PWA também é possível abrir **Meu app** e escolher **Social**. Use a conta convidada. A sessão é desta aba e dura até uma hora. **Sair do social** mantém o Drive conectado. Usar a estante e importar ou exportar JSON continuam disponíveis sem login. Consulte a [decisão sobre o login](docs/adr/0008-login-social.md).
 
 ### Prévia local de uma coleção
 

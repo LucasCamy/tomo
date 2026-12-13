@@ -1,6 +1,6 @@
 # Tomo no homelab
 
-A [estante web local](adr/0002-estante-web-local.md) e o deploy interno no K3s estão implementados. A página está disponível em [tomo.cloudlane.com.br](https://tomo.cloudlane.com.br/). A sincronização opcional pelo Drive está em produção. A infraestrutura privada da fase 5.3 está no K3s. A extensão e a PWA ainda não enviam dados sociais.
+A [estante web local](adr/0002-estante-web-local.md) e o deploy interno no K3s estão implementados. A página está disponível em [tomo.cloudlane.com.br](https://tomo.cloudlane.com.br/). A sincronização opcional pelo Drive está em produção. A fase 5.4 integra o [login opcional](adr/0008-login-social.md) ao piloto privado do K3s. A extensão e a PWA ainda não publicam estantes.
 
 ## Escolhas independentes
 
@@ -18,7 +18,7 @@ Permitir usar só o Drive, só o social, ambos ou nenhum. A tela inicial continu
 2. **Publicar a web.** Nginx sem privilégios serve apenas `dist-web/` no namespace `tomo` do K3s. O deploy usa GHCR e Keel, com verificações interna e pública do endpoint de saúde pelo Uptime Kuma. O acesso HTTPS pelo Cloudflare Tunnel foi validado em navegador com largura móvel.
 3. **Instalar como PWA.** Manifesto, ícones, instalação e cache versionado da interface implementados. O teste no Chromium inclui abertura, edição e exportação sem rede. Validar também em aparelhos físicos Android e iOS.
 4. **Conectar o Drive por escolha do usuário.** Disponível na PWA e na extensão 1.5.0. O Chrome com ID registrado sincroniza em segundo plano. A web precisa estar aberta e autorizada. O pareamento antigo segue como alternativa. A verificação de marca do Google é independente do funcionamento da sincronização.
-5. **Piloto social privado.** A prévia local e as permissões do banco foram testadas. Consulte a [ADR-0007](adr/0007-supabase-privado.md) e o [guia de implantação e recuperação](../k8s/social/README.md). A fase 5.4 prevê integrar a identidade social. Começar com dois usuários convidados e uma coleção somente leitura. Login Google para identidade social com consentimento separado do Drive. Não encaminhar tokens do Drive ao homelab. Manter chaves administrativas fora dos clientes.
+5. **Piloto social privado.** A prévia local e as permissões do banco foram testadas. Consulte a [ADR-0007](adr/0007-supabase-privado.md) e o [guia de implantação e recuperação](../k8s/social/README.md). A fase 5.4 habilita a identidade social por convite. Começar com dois usuários convidados e uma coleção somente leitura. A autorização do Google para o social é separada da autorização do Drive. Não encaminhar tokens do Drive ao homelab. Manter chaves administrativas fora dos clientes.
 6. **Amizades e perfis (proposta).** Adicionar pedidos, aceite, remoção e bloqueio. Perfil privado por padrão. Nome de exibição e identificador público opcionais. Autorizar publicação pública separadamente para cada coleção. Liberar comentários apenas depois de implementar denúncia, moderação, limites de uso e exclusão de conta.
 
 Veja o [guia de sincronização e cópias manuais](google-drive.md).
