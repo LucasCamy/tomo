@@ -25,21 +25,23 @@ Cada origem (protocolo, endereço e porta) e perfil do navegador tem seu própri
 
 A web permite criar coleções, cadastrar links, atualizar capítulos, pesquisar e usar o mesmo JSON da extensão. Capas incorporadas aparecem normalmente. URLs de imagens externas ficam preservadas no arquivo, sem carregamento automático na web. O backup em arquivo fixo depende do suporte do navegador. Captura de abas, auditoria de sites, popup, atalhos globais e atualização da extensão continuam exclusivos da extensão.
 
-O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). A [fase 5](docs/plano-homelab.md) já tem [infraestrutura privada](k8s/social/README.md) no homelab. O login social está na PWA e no pacote piloto da extensão 1.7.0. A versão 1.5.0 não inclui a aba Social.
+O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). A [fase 5](docs/plano-homelab.md) já tem [infraestrutura privada](k8s/social/README.md) no homelab. O login social está na PWA e no pacote piloto da extensão 1.8.0. A versão 1.5.0 não inclui a aba Social.
 
 ### Entrar no Tomo Social
 
-Abra **Contas e backup**, escolha **Social** e clique em **Entrar com Google**. Na PWA também é possível abrir **Meu app** e escolher **Social**. Use a conta convidada. A sessão é desta aba e dura até uma hora. **Sair do social** mantém o Drive conectado. Usar a estante e importar ou exportar JSON continuam disponíveis sem login. Consulte a [decisão sobre o login](docs/adr/0008-login-social.md).
+Na versão 1.8.0, crie um perfil com nome e @usuário. Em **Amigos**, digite o @usuário exato e envie um pedido. Em **Pedidos**, aceite, recuse ou cancele. Uma amizade não compartilha links automaticamente. Removê-la mantém os acessos já concedidos. Bloquear revoga todos os convites e acessos entre vocês. Desbloquear não os restaura. Consulte a [decisão sobre perfis e amizades](docs/adr/0011-perfis-e-amizades.md).
+
+Abra **Social** no menu da estante e clique em **Entrar com Google**. Na PWA também é possível abrir **Meu app** e escolher **Social**. Use a conta convidada. A sessão é desta aba e dura até uma hora. **Sair do social** mantém o Drive conectado. Usar a estante e importar ou exportar JSON continuam disponíveis sem login. Consulte a [decisão sobre o login](docs/adr/0008-login-social.md).
 
 ### Compartilhar uma coleção privada
 
 Abra uma aba com links, use **Preparar compartilhamento** ao lado da engrenagem, marque os itens e edite os títulos ou endereços da cópia. A prévia remove credenciais, parâmetros e fragmentos. Confira se os endereços ainda funcionam e se o caminho tem informações pessoais. **Copiar texto** usa a área de transferência do dispositivo. A estante original permanece intacta.
 
-Na 1.7.0, entre em **Contas e backup → Social** e prepare a cópia em uma aba. **Selecionar todos** inclui todos os links dessa aba, mesmo os ocultos pelo filtro. Revise os caminhos antes de publicar. O limite é 2 MiB por coleção.
+Na 1.8.0, entre em **Social** e prepare a cópia em uma aba. **Selecionar todos** inclui todos os links dessa aba, mesmo os ocultos pelo filtro. Revise os caminhos antes de publicar. O limite é 2 MiB por coleção.
 
-- Para criar uma publicação, escolha **Nova coleção privada** na prévia, informe os e-mails Google separados por vírgulas ou linhas e clique em **Convidar para leitura**. Os convites aparecem no Tomo para contas habilitadas. Não há envio externo nem confirmação de que o endereço existe.
+- Para criar uma publicação, escolha **Nova coleção privada** na prévia, use **Escolher amigos** ou informe @usuários de amigos e e-mails Google separados por vírgulas ou linhas e clique em **Convidar para leitura**. Os convites aparecem no Tomo para contas habilitadas. Não há envio externo nem confirmação de que o endereço existe.
 - Para atualizar, prepare a seleção que vai substituir a anterior. Escolha **Atualizar** e o nome da publicação na prévia, confirme a substituição e clique em **Atualizar coleção**. Todos os leitores mantêm seus acessos.
-- Em **Social → Gerenciar leitores**, adicione ou remova acessos individuais. **Excluir publicação para todos** remove a coleção e os convites.
+- Em **Social → Estantes → Gerenciar leitores**, adicione ou remova acessos individuais. **Excluir publicação para todos** remove a coleção e os convites.
 - Depois de **Aceitar convite**, use **Ver links** ou **Salvar uma cópia**. Escolha todos ou parte dos links e o nome da nova aba. Essa aba é independente, inclusive após uma revogação. O Drive e o JSON passam a incluir os links salvos de acordo com as suas configurações.
 
 Consulte a [decisão sobre coleções e leitores](docs/adr/0010-colecoes-e-leitores.md).

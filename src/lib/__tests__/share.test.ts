@@ -12,6 +12,13 @@ const item: SavedLinkItem = {
 };
 
 describe('convites privados', () => {
+  it('mistura amigos e e-mails, normaliza nomes e rejeita identificadores inválidos', async () => {
+    const result = await recipients('@Ana_1, @ana_1; teste@example.org', 'eu@example.org');
+    expect(result).toHaveLength(2);
+    expect(result[0]).toEqual({handle: 'ana_1'});
+    expect(result[1].target).toBe(await recipientHash('teste@example.org'));
+    await expect(recipients('@a.b', 'eu@example.org')).rejects.toThrow('@usuário');
+  });
   it('normaliza o e-mail como no banco antes de criar o convite', async () => {
     expect(await recipientHash(' Pilot@Example.ORG ')).toBe(createHash('sha256').update('pilot@example.org').digest('hex'));
     await expect(recipientHash('invalido')).rejects.toThrow();

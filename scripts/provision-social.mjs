@@ -52,5 +52,8 @@ ${migration}
 \endif
 grant usage on schema tomo_private to tomo_backup;
 grant select on tomo_private.readers to tomo_backup;`);
-} else throw new Error('Use roles, schema, login, sharing ou collections.');
+} else if (process.argv[2] === 'community') {
+  run(sql, readFileSync(new URL('../social/005_friends.sql',import.meta.url),'utf8'));
+  run(sql, 'grant select on tomo_private.profiles,tomo_private.friendships,tomo_private.blocks to tomo_backup;');
+} else throw new Error('Use roles, schema, login, sharing, collections ou community.');
 console.log('Etapa concluída', process.argv[2]);

@@ -1,0 +1,281 @@
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  ArrowLeft, Ban, Bell, BookOpen, Check, CircleAlert, CircleCheck, LockKeyhole,
+  LogIn, LogOut, Pencil, RefreshCw, Send, ShieldCheck, UserMinus, UserPlus, Users, X,
+} from 'lucide-react';
+import { ModalDialog } from '../components/ModalDialog';
+import { signIn, signOut, snapshot, subscribe } from './login';
+import { Shelves } from './Shelves';
+import {
+  changeFriendship, cleanHandle, getSocialState, saveProfile, validHandle,
+  type SocialAction, type SocialProfile, type SocialState,
+} from './socialApi';
+import '../styles/social.css';
+
+type Props = { extension: boolean; onBack: () => void };
+const tabs = [
+  ['friends', 'Amigos', Users],
+  ['requests', 'Pedidos', Bell],
+  ['shelves', 'Estantes', BookOpen],
+  ['blocked', 'Bloqueios', Ban],
+] as const;
+type Tab = typeof tabs[number][0];
+
+const actions = {
+  request: [Send, 'Enviar pedido', 'Pedido enviado.'],
+  accept: [Check, 'Aceitar', 'Amizade confirmada.'],
+  decline: [X, 'Recusar', 'Pedido recusado.'],
+  cancel: [X, 'Cancelar pedido', 'Pedido cancelado.'],
+  remove: [UserMinus, 'Remover', 'Amizade removida.'],
+  block: [Ban, 'Bloquear', 'Usuário bloqueado.'],
+  unblock: [ShieldCheck, 'Desbloquear', 'Usuário desbloqueado.'],
+} as const;
+const warnings = {
+  block: 'A amizade e os pedidos serão encerrados. Os dois perderão acesso às estantes compartilhadas entre vocês. Cópias já salvas continuarão disponíveis.',
+  remove: 'O acesso às estantes já compartilhadas será mantido. Você pode revogá-lo em Estantes.',
+  unblock: 'Vocês poderão enviar novos pedidos de amizade. A amizade e os acessos anteriores não serão restaurados.',
+  decline: 'O pedido será removido. Vocês poderão enviar um novo pedido depois.',
+  cancel: 'O pedido deixará de aparecer para essa pessoa.',
+};
+type Confirmation = { action: keyof typeof warnings; handle: string };
+const handleHint = 'Use de 3 a 24 letras de a a z, números ou sublinhado (_).';
+
+function Avatar({ name }: { name: string }) {
+  return <span aria-hidden="true" className="social-avatar">{Array.from(name.trim())[0]?.toUpperCase()}</span>;
+}
+
+function SignInPanel({ extension }: Pick<Props, 'extension'>) {
+  const { busy, error } = useSyncExternalStore(subscribe, snapshot);
+  return <section className="social-card social-intro">
+    <span className="social-avatar"><Users size={28} /></span>
+    <h2>Compartilhe suas estantes com amigos</h2>
+    <p>Crie um perfil, adicione amigos pelo @usuário e escolha quais coleções compartilhar em privado. O piloto está aberto apenas a convidados.</p>
+    <button className="btn btn-primary" disabled={busy} onClick={() => void signIn(extension)}>
+      <LogIn size={18} />{busy ? 'Conectando…' : 'Entrar com Google'}
+    </button>
+    {error && <p className="field-error" role="alert"><CircleAlert size={16} />{error}</p>}
+    <p className="field-hint"><LockKeyhole size={15} /> Ao entrar, o Tomo recebe seu e-mail e perfil do Google. O login é opcional e independente da sincronização com o Drive.</p>
+    <a href="https://tomo.cloudlane.com.br/privacidade.html" target="_blank" rel="noreferrer">Política de privacidade</a>
+  </section>;
+}
+
+function Community({ email }: { email: string }) {
+  const [state, setState] = useState<SocialState>();
+  const [tab, setTab] = useState<Tab>('friends');
+  const [editing, setEditing] = useState(false);
+  const [recipient, setRecipient] = useState('');
+  const [confirmation, setConfirmation] = useState<Confirmation>();
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const serial = useRef(0);
+  const profile = state?.profile;
+  const showForm = editing || (profile === null && tab !== 'shelves');
+
+  async function refresh(quiet = false) {
+    const id = ++serial.current;
+    if (!quiet) {
+      setLoading(true);
+      setError('');
+    }
+    try {
+      const next = await getSocialState();
+      if (id === serial.current) setState(next);
+    } catch (err) {
+      if (id === serial.current && !quiet) setError((err as Error).message);
+    } finally {
+      if (id === serial.current) setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    void refresh();
+    return () => { serial.current++; };
+  }, []);
+
+  useEffect(() => {
+    if (!profile || tab === 'shelves' || busy || loading || showForm || confirmation || error) return;
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh(true);
+    }, 30000);
+    return () => window.clearInterval(timer);
+  }, [!!profile, tab, busy, loading, showForm, confirmation, error]);
+
+  function switchTab(next: Tab) {
+    setTab(next);
+    setEditing(false);
+    setRecipient('');
+    setNotice('');
+    setError('');
+  }
+
+  async function mutate(save: () => Promise<void>, message: string, next: Tab) {
+    if (busy || loading) return;
+    serial.current++;
+    setBusy(true);
+    setNotice('');
+    setError('');
+    try {
+      await save();
+      switchTab(next);
+      setNotice(message);
+      await refresh();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function act(action: SocialAction, handle: string) {
+    setConfirmation(undefined);
+    const next = action === 'request' ? 'requests' : action === 'accept' ? 'friends' : tab;
+    void mutate(() => changeFriendship(handle, action), actions[action][2], next);
+  }
+
+  function choose(action: SocialAction, handle: string) {
+    if (action === 'request' || action === 'accept') act(action, handle);
+    else setConfirmation({ action, handle });
+  }
+
+  function list(heading: string, people: SocialProfile[], options: SocialAction[], empty: string) {
+    return <section className="social-card">
+      <h2>{heading} <span className="social-count">{people.length}</span></h2>
+      {!people.length && <p className="social-empty">{empty}</p>}
+      {people.map(person => <article key={person.handle} className="social-row" aria-label={'@' + person.handle}>
+        <div className="social-identity">
+          <Avatar name={person.name} />
+          <div><strong>{person.name}</strong><div className="social-handle">@{person.handle}</div></div>
+        </div>
+        <div className="social-controls">
+          {options.map(action => {
+            const [Icon, label] = actions[action];
+            return <button key={action} disabled={busy || loading} aria-label={label + ' @' + person.handle}
+              className={'btn ' + (action === 'accept' ? 'btn-primary' : action === 'block' ? 'btn-danger' : 'btn-secondary')}
+              onClick={() => choose(action, person.handle)}><Icon size={16} />{label}</button>;
+          })}
+        </div>
+      </article>)}
+    </section>;
+  }
+
+  const blocking = tab === 'blocked';
+  return <>
+    <section className="social-card social-row" aria-label="Minha conta">
+      <div className="social-identity">
+        <Avatar name={profile?.name || email} />
+        <div>
+          <strong>{profile?.name || 'Minha conta'}</strong>
+          {profile && <div className="social-handle">@{profile.handle}</div>}
+          <div className="field-hint">{email}</div>
+        </div>
+      </div>
+      <div className="social-controls">
+        {profile && <button className="btn btn-secondary" disabled={busy} aria-expanded={editing}
+          onClick={() => { switchTab(tab); setEditing(!editing); }}>
+          <Pencil size={16} />{editing ? 'Fechar edição' : 'Editar perfil'}
+        </button>}
+        <button className="btn btn-ghost" disabled={busy} onClick={() => void signOut()}><LogOut size={16} />Sair</button>
+      </div>
+    </section>
+    <nav className="social-tabs" aria-label="Área social">
+      {tabs.map(([key, label, Icon]) => {
+        if (!profile && key !== 'friends' && key !== 'shelves') return null;
+        const count = key === 'requests' ? state?.incoming.length : 0;
+        return <button key={key} className="btn" aria-pressed={tab === key} disabled={busy}
+          onClick={() => { switchTab(key); if (key !== 'shelves' && !loading) void refresh(); }}>
+          <Icon size={17} />{!profile && key === 'friends' ? 'Meu perfil' : label}
+          {!!count && <span className="social-count">{count}</span>}
+        </button>;
+      })}
+    </nav>
+    {notice && <p role="status" className="social-success"><CircleCheck size={17} />{notice}</p>}
+    {error && <p role="alert" className="field-error"><CircleAlert size={17} />{error}</p>}
+    {!state && loading && <p role="status">Carregando perfil…</p>}
+    {(!state || (tab !== 'shelves' && !showForm)) && <div className="social-toolbar">
+      <h2>{tab === 'requests' ? 'Pedidos de amizade' : blocking ? 'Bloqueios' : 'Amizades'}</h2>
+      <button className="btn btn-ghost" disabled={busy || loading} onClick={() => { setNotice(''); void refresh(); }}>
+        <RefreshCw size={16} />{loading ? 'Atualizando…' : 'Atualizar'}
+      </button>
+    </div>}
+    {showForm && <form className="social-card" onSubmit={event => {
+      event.preventDefault();
+      const fields = new FormData(event.currentTarget);
+      const handle = cleanHandle(String(fields.get('handle')));
+      const name = String(fields.get('name')).trim();
+      if (!name || !validHandle.test(handle)) {
+        setError(!name ? 'Informe seu nome.' : handleHint);
+        return;
+      }
+      void mutate(() => saveProfile(handle, name), profile ? 'Perfil atualizado.' : 'Perfil criado.', tab);
+    }}>
+      <h2>{profile ? 'Editar perfil' : 'Crie seu perfil para adicionar amigos'}</h2>
+      <div className="social-fields">
+        <label className="field-label">Nome de exibição
+          <input className="text-input" name="name" defaultValue={profile?.name} maxLength={50} required />
+        </label>
+        <label className="field-label">Usuário
+          <input className="text-input" name="handle" defaultValue={profile?.handle} placeholder="@usuario"
+            autoCapitalize="none" autoComplete="off" spellCheck={false} required aria-describedby="social-hint" />
+          <span className="field-hint" id="social-hint">{handleHint}</span>
+        </label>
+      </div>
+      <p className="field-hint"><LockKeyhole size={15} /> Seu nome e @usuário aparecem para amigos, destinatários de estantes e pessoas envolvidas em pedidos de amizade.</p>
+      <div className="social-controls">
+        <button className="btn btn-primary" disabled={busy || loading}><Check size={17} />{profile ? 'Salvar alterações' : 'Criar perfil'}</button>
+        {editing && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => switchTab(tab)}>Cancelar</button>}
+      </div>
+    </form>}
+    {tab === 'shelves' && <div className="social-card"><Shelves /></div>}
+    {profile && state && !showForm && <>
+      {(tab === 'friends' || blocking) && <form className="social-card" onSubmit={event => {
+        event.preventDefault();
+        const target = cleanHandle(recipient);
+        setNotice('');
+        if (!validHandle.test(target)) return setError(handleHint);
+        if (target === profile.handle) return setError('Informe o @usuário de outra pessoa.');
+        setError('');
+        choose(blocking ? 'block' : 'request', target);
+      }}>
+        <label className="field-label" htmlFor="social-target">{blocking ? 'Bloquear por usuário' : 'Adicionar amigo pelo usuário'}</label>
+        <div className="social-target">
+          <input id="social-target" className="text-input" placeholder="@usuario" autoComplete="off" autoCapitalize="none" spellCheck={false}
+            required value={recipient} disabled={busy} onChange={e => setRecipient(e.target.value)} />
+          <button className={blocking ? 'btn btn-danger' : 'btn btn-primary'} disabled={busy || loading}>
+            {blocking ? <Ban size={17} /> : <UserPlus size={17} />}{blocking ? 'Bloquear' : 'Enviar pedido'}
+          </button>
+        </div>
+      </form>}
+      {tab === 'friends' && list('Meus amigos', state.friends, ['remove', 'block'], 'Quando alguém aceitar seu pedido, vocês poderão compartilhar estantes pelo @usuário.')}
+      {tab === 'requests' && <>
+        {list('Recebidos', state.incoming, ['accept', 'decline', 'block'], 'Nenhum pedido recebido.')}
+        {list('Enviados', state.outgoing, ['cancel', 'block'], 'Nenhum pedido enviado em espera.')}
+      </>}
+      {blocking && list('Usuários bloqueados', state.blocked, ['unblock'], 'Você não bloqueou ninguém.')}
+    </>}
+    {confirmation && <ModalDialog open title={actions[confirmation.action][1] + ' @' + confirmation.handle + '?'}
+      onClose={() => setConfirmation(undefined)} footer={<>
+        <button className="btn btn-secondary" onClick={() => setConfirmation(undefined)}>Voltar</button>
+        <button className={confirmation.action === 'unblock' ? 'btn btn-primary' : 'btn btn-danger'}
+          onClick={() => act(confirmation.action, confirmation.handle)}>{actions[confirmation.action][1]}</button>
+      </>}>
+      <p>{warnings[confirmation.action]}</p>
+    </ModalDialog>}
+  </>;
+}
+
+export function SocialArea({ extension, onBack }: Props) {
+  const { email } = useSyncExternalStore(subscribe, snapshot);
+  return <main className="shelf-main social-area">
+    <header className="shelf-top-sticky">
+      <div className="shelf-header">
+        <div className="shelf-heading"><h1>Tomo Social</h1></div>
+        <button className="btn btn-secondary" onClick={onBack}><ArrowLeft size={17} />Estante</button>
+      </div>
+    </header>
+    <div className="shelf-content">
+      {email ? <Community key={email} email={email} /> : <SignInPanel extension={extension} />}
+    </div>
+  </main>;
+}

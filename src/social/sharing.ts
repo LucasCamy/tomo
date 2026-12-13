@@ -1,7 +1,7 @@
 import { socialRequest, snapshot } from './login';
 import { reviewShare, type SharePreview } from './preview';
 
-export type Shelf = SharePreview & { id: string; mine: boolean; pending: boolean; count: number; revision: number; readers: {id:string; hint:string; pending:boolean}[] };
+export type Shelf = SharePreview & { id: string; owner?: import('./socialApi').SocialProfile | null; mine: boolean; pending: boolean; count: number; revision: number; readers: {id:string; hint:string; pending:boolean}[] };
 export type Action = 'accept' | 'decline' | 'revoke';
 
 export async function recipientHash(value: string) {
@@ -22,8 +22,12 @@ export function parseShelf(row: Shelf): Shelf {
 }
 
 export async function recipients(input: string, self: string) {
-  const emails = [...new Set(input.toLowerCase().split(/[\s,;]+/).filter(Boolean))];
-  return Promise.all(emails.map(async email => {
+  const addresses = [...new Set(input.toLowerCase().split(/[\s,;]+/).filter(Boolean))];
+  return Promise.all(addresses.map(async email => {
+    if (email.startsWith('@')) {
+      if (!/^@[a-z0-9_]{3,24}$/.test(email)) throw new Error('Confira o @usuário do amigo.');
+      return { handle: email.slice(1) };
+    }
     if (email === self.toLowerCase()) throw new Error('Escolha outra conta para receber o convite.');
     const target = await recipientHash(email);
     const [user,host] = email.split('@');
@@ -37,12 +41,12 @@ export async function publish(input: string, copy?: SharePreview, current?: Shel
   if (!session.email) throw new Error('Entre no social.');
   const targets = await recipients(input,session.email);
   if (snapshot() !== session) throw new Error('A conta mudou. Entre novamente.');
-  if ((!current || !copy) && !targets.length) throw new Error('Informe os e-mails dos convidados.');
+  if ((!current || !copy) && !targets.length) throw new Error('Escolha amigos ou informe e-mails.');
   const checked = copy && reviewShare(copy.title,copy.items.map(item => ({...item,selected:true,removed:false})));
   if (await socialRequest('shelf_publish',{
     shelf:current?.id ?? null, expected:current?.revision ?? null,
     name:checked?.title ?? null, entries:checked?.items ?? null, targets
-  }) !== true) throw new Error('Confira se o convite já existe ou se a coleção foi alterada. Atualize a lista antes de repetir.');
+  }) !== true) throw new Error('Confira a amizade, convites repetidos ou alterações na coleção. Atualize a lista antes de repetir.');
 }
 
 export async function removeReader(shelf:string, invitation:string) {

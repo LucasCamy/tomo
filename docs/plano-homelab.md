@@ -29,6 +29,8 @@ Na extensão e na PWA locais, abra uma aba com links e escolha **Preparar compar
 
 A [migração 004](../social/004_many_shelves.sql) separa os convites das coleções. Os [testes de permissões](../social/verify-permissions.mjs) simulam as identidades em PostgreSQL local. A [ADR-0006](adr/0006-piloto-social.md) descreve os limites e os próximos testes.
 
+A [fase 6](adr/0011-perfis-e-amizades.md) adiciona perfis privados, pedidos de amizade, bloqueio e convites por @usuário na extensão e na PWA.
+
 ## Compartilhamento no piloto
 
 O dono escolhe uma coleção, marca itens, revisa os títulos e endereços e escolhe os destinatários. Sinalizar parâmetros de URL que possam conter dados pessoais. Permitir editar a URL publicada sem mudar a privada. Não enviar notas, progresso, capturas, ícones, outras abas ou o JSON completo. Mostrar uma prévia exata antes de publicar.

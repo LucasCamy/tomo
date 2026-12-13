@@ -64,6 +64,7 @@ export function Shelves() {
     {rows?.length === 0 && <p className="field-hint">Nenhum convite ou coleção por enquanto.</p>}
     {rows?.map(row => <article className="private-shelf" key={row.id}>
       <strong>{row.title} · v{row.revision}</strong>
+      {!row.mine && row.owner && <span className="field-hint">De {row.owner.name} (@{row.owner.handle})</span>}
       <span className={row.pending ? 'share-warning' : 'share-success'}>
         {row.pending ? <Clock size={14}/> : <Eye size={14}/>} {' '}
         {row.mine ? 'Minha publicação · '+row.id.slice(0,6) : row.pending ? 'Convite recebido' : 'Somente leitura'}

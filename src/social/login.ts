@@ -87,7 +87,7 @@ export function subscribe(listener: () => void) {
 }
 export const snapshot = () => state;
 
-export async function socialRequest(operation: 'shelf_publish' | 'shelf_remove' | 'shelf_action' | 'shelf_list', body: object): Promise<unknown> {
+export async function socialRequest(operation: 'social_state' | 'social_action' | 'social_profile' | 'shelf_publish' | 'shelf_remove' | 'shelf_action' | 'shelf_list', body: object): Promise<unknown> {
   const active = token;
   if (!active) throw new Error('Entre no Tomo Social.');
   let res: Response;

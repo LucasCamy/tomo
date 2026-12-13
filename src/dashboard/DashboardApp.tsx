@@ -1,3 +1,4 @@
+import { SocialArea } from '../social/SocialArea';
 import { SocialPanel } from '../social/SocialPanel';
 import {
   useCallback,
@@ -166,6 +167,11 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
   const [loading, setLoading] = useState(true);
   const [tabs, setTabs] = useState<CollectionTab[]>([]);
   const [items, setItems] = useState<SavedLinkItem[]>([]);
+  const [socialOpen, setSocialOpen] = useState(false);
+  function goToTab(id: string) {
+    setSocialOpen(false);
+    setActiveTabId(id);
+  }
   const [activeTabId, setActiveTabId] = useState<string>('ALL');
 
   // Busca, filtros e ordenacao
@@ -391,7 +397,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
   // Atalhos rapidos de teclado na Estante ('/', 'n', 'g', '0..9', '?')
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (anyModalOpen) return;
+      if (anyModalOpen || socialOpen) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
 
       const el = document.activeElement;
@@ -469,7 +475,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [anyModalOpen, activeTabId, tabs, items, openShortcutsModal]);
+  }, [anyModalOpen, socialOpen, activeTabId, tabs, items, openShortcutsModal]);
 
   const showBanner = (msg: string) => {
     setBannerMsg(msg);
@@ -904,7 +910,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
           name: trimmed,
           icon: tabIconInput,
         });
-        setActiveTabId(created.id);
+        goToTab(created.id);
         showBanner(`Aba "${created.name}" criada.`);
       }
       setTabModalOpen(false);
@@ -1359,22 +1365,27 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
       <nav className="mobile-tabs-rail no-scrollbar" aria-label="Abas da estante">
         <button
           type="button"
-          className={`nav-tab ${activeTabId === 'ALL' ? 'is-active' : ''}`}
-          aria-current={activeTabId === 'ALL' ? 'page' : undefined}
-          onClick={() => setActiveTabId('ALL')}
+          className={`nav-tab ${!socialOpen && activeTabId === 'ALL' ? 'is-active' : ''}`}
+          aria-current={!socialOpen && activeTabId === 'ALL' ? 'page' : undefined}
+          onClick={() => goToTab('ALL')}
         >
           <Layers size={16} className="nav-tab-icon" aria-hidden="true" />
           <span>Todos</span>
           <span className="tab-count">{items.length}</span>
         </button>
 
+        <button type="button" className={socialOpen ? 'nav-tab is-active' : 'nav-tab'}
+          aria-current={socialOpen ? 'page' : undefined} onClick={() => setSocialOpen(true)}>
+          <UsersRound size={16} className="nav-tab-icon" aria-hidden="true" />
+          <span>Social</span>
+        </button>
         {tabs.map((tab) => (
           <button
             key={tab.id}
             type="button"
-            className={`nav-tab ${activeTabId === tab.id ? 'is-active' : ''}`}
-            aria-current={activeTabId === tab.id ? 'page' : undefined}
-            onClick={() => setActiveTabId(tab.id)}
+            className={`nav-tab ${!socialOpen && activeTabId === tab.id ? 'is-active' : ''}`}
+            aria-current={!socialOpen && activeTabId === tab.id ? 'page' : undefined}
+            onClick={() => goToTab(tab.id)}
           >
             <TabCollectionIcon name={tab.icon} size={16} className="nav-tab-icon" />
             <span>{tab.name}</span>
@@ -1417,20 +1428,29 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
             <div className="sidebar-tabs-list">
               <div
                 className={`sidebar-tab-capsule ${
-                  activeTabId === 'ALL' ? 'is-active' : ''
+                  !socialOpen && activeTabId === 'ALL' ? 'is-active' : ''
                 }`}
               >
                 <button
                   type="button"
                   className="sidebar-tab-trigger"
-                  aria-current={activeTabId === 'ALL' ? 'page' : undefined}
-                  onClick={() => setActiveTabId('ALL')}
+                  aria-current={!socialOpen && activeTabId === 'ALL' ? 'page' : undefined}
+                  onClick={() => goToTab('ALL')}
                 >
                   <span className="nav-tab-main">
                     <Layers size={17} className="nav-tab-icon" aria-hidden="true" />
                     <span>Todos os links</span>
                   </span>
                   <span className="tab-count">{items.length}</span>
+                </button>
+              </div>
+              <div className={socialOpen ? 'sidebar-tab-capsule is-active' : 'sidebar-tab-capsule'}>
+                <button type="button" className="sidebar-tab-trigger" aria-current={socialOpen ? 'page' : undefined}
+                  onClick={() => setSocialOpen(true)}>
+                  <span className="nav-tab-main">
+                    <UsersRound size={17} className="nav-tab-icon" aria-hidden="true" />
+                    <span>Social</span>
+                  </span>
                 </button>
               </div>
             </div>
@@ -1452,7 +1472,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
 
           <div className="sidebar-tabs-scroll">
             {tabs.map((tab) => {
-              const isActive = activeTabId === tab.id;
+              const isActive = !socialOpen && activeTabId === tab.id;
               return (
                 <div
                   key={tab.id}
@@ -1462,7 +1482,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
                     type="button"
                     className="sidebar-tab-trigger"
                     aria-current={isActive ? 'page' : undefined}
-                    onClick={() => setActiveTabId(tab.id)}
+                    onClick={() => goToTab(tab.id)}
                   >
                     <span className="nav-tab-main">
                       <TabCollectionIcon
@@ -1580,6 +1600,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
       </aside>
 
       {/* Area Principal da Estante */}
+      {socialOpen ? <SocialArea extension={inExtension} onBack={() => setSocialOpen(false)} /> : (
       <main className="shelf-main">
         <div className="shelf-top-sticky">
           {bannerMsg ? (
@@ -1880,10 +1901,10 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
             </section>
           )}
         </div>
-      </main>
+      </main>)}
 
       {/* Barra Inferior Mobile (< 1024px) */}
-      <nav className="mobile-bottom-nav" aria-label="Acoes rapidas">
+      {!socialOpen && <nav className="mobile-bottom-nav" aria-label="Acoes rapidas">
         <button
           type="button"
           className="mobile-bottom-btn is-primary"
@@ -1916,7 +1937,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
           <Upload size={18} aria-hidden="true" />
           <span>Importar</span>
         </button>
-      </nav>
+      </nav>}
 
       {shareTab && <ShareDialog tab={shareTab} items={items} close={() => setShareTab(null)} />}
 
@@ -2868,7 +2889,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
 
           {syncModalTab === 'app' && appPanel}
           {syncModalTab === 'drive' && drivePanel}
-          {syncModalTab === 'social' && <SocialPanel extension={inExtension} />}
+          {syncModalTab === 'social' && <SocialPanel extension={inExtension} onOpen={() => { setSyncModalOpen(false); setSocialOpen(true); }} />}
           {/* Secao 0: Sincronizar e Auditar Links da Estante */}
           {syncModalTab === 'audit' ? (
             <section className="sync-section" aria-label="Auditoria de links">

@@ -1,0 +1,167 @@
+.social-area {
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+
+.social-area .shelf-content {
+  width: 100%;
+  max-width: 1024px;
+  margin-inline: auto;
+  gap: 16px;
+}
+
+.social-area h2 {
+  margin: 0;
+  font: 700 20px/1.25 var(--font-display);
+}
+
+.social-area .btn {
+  min-height: 44px;
+  white-space: normal;
+  height: auto;
+  padding-block: 8px;
+}
+
+.social-area svg { flex-shrink: 0; vertical-align: middle; }
+.social-area .field-hint { line-height: 1.6; }
+.social-area .field-hint svg { margin-right: 3px; }
+.social-area .text-input { min-width: 0; }
+
+.social-card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.social-row, .social-toolbar, .social-controls, .social-identity, .social-target {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.social-row, .social-toolbar {
+  flex-direction: row;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.social-toolbar { margin-bottom: -8px; }
+.social-controls { gap: 8px; flex-wrap: wrap; }
+.social-identity { min-width: 0; }
+.social-identity strong { font-size: 16px; }
+.social-row + .social-row { padding-top: 14px; border-top: 1px solid var(--line); }
+.social-handle { font: 500 13px/1.6 var(--font-data); color: var(--muted); user-select: text; }
+
+.social-avatar {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  font: 700 21px/1 var(--font-display);
+  border-radius: var(--radius-pill);
+  background: var(--action-soft);
+  color: var(--action);
+}
+
+.social-card.social-row .social-avatar, .social-intro .social-avatar {
+  width: 56px;
+  height: 56px;
+  font-size: 26px;
+}
+
+.social-tabs {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 6px;
+  background: var(--surface);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  padding: 6px;
+}
+
+.social-tabs .btn {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+  padding-inline: 6px;
+}
+
+@media (hover: hover) {
+  .social-tabs .btn:hover:not(:disabled) { background: var(--subtle); color: var(--ink); }
+}
+
+.social-tabs .btn[aria-pressed="true"] {
+  color: var(--action);
+  background: var(--action-soft);
+  border-color: var(--action);
+}
+
+.social-count {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--subtle);
+  font: 600 12px/1.4 var(--font-data);
+  vertical-align: middle;
+  color: var(--muted);
+}
+
+.social-tabs .social-count { background: var(--action); color: var(--on-action); }
+
+.social-fields {
+  display: grid;
+  align-items: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+  gap: 16px;
+}
+.social-fields .field-label { display: grid; gap: 6px; }
+.social-fields .field-hint { font-weight: 400; }
+.social-target .btn { flex-shrink: 0; }
+.social-empty, .social-intro > p:not(.field-error, .field-hint) {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.social-success {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  color: var(--success);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.social-intro {
+  align-items: center;
+  text-align: center;
+  max-width: 540px;
+  margin: clamp(12px, 8vh, 80px) auto 0;
+  padding: clamp(20px, 4vw, 44px);
+  gap: 18px;
+}
+.social-intro h2 { font-size: clamp(24px, 2.4vw, 30px); }
+.social-intro a { color: var(--action); font-size: 13px; text-underline-offset: 3px; }
+.social-intro .btn { width: 100%; }
+
+@media (max-width: 640px) {
+  .social-area .shelf-content { gap: 12px; }
+  .social-area .shelf-header { gap: 8px; }
+  .social-area .text-input { font-size: 16px; }
+  .social-card { padding: 16px; }
+  .social-tabs { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .social-tabs .btn { font-size: 13px; gap: 5px; }
+  .social-target { flex-direction: column; align-items: stretch; gap: 8px; }
+  .social-controls { width: 100%; }
+  .social-controls .btn { flex: 1 0 auto; padding-inline: 10px; }
+  .social-intro { margin-top: 8px; padding-block: 28px; }
+}

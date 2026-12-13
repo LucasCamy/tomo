@@ -1,14 +1,45 @@
 import { useEffect, useState } from 'react';
-import { CircleAlert, LockKeyhole } from 'lucide-react';
+import { Check, CircleAlert, LockKeyhole, UsersRound } from 'lucide-react';
 import { SelectDropdown } from '../components/SelectDropdown';
 import { loadShelves, publish, type Shelf } from './sharing';
+import { getSocialState, type SocialProfile } from './socialApi';
 import type { SharePreview } from './preview';
 
 export function Addresses({ value, change }: { value:string; change:(next:string)=>void }) {
-  return <label className="field-group"><span className="field-label">E-mails Google dos convidados</span>
-    <textarea className="text-input" rows={2} value={value} onChange={e=>change(e.target.value)}
-      placeholder="Separe os endereços com vírgula ou uma linha por pessoa"/>
-  </label>;
+  const [friends, setFriends] = useState<SocialProfile[]>();
+  const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const selected = value.split(/[\s,;]+/).filter(Boolean);
+  async function choose() {
+    setLoading(true);
+    setFailed(false);
+    try { setFriends((await getSocialState()).friends); }
+    catch { setFailed(true); }
+    finally { setLoading(false); }
+  }
+  return <div className="field-group">
+    <label className="field-group"><span className="field-label">Amigos ou e-mails Google</span>
+      <textarea className="text-input" rows={2} value={value} onChange={e=>change(e.target.value)}
+        placeholder="@amigo, pessoa@exemplo.com"/>
+    </label>
+    {!friends && <button type="button" className="btn btn-secondary" disabled={loading} onClick={() => void choose()}>
+      <UsersRound size={16}/>{loading ? 'Buscando…' : 'Escolher amigos'}
+    </button>}
+    {failed && <p className="field-error" role="alert"><CircleAlert size={16}/>Não foi possível listar amigos. Tente novamente.</p>}
+    {friends?.length === 0 && <p className="field-hint">Adicione amigos na área Social ou convide por e-mail.</p>}
+    {friends && friends.length > 0 && <div className="invite-friends" role="group" aria-label="Amigos">
+      {friends.map(({name,handle}) => {
+        const address = '@' + handle;
+        const matches = (item: string) => item.toLowerCase() === address;
+        const checked = selected.some(matches);
+        return <button type="button" key={handle} aria-pressed={checked}
+          className={checked ? 'btn btn-primary' : 'btn btn-secondary'}
+          onClick={() => change((checked ? selected.filter(item => !matches(item)) : [...selected,address]).join(', '))}>
+          {checked && <Check size={15}/>}<span>{name} ({address})</span>
+        </button>;
+      })}
+    </div>}
+  </div>;
 }
 
 export function Publication({ copy, busy, setBusy, onSuccess }: {

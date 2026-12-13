@@ -2160,3 +2160,18 @@ textarea {
 .private-shelf textarea.text-input { min-height: 72px; resize: vertical; }
 .private-shelf summary { overflow-wrap: anywhere; }
 .private-shelf .share-choice { overflow-wrap: anywhere; }
+
+.invite-friends {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  max-height: 12rem;
+  overflow: auto;
+  padding: 4px;
+}
+.invite-friends .btn {
+  max-width: 100%;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
