@@ -110,7 +110,7 @@ export function DrivePanel({ drive }: { drive: ReturnType<typeof useDriveSync> }
     <section className="sync-section" aria-label="Google Drive">
       <h3 className="shortcuts-section-title">Google Drive · Sincronização</h3>
       <p className="field-hint">Se você já conectou o Google pela extensão, escolha a mesma conta aqui e deixe o código vazio. Para ver capas externas offline, use Incorporar capas externas na extensão.</p>
-      <p className="field-hint">O Tomo usa só a pasta privada do app. Mantenha esta aba aberta. Ao reabrir ou quando a autorização expirar, reconecte a conta. Sem conexão, as alterações ficam no dispositivo.</p>
+      <p className="field-hint">O Tomo usa só a pasta privada do app. <a href="/privacidade.html" target="_blank" rel="noreferrer">Política de privacidade</a>. Mantenha esta aba aberta. Ao reabrir ou quando a autorização expirar, reconecte a conta. Sem conexão, as alterações ficam no dispositivo.</p>
       {drive.prefs?.enabled && (
         <>
           <div role="status" className={`sync-alert sync-alert--${drive.warning || !drive.active ? 'warning' : 'success'}`}>

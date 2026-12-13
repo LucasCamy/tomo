@@ -35,7 +35,7 @@ export function NativePanel({ paired }: { paired: boolean }) {
     <p>Este ID não tem login direto. Continue usando o pareamento abaixo ou exporte o JSON e instale a versão com ID fixo em outra pasta. Confira os links antes de desativar a antiga.</p>
   </div>;
   return <>
-    <p className="field-hint">Use o perfil do Chrome para sincronizar em segundo plano, mesmo com o Tomo Web fechado. Sem conexão, suas alterações ficam neste dispositivo.</p>
+    <p className="field-hint">Use o perfil do Chrome para sincronizar em segundo plano, mesmo com o Tomo Web fechado. Sem conexão, suas alterações ficam neste dispositivo. <a href="https://tomo.cloudlane.com.br/privacidade.html" target="_blank" rel="noreferrer">Política de privacidade</a></p>
     {prefs?.enabled && <div className="sync-alert">
       <strong><Cloud size={16}/> {prefs.label}</strong>
       <span>Sincronização direta ativa enquanto o Chrome estiver em execução.</span>

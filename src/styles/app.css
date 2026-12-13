@@ -2129,3 +2129,5 @@ textarea {
 }
 .install-guide p { margin: 4px 0 10px; }
 .install-guide a { color: var(--action); }
+
+.sync-section .field-hint a { color: var(--action); text-underline-offset: .2em; }

@@ -41,7 +41,7 @@ export default defineConfig(({ mode, command, isPreview }) => mode === 'web' || 
   base: './',
   plugins: [react(), offlineShell()],
   publicDir: 'web-public',
-  build: { outDir: 'dist-web' },
+  build: { outDir: 'dist-web', rollupOptions: { input: ['index.html', 'sobre.html', 'privacidade.html'] } },
 } : {
   base: './',
   plugins: [react()],
