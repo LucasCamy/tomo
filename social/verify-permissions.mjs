@@ -104,8 +104,15 @@ test('piloto privado em PostgreSQL descartável', async t => {
     await db.exec('delete from tomo_private.invites');
     await assert.rejects(connect(),{code:'42501'});
   });
-  await db.exec('alter table auth.sessions add column id uuid default gen_random_uuid()');
+  await db.exec('alter table auth.sessions add column id uuid default gen_random_uuid(); alter table auth.users add column role text, add column aud text;');
+  await db.query(`update auth.users set aud='authenticated',role='',raw_app_meta_data='{"provider":"google"}'
+    where id in ($1,$2)`,[owner,outside]);
   await db.exec(await readFile(new URL('003_private_sharing.sql',import.meta.url),'utf8'));
+  await t.test('corrige o papel vazio apenas para participante do piloto',async()=>{
+    const role = async id => (await db.query('select role from auth.users where id=$1',[id])).rows[0].role;
+    assert.equal(await role(owner),'authenticated');
+    assert.equal(await role(outside),'');
+  });
   const addr = id => id+'@example.org';
   const digest = id => createHash('sha256').update(addr(id)).digest('hex');
   for (const id of [owner,guest,third]) {

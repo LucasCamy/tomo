@@ -1,4 +1,9 @@
 begin;
+-- Corrige identidades Google do piloto criadas antes da configuração do papel JWT.
+update auth.users u set role='authenticated'
+  where coalesce(u.role,'')='' and u.aud='authenticated'
+    and u.raw_app_meta_data->>'provider'='google'
+    and exists(select from tomo_social.participants p where p.id=u.id);
 -- Um convite pendente reserva a única coleção do dono. Só o aceite define o leitor.
 alter table tomo_social.shared_shelves alter column reader_id drop not null;
 alter table tomo_social.shared_shelves add column if not exists recipient bytea;

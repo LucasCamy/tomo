@@ -1,6 +1,6 @@
 # Supabase privado do Tomo
 
-Na fase 5.3 usamos o namespace `tomo` do K3s. Os serviços são ClusterIP. A política de entrada permite ao pod `tomo-web` alcançar `auth:9999` e `rest:3000`. Só Auth, REST e o backup podem acessar `db:5432` pela rede dos pods. Na instalação base, cadastro e provedores estão desativados. Com a fase 5.4 o Nginx encaminha somente o fluxo de login. A API só expõe o esquema `tomo_social`.
+Na fase 5.3 usamos o namespace `tomo` do K3s. Os serviços são ClusterIP. A política de entrada permite ao pod `tomo-web` alcançar `auth:9999` e `rest:3000`. Só Auth, REST e o backup podem acessar `db:5432` pela rede dos pods. Na instalação base, cadastro e provedores estão desativados. Com as fases 5.4 e 5.5 o Nginx encaminha o login e as três funções de compartilhamento. A API só expõe o esquema `tomo_social`.
 
 ## Instalação
 
@@ -40,7 +40,7 @@ kubectl -n tomo rollout status deployment/tomo-auth
 
 O ConfigMap opcional habilita somente o Google. O Auth precisa aceitar o primeiro cadastro OAuth e os gatilhos da migração 002 restringem o cadastro e a criação de sessões. Para suspender entradas, altere as opções do ConfigMap para desabilitar o provedor e o cadastro e reinicie o Auth. Para recuperar o banco, restaure os dados antes de instalar os gatilhos da migração 002. Reconstitua os convites separadamente, pois a lista não entra no dump.
 
-## Validação antes do primeiro login
+## Validação antes do primeiro login e da migração 003
 
 ```powershell
 npm --prefix social test
@@ -52,8 +52,12 @@ kubectl -n tomo logs job/tomo-backup-manual
 
 O teste remoto exige banco de usuários vazio e privilégios administrativos. Usa túneis locais temporários, três identidades fictícias e tokens de 90 segundos. Remove as identidades no fim. Verifica as regras do PostgREST, sem exercitar OAuth. Para repetir o backup use um nome de Job novo.
 
+## Fase 5.5
+
+Com a migração 002 instalada, execute `node scripts/provision-social.mjs sharing` antes de publicar o novo Nginx. Confira também GOTRUE_JWT_DEFAULT_GROUP_NAME com o valor authenticated no serviço Auth. Reinicie o Auth após trocar o ConfigMap e renove sessões antigas. A migração 003 substitui o acesso direto à tabela por três funções. O teste de cluster anterior exige uma base vazia sem a migração 003. Para o piloto ativo use `npm --prefix social test` e o [roteiro de convite](../../README.md#compartilhar-uma-coleção-privada) com duas contas habilitadas. Não inclua dados reais em ensaios.
+
 ## Recuperação
 
 O CronJob roda às 03h45 de São Paulo. Mantém os 14 últimos dumps concluídos em PVC local de 2 GiB. Cada dump inclui usuários, identidades, participantes e coleções, sem sessões, esquema ou Secret. Inclua novas tabelas persistentes nas permissões e no dump ao evoluir o piloto. Monitore espaço e falhas. Os dois volumes ficam no mesmo nó e uma perda do nó pode atingir ambos.
 
-Para ensaiar a recuperação, prepare uma instância isolada vazia com as mesmas versões, migrações e papéis. Monte a cópia somente para leitura. No diretório da cópia execute `sha256sum -c SHA256SUMS` e `pg_restore -l pilot.dump`. Confirme o destino isolado e use `pg_restore --single-transaction --exit-on-error --data-only --no-owner -d postgres pilot.dump` com conexão administrativa nesse destino. Confira as quatro tabelas, as referências e os acessos antes de promover o destino. Exija nova autenticação. Antes de convidar pessoas, valide a recuperação com dados representativos e defina uma cópia fora do nó.
+Para ensaiar a recuperação, prepare uma instância isolada vazia com as mesmas versões e papéis. Aplique as migrações 001 e 003 antes de carregar os dados, criando previamente o esquema tomo_private e a tabela de convites da 002. Instale os gatilhos da 002 depois da carga. Monte a cópia somente para leitura. No diretório da cópia execute `sha256sum -c SHA256SUMS` e `pg_restore -l pilot.dump`. Confirme o destino isolado e use `pg_restore --single-transaction --exit-on-error --data-only --no-owner -d postgres pilot.dump` com conexão administrativa nesse destino. Confira as quatro tabelas, as referências e os acessos antes de promover o destino. Exija nova autenticação. Antes de convidar pessoas, valide a recuperação com dados representativos e defina uma cópia fora do nó.

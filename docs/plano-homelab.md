@@ -1,6 +1,6 @@
 # Tomo no homelab
 
-A [estante web local](adr/0002-estante-web-local.md) e o deploy interno no K3s estão implementados. A página está disponível em [tomo.cloudlane.com.br](https://tomo.cloudlane.com.br/). A sincronização opcional pelo Drive está em produção. A fase 5.4 integra o [login opcional](adr/0008-login-social.md) ao piloto privado do K3s. A extensão e a PWA ainda não publicam estantes.
+A [estante web local](adr/0002-estante-web-local.md) e o deploy interno no K3s estão implementados. A página está disponível em [tomo.cloudlane.com.br](https://tomo.cloudlane.com.br/). A sincronização opcional pelo Drive está em produção. A fase 5.4 integra o [login opcional](adr/0008-login-social.md) ao piloto privado do K3s. A [fase 5.5](adr/0009-convites-privados.md) permite compartilhar uma cópia privada com um único leitor.
 
 ## Escolhas independentes
 
@@ -29,11 +29,11 @@ Na extensão e na PWA locais, abra uma aba com links e escolha **Preparar compar
 
 O [modelo inicial](../social/001_private_pilot.sql) limita cada participante a uma coleção com um leitor. Os [testes de permissões](../social/verify-permissions.mjs) simulam as identidades em PostgreSQL local. A [ADR-0006](adr/0006-piloto-social.md) descreve os limites e os próximos testes.
 
-## Primeiro compartilhamento pelo servidor (proposta)
+## Compartilhamento no piloto
 
 O dono escolhe uma coleção, marca itens, revisa os títulos e endereços e escolhe um destinatário. Sinalizar parâmetros de URL que possam conter dados pessoais. Permitir editar a URL publicada sem mudar a privada. Não enviar notas, progresso, capturas, ícones, outras abas ou o JSON completo. Mostrar uma prévia exata antes de publicar.
 
-Criar uma cópia com identificadores sociais próprios. Novas leituras e edições locais permanecem privadas até o dono atualizar a publicação. O destinatário pode salvar uma cópia local. Revogar acesso interrompe consultas futuras, sem apagar cópias que o destinatário já guardou. Se o servidor estiver indisponível, indicar que a revogação ainda não foi confirmada.
+Criar uma cópia com identificadores sociais próprios. Novas leituras e edições locais permanecem privadas até o dono atualizar a publicação. O destinatário pode guardar os endereços por conta própria. Revogar acesso interrompe consultas futuras, sem apagar cópias que o destinatário já guardou. Se o servidor estiver indisponível, indicar que a revogação ainda não foi confirmada.
 
 ## Modelo proposto e validação
 
@@ -45,6 +45,6 @@ Criar uma cópia com identificadores sociais próprios. Novas leituras e ediçõ
 | `shelf_grants` | O dono concede e revoga leitura para pessoas específicas. Amizade não libera toda a estante. |
 | `comments` | Leitura e criação dependem de acesso à coleção e da configuração de comentários. |
 
-O [teste da API privada](../scripts/test-social-cluster.mjs) cobre dono, convidado, terceiro, visitante anônimo e revogação. Antes dos convites, revisar recuperação completa, remoção de publicações e tratamento de logs. Avaliar consumo do cluster e custo de operação antes de abrir cadastro público.
+O [teste da API inicial](../scripts/test-social-cluster.mjs) se aplica antes da migração 003. Os testes de banco também cobrem as novas funções de acesso por sessão. Antes dos convites, revisar recuperação completa, remoção de publicações e tratamento de logs. Avaliar consumo do cluster e custo de operação antes de abrir cadastro público.
 
-O primeiro piloto pode começar depois da publicação web, independentemente do Drive. Uma queda do homelab interrompe o social e o primeiro acesso à página. A extensão deve continuar utilizável localmente.
+O piloto privado está ativo e funciona independentemente do Drive. Uma queda do homelab interrompe o social e o primeiro acesso à página. A extensão deve continuar utilizável localmente.

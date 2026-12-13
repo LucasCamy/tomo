@@ -31,9 +31,13 @@ O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da e
 
 Abra **Contas e backup**, escolha **Social** e clique em **Entrar com Google**. Na PWA também é possível abrir **Meu app** e escolher **Social**. Use a conta convidada. A sessão é desta aba e dura até uma hora. **Sair do social** mantém o Drive conectado. Usar a estante e importar ou exportar JSON continuam disponíveis sem login. Consulte a [decisão sobre o login](docs/adr/0008-login-social.md).
 
-### Prévia local de uma coleção
+### Compartilhar uma coleção privada
 
-Abra uma aba com links, use **Preparar compartilhamento** ao lado da engrenagem, marque os itens e edite os títulos ou endereços da cópia. A prévia remove credenciais, parâmetros e fragmentos. Confira se os endereços ainda funcionam e se o caminho tem informações pessoais. **Copiar texto** usa a área de transferência do dispositivo. A estante original permanece intacta. Ainda não há envio social ou convite.
+Abra uma aba com links, use **Preparar compartilhamento** ao lado da engrenagem, marque os itens e edite os títulos ou endereços da cópia. A prévia remove credenciais, parâmetros e fragmentos. Confira se os endereços ainda funcionam e se o caminho tem informações pessoais. **Copiar texto** usa a área de transferência do dispositivo. A estante original permanece intacta.
+
+No piloto 1.6.1, entre no Social antes de preparar a cópia. Confira a prévia, informe o e-mail Google exato de uma pessoa habilitada e escolha **Convidar para leitura**. O convite fica no Tomo e não dispara mensagem externa. Não há confirmação de que o endereço existe.
+
+Em **Social**, o convidado escolhe **Aceitar convite** ou **Recusar**. Depois do aceite, **Ver links** abre a lista somente para leitura. O dono usa **Revogar acesso** e **Confirmar revogação**. Cada dono pode manter uma coleção com um leitor. Para trocar a seleção ou o destinatário, revogue a cópia atual. A revogação interrompe novas consultas e não apaga cópias já guardadas. Consulte a [ADR de convites](docs/adr/0009-convites-privados.md).
 
 Para testar as regras de acesso em um PostgreSQL descartável, execute `npm --prefix social ci` e `npm --prefix social test`. O banco de teste é independente da extensão, da PWA e do homelab.
 
