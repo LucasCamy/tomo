@@ -6,6 +6,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "build:web": "tsc -b && vite build --mode web",
+    "preview:web": "vite preview --mode web --port 4174 --strictPort",
     "build": "tsc -b && vite build",
     "pack": "npm run build && node scripts/pack-release.mjs",
     "preview": "vite preview --port 4173 --strictPort",

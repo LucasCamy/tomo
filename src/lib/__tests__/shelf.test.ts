@@ -7,6 +7,7 @@ import {
   parseAndValidateBackupJson,
   reconcileBackupImport,
 } from '../backup';
+import { canDisplayShelfImage, listOpenBrowserTabs } from '../chromeBridge';
 import { getExtensionShortcuts } from '../shortcuts';
 import {
   compareSemver,
@@ -295,6 +296,18 @@ describe('backup export, validation, merge and replace', () => {
     expect(() => parseAndValidateBackupJson(malicious)).toThrow(
       BackupValidationError
     );
+  });
+});
+
+describe('estante web sem APIs da extensão', () => {
+  it('não sugere abas simuladas ao atualizar o progresso', async () => {
+    expect(await listOpenBrowserTabs()).toEqual([]);
+  });
+
+  it('exibe imagens incorporadas sem carregar URLs externas do backup', () => {
+    expect(canDisplayShelfImage('data:image/webp;base64,AAAA')).toBe(true);
+    expect(canDisplayShelfImage('https://example.org/capa.png')).toBe(false);
+    expect(canDisplayShelfImage()).toBe(false);
   });
 });
 

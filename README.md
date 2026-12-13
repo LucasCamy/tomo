@@ -8,6 +8,16 @@ Tudo fica salvo **100% no seu proprio computador** (`IndexedDB` local), sem cont
 
 ---
 
+## Estante web local
+
+A mesma estante também funciona em uma página web, sem login. Após instalar as dependências com `npm ci`, rode `npm run dev` e abra a raiz do endereço exibido pelo Vite. Para testar o build de produção, rode `npm run build:web` e depois `npm run preview:web`. Abra [a prévia local](http://localhost:4174/). Sirva a pasta `dist-web/` via HTTP ou HTTPS.
+
+Cada origem (protocolo, endereço e porta) e perfil do navegador tem seu próprio IndexedDB. Por isso a extensão, o servidor de desenvolvimento e a prévia podem mostrar estantes diferentes. Para copiar os dados, use **Exportar** na origem e **Importar → Mesclar** no destino. **Substituir** troca toda a estante local. Guarde um backup antes de limpar os dados do navegador.
+
+A web permite criar coleções, cadastrar links, atualizar capítulos, pesquisar e usar o mesmo JSON da extensão. Capas incorporadas aparecem normalmente. URLs de imagens externas ficam preservadas no arquivo, sem carregamento automático na web. O backup em arquivo fixo depende do suporte do navegador. Captura de abas, auditoria de sites, popup, atalhos globais e atualização da extensão continuam exclusivos da extensão.
+
+O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. Instalação como PWA, publicação no homelab, Drive e recursos sociais estão no [plano de evolução](docs/plano-homelab.md).
+
 ## Previa da Extensao
 
 ### Estante completa (Tema Escuro e Tema Claro)
@@ -126,7 +136,7 @@ Voce pode conferir e aplicar atualizacoes direto pela propria Estante do Tomo:
 
 ## Privacidade e Seguranca
 
-- **Dados 100% locais:** nenhum historico, URL, nota ou imagem sai da sua maquina. A consulta de nova versao no GitHub ocorre apenas se voce clicar em **Verificar nova versao**, sem enviar credenciais nem links salvos (veja [ADR-0001](docs/adr/0001-sincronizacao-local-e-verificacao-de-atualizacao.md)).
+- **Armazenamento local:** o Tomo guarda a estante no navegador. A extensão pode carregar capas e ícones externos e visitar os sites durante uma auditoria solicitada. A consulta de nova versão no GitHub ocorre apenas ao clicar em **Verificar nova versao**, sem enviar credenciais nem links salvos (veja [ADR-0001](docs/adr/0001-sincronizacao-local-e-verificacao-de-atualizacao.md)).
 - **Validacao local:** backups `.json` importados passam por validacao de estrutura e bloqueio de esquemas inseguros (aceitando apenas links `http://` e `https://`).
 
 ---

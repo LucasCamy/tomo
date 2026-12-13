@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import type { SavedLinkItem } from '../types/shelf';
 import { extractNumericProgress } from '../lib/progress';
+import { canDisplayShelfImage } from '../lib/chromeBridge';
 import { StatusBadge } from './ShelfIcons';
 
 interface LinkCardProps {
@@ -71,7 +72,8 @@ export function LinkCard({
   const [coverBroken, setCoverBroken] = useState(false);
   const [faviconBroken, setFaviconBroken] = useState(false);
 
-  const hasValidCover = Boolean(item.coverImage) && !coverBroken;
+  const hasValidCover = !coverBroken && canDisplayShelfImage(item.coverImage);
+  const hasFavicon = !faviconBroken && canDisplayShelfImage(item.faviconUrl);
   const numericProgress = extractNumericProgress(item.progressLabel);
   const canDecrement = numericProgress === null || numericProgress > 0;
 
@@ -146,7 +148,7 @@ export function LinkCard({
         <div className="card-body">
           <div className="card-domain-row">
             <span className="domain-chip">
-              {item.faviconUrl && !faviconBroken ? (
+              {hasFavicon ? (
                 <img
                   src={item.faviconUrl}
                   alt=""

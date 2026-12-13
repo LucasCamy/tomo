@@ -15,6 +15,11 @@ export function isChromeExtensionEnv(): boolean {
   );
 }
 
+// Na web, abrir um backup não deve fazer requisições aos sites salvos.
+export function canDisplayShelfImage(source?: string): boolean {
+  return Boolean(source && (isChromeExtensionEnv() || /^data:image\//i.test(source)));
+}
+
 export async function compressImageBlobToCoverDataUrl(
   blob: Blob,
   maxWidth = 520,
@@ -304,34 +309,7 @@ export async function inspectActiveBrowserTab(): Promise<BrowserTabSnapshot | nu
 }
 
 export async function listOpenBrowserTabs(): Promise<BrowserTabSnapshot[]> {
-  if (!isChromeExtensionEnv()) {
-    return [
-      {
-        chromeTabId: 101,
-        title: 'One Piece - Capitulo 1115 | Leitor Manga',
-        cleanTitle: 'One Piece',
-        url: 'https://mangaplus.shueisha.co.jp/titles/100020/capitulo-1115',
-        domain: 'mangaplus.shueisha.co.jp',
-        detectedProgress: 'Cap. 1115',
-      },
-      {
-        chromeTabId: 102,
-        title: 'Frieren e a Jornada para o Alem - Cap. 130',
-        cleanTitle: 'Frieren e a Jornada para o Alem',
-        url: 'https://mangadex.org/title/frieren/cap-130',
-        domain: 'mangadex.org',
-        detectedProgress: 'Cap. 130',
-      },
-      {
-        chromeTabId: 103,
-        title: 'Documentacao TypeScript Handbook',
-        cleanTitle: 'Documentacao TypeScript Handbook',
-        url: 'https://www.typescriptlang.org/docs/handbook/intro.html',
-        domain: 'typescriptlang.org',
-        detectedProgress: '',
-      },
-    ];
-  }
+  if (!isChromeExtensionEnv()) return [];
 
   try {
     const tabs = await chrome.tabs.query({ currentWindow: true });

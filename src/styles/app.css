@@ -1958,6 +1958,10 @@ textarea {
     display: none;
   }
 
+  .shelf-shell[data-platform="web"] .shelf-header-actions {
+    display: none;
+  }
+
   .mobile-top-bar {
     display: flex;
     align-items: center;

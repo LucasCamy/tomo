@@ -62,6 +62,8 @@ import {
   type ShelfSyncSummary,
 } from '../lib/shelfSync';
 import {
+  canDisplayShelfImage,
+  isChromeExtensionEnv,
   closeBrowserTabs,
   compressImageBlobToCoverDataUrl,
   enrichOpenTabsWithCovers,
@@ -132,6 +134,8 @@ type DensityMode = 'gallery' | 'compact';
 type SyncModalTab = 'audit' | 'backup' | 'domain' | 'version';
 
 const VIEW_DENSITY_KEY = 'tomo_view_density';
+
+const inExtension = isChromeExtensionEnv();
 
 export function DashboardApp() {
   const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
@@ -339,7 +343,7 @@ export function DashboardApp() {
   }, [activeTabId, tabs]);
 
   const openShortcutsModal = useCallback(async () => {
-    const list = await getExtensionShortcuts();
+    const list = inExtension ? await getExtensionShortcuts() : [];
     setGlobalShortcuts(list);
     setShortcutsModalOpen(true);
   }, []);
@@ -413,7 +417,7 @@ export function DashboardApp() {
         return;
       }
 
-      if (event.key === 'g' || event.key === 'G') {
+      if (inExtension && (event.key === 'g' || event.key === 'G')) {
         event.preventDefault();
         const defaultTarget =
           activeTabId !== 'ALL' ? activeTabId : (tabs[0]?.id ?? '');
@@ -999,7 +1003,7 @@ export function DashboardApp() {
     link.remove();
     URL.revokeObjectURL(objectUrl);
 
-    showBanner(`Backup "${filename}" exportado para o seu computador.`);
+    showBanner(`Backup "${filename}" exportado.`);
   };
 
   const openImportBackupModal = () => {
@@ -1280,7 +1284,7 @@ export function DashboardApp() {
           : null;
 
   return (
-    <div className="shelf-shell">
+    <div className="shelf-shell" data-platform={inExtension ? 'extension' : 'web'}>
       {/* Barra superior e trilho de abas para telas estreitas (< 1024px) */}
       <header className="mobile-top-bar">
         <div className="brand-mark">
@@ -1290,7 +1294,7 @@ export function DashboardApp() {
           <div>
             <p className="brand-title">Tomo</p>
             <p className="brand-subtitle font-data">
-              {items.length} links · {tabs.length} abas
+              {items.length} {items.length === 1 ? 'link' : 'links'} · {tabs.length} {tabs.length === 1 ? 'aba' : 'abas'}
             </p>
           </div>
         </div>
@@ -1300,8 +1304,8 @@ export function DashboardApp() {
             type="button"
             className="btn btn-secondary btn-icon"
             onClick={() => openSyncModal()}
-            aria-label="Sincronizar backup, migrar dominio e verificar atualizacao"
-            title="Sincronizar backup, dominio e versao"
+            aria-label={inExtension ? 'Sincronizar backup, migrar dominio e verificar atualizacao' : 'Backup e manutenção'}
+            title={inExtension ? 'Sincronizar backup, dominio e versao' : 'Backup e manutenção'}
           >
             <RefreshCw size={18} aria-hidden="true" />
           </button>
@@ -1464,8 +1468,8 @@ export function DashboardApp() {
         <div className="sidebar-footer">
           <div className="local-status-box">
             <div className="local-status-header">
-              <strong>Salvo nesta maquina</strong>
-              <span className="version-pill font-data">v{extVersion}</span>
+              <strong>{inExtension ? 'Salvo nesta maquina' : 'Neste navegador'}</strong>
+              <span className="version-pill font-data">{inExtension ? `v${extVersion}` : 'Web'}</span>
             </div>
             <span className="font-data">
               {items.length} {items.length === 1 ? 'link salvo' : 'links salvos'} em{' '}
@@ -1520,7 +1524,7 @@ export function DashboardApp() {
             onClick={() => openSyncModal()}
           >
             <RefreshCw size={15} aria-hidden="true" />
-            <span>Sincronizar e Atualizar</span>
+            <span>{inExtension ? 'Sincronizar e Atualizar' : 'Backup e manutenção'}</span>
             {syncAttentionDot ? (
               <span
                 className={`btn-status-dot btn-status-dot--${syncAttentionDot}`}
@@ -1598,8 +1602,8 @@ export function DashboardApp() {
                 type="button"
                 className="btn btn-surface btn-icon"
                 onClick={() => openSyncModal()}
-                aria-label="Atualizar e sincronizacao"
-                title="Sincronizar arquivo local .json, trocar dominio em massa e verificar versao"
+                aria-label={inExtension ? 'Atualizar e sincronizacao' : 'Backup e manutenção'}
+                title={inExtension ? 'Sincronizar arquivo local .json, trocar dominio em massa e verificar versao' : 'Backup e manutenção'}
               >
                 <RefreshCw size={16} aria-hidden="true" />
                 {syncAttentionDot ? (
@@ -1621,25 +1625,29 @@ export function DashboardApp() {
                 <kbd className="kbd-badge">?</kbd>
               </button>
 
-              <button
-                type="button"
-                className="btn btn-surface"
-                onClick={() => openSyncModal('audit')}
-                title="Auditar se os dominios estao ativos e recuperar capas faltantes"
-              >
-                <ShieldCheck size={16} aria-hidden="true" />
-                <span>Sincronizar</span>
-              </button>
+              {inExtension && (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-surface"
+                    onClick={() => openSyncModal('audit')}
+                    title="Auditar se os dominios estao ativos e recuperar capas faltantes"
+                  >
+                    <ShieldCheck size={16} aria-hidden="true" />
+                    <span>Sincronizar</span>
+                  </button>
 
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={openBatchTabsModal}
-                title="Tecla G"
-              >
-                <FolderInput size={16} aria-hidden="true" />
-                <span>Guardar abas abertas</span>
-              </button>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={openBatchTabsModal}
+                    title="Tecla G"
+                  >
+                    <FolderInput size={16} aria-hidden="true" />
+                    <span>Guardar abas abertas</span>
+                  </button>
+                </>
+              )}
 
               <button
                 type="button"
@@ -1771,9 +1779,9 @@ export function DashboardApp() {
                 <>
                   <h2>Sua estante esta pronta para receber seus links</h2>
                   <p>
-                    Salve seus mangas, leituras ou referencias pelo icone do Tomo na barra
-                    do Chrome, guarde todas as abas abertas de uma vez ou importe um
-                    backup JSON.
+                    {inExtension
+                      ? 'Salve seus mangas, leituras ou referencias pelo icone do Tomo na barra do Chrome, guarde todas as abas abertas de uma vez ou importe um backup JSON.'
+                      : 'Adicione um link ou importe o JSON da extensão. Esta estante fica neste navegador, sem conta. Para levar suas alterações a outro dispositivo, exporte um novo JSON.'}
                   </p>
                   <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 10, marginTop: 6 }}>
                     <button
@@ -1784,14 +1792,16 @@ export function DashboardApp() {
                       <Plus size={16} aria-hidden="true" />
                       <span>Adicionar primeiro link</span>
                     </button>
-                    <button
-                      type="button"
-                      className="btn btn-secondary"
-                      onClick={openBatchTabsModal}
-                    >
-                      <FolderInput size={16} aria-hidden="true" />
-                      <span>Guardar abas abertas</span>
-                    </button>
+                    {inExtension && (
+                      <button
+                        type="button"
+                        className="btn btn-secondary"
+                        onClick={openBatchTabsModal}
+                      >
+                        <FolderInput size={16} aria-hidden="true" />
+                        <span>Guardar abas abertas</span>
+                      </button>
+                    )}
                     <button
                       type="button"
                       className="btn btn-secondary"
@@ -2021,18 +2031,20 @@ export function DashboardApp() {
           </div>
 
           <div className="field-group">
-            <label className="field-label" htmlFor="item-cover">
-              Imagem de capa (URL https, arquivo do PC ou colar com Ctrl+V)
+            <label className="field-label" htmlFor={inExtension ? 'item-cover' : 'choose-cover'}>
+              {inExtension ? 'Imagem de capa (URL https, arquivo do PC ou colar com Ctrl+V)' : 'Imagem de capa (arquivo ou imagem colada)'}
             </label>
             <div className="cover-input-row">
-              <input
-                id="item-cover"
-                type="text"
-                className="text-input"
-                placeholder="https://site.com/capa.jpg ou cole uma imagem (Ctrl+V)"
-                value={formCover.startsWith('data:image/') ? '' : formCover}
-                onChange={(e) => setFormCover(e.target.value)}
-              />
+              {inExtension && (
+                <input
+                  id="item-cover"
+                  type="text"
+                  className="text-input"
+                  placeholder="https://site.com/capa.jpg ou cole uma imagem (Ctrl+V)"
+                  value={formCover.startsWith('data:image/') ? '' : formCover}
+                  onChange={(e) => setFormCover(e.target.value)}
+                />
+              )}
               <input
                 ref={coverFileInputRef}
                 type="file"
@@ -2047,28 +2059,29 @@ export function DashboardApp() {
               <button
                 type="button"
                 className="btn btn-secondary"
+                id="choose-cover"
                 disabled={coverUploading}
                 onClick={() => coverFileInputRef.current?.click()}
-                title="Escolher imagem do computador (convertida localmente para WebP)"
+                title="Escolher imagem do dispositivo (convertida localmente para WebP)"
               >
                 <ImagePlus size={15} aria-hidden="true" />
-                <span>{coverUploading ? 'Convertendo...' : 'Do PC'}</span>
+                <span>{coverUploading ? 'Convertendo...' : inExtension ? 'Do PC' : 'Escolher imagem'}</span>
               </button>
             </div>
             {formCover ? (
               <div className="cover-mini-preview-bar">
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                  <div className="cover-mini-thumb">
-                    <img
-                      src={formCover}
-                      alt="Previa da capa"
-                      referrerPolicy="no-referrer"
-                    />
-                  </div>
+                  {canDisplayShelfImage(formCover) && (
+                    <div className="cover-mini-thumb">
+                      <img src={formCover} alt="Previa da capa" referrerPolicy="no-referrer" />
+                    </div>
+                  )}
                   <span className="field-hint">
                     {formCover.startsWith('data:image/')
                       ? 'Capa salva offline nesta maquina (WebP).'
-                      : 'Capa externa via link HTTPS.'}
+                      : inExtension
+                        ? 'Capa externa via link HTTPS.'
+                        : 'Capa externa preservada no backup. Escolha um arquivo para exibi-la aqui.'}
                   </span>
                 </div>
                 <button
@@ -2699,22 +2712,24 @@ export function DashboardApp() {
         onClose={() => setShortcutsModalOpen(false)}
         footer={
           <>
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={async () => {
-                const opened = await openChromeShortcutsSettings();
-                if (!opened) {
-                  setShortcutsModalOpen(false);
-                  showBanner(
-                    'No Chrome instalado, acesse chrome://extensions/shortcuts para personalizar.'
-                  );
-                }
-              }}
-            >
-              <Keyboard size={15} aria-hidden="true" />
-              <span>Personalizar teclas no Chrome</span>
-            </button>
+            {inExtension && (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={async () => {
+                  const opened = await openChromeShortcutsSettings();
+                  if (!opened) {
+                    setShortcutsModalOpen(false);
+                    showBanner(
+                      'No Chrome instalado, acesse chrome://extensions/shortcuts para personalizar.'
+                    );
+                  }
+                }}
+              >
+                <Keyboard size={15} aria-hidden="true" />
+                <span>Personalizar teclas no Chrome</span>
+              </button>
+            )}
             <button
               type="button"
               className="btn btn-primary"
@@ -2726,63 +2741,67 @@ export function DashboardApp() {
         }
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-          <div className="shortcuts-section">
-            <h3 className="shortcuts-section-title">
-              Em qualquer site no Chrome (Globais)
-            </h3>
-            {globalShortcuts.map((item) => (
-              <div key={item.name} className="shortcut-row">
-                <div className="shortcut-row-text">
-                  <strong>{item.label}</strong>
-                  <span>{item.description}</span>
-                </div>
-                <kbd className="kbd-badge">{item.shortcut}</kbd>
+          {inExtension && (
+            <>
+              <div className="shortcuts-section">
+                <h3 className="shortcuts-section-title">
+                  Em qualquer site no Chrome (Globais)
+                </h3>
+                {globalShortcuts.map((item) => (
+                  <div key={item.name} className="shortcut-row">
+                    <div className="shortcut-row-text">
+                      <strong>{item.label}</strong>
+                      <span>{item.description}</span>
+                    </div>
+                    <kbd className="kbd-badge">{item.shortcut}</kbd>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
 
-          <div className="shortcuts-section">
-            <h3 className="shortcuts-section-title">Dentro do Popup rapido</h3>
-            <div className="shortcut-row">
-              <div className="shortcut-row-text">
-                <strong>Salvar ou atualizar parada</strong>
-                <span>Confirma o salvamento a partir de qualquer campo</span>
+              <div className="shortcuts-section">
+                <h3 className="shortcuts-section-title">Dentro do Popup rapido</h3>
+                <div className="shortcut-row">
+                  <div className="shortcut-row-text">
+                    <strong>Salvar ou atualizar parada</strong>
+                    <span>Confirma o salvamento a partir de qualquer campo</span>
+                  </div>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    <kbd className="kbd-badge">Enter</kbd>
+                    <kbd className="kbd-badge">Ctrl+Enter</kbd>
+                  </div>
+                </div>
+                <div className="shortcut-row">
+                  <div className="shortcut-row-text">
+                    <strong>Salvar e fechar aba atual</strong>
+                    <span>Guarda na estante e ja fecha a aba no Chrome</span>
+                  </div>
+                  <kbd className="kbd-badge">Alt+Enter</kbd>
+                </div>
+                <div className="shortcut-row">
+                  <div className="shortcut-row-text">
+                    <strong>Somar ou diminuir capitulo e trocar de aba</strong>
+                    <span>Ajusta o numero da parada ou escolhe a aba 1 a 9</span>
+                  </div>
+                  <div style={{ display: 'flex', gap: 4 }}>
+                    <kbd className="kbd-badge">Alt+↑/↓</kbd>
+                    <kbd className="kbd-badge">Alt+1..9</kbd>
+                  </div>
+                </div>
               </div>
-              <div style={{ display: 'flex', gap: 4 }}>
-                <kbd className="kbd-badge">Enter</kbd>
-                <kbd className="kbd-badge">Ctrl+Enter</kbd>
-              </div>
-            </div>
-            <div className="shortcut-row">
-              <div className="shortcut-row-text">
-                <strong>Salvar e fechar aba atual</strong>
-                <span>Guarda na estante e ja fecha a aba no Chrome</span>
-              </div>
-              <kbd className="kbd-badge">Alt+Enter</kbd>
-            </div>
-            <div className="shortcut-row">
-              <div className="shortcut-row-text">
-                <strong>Somar ou diminuir capitulo e trocar de aba</strong>
-                <span>Ajusta o numero da parada ou escolhe a aba 1 a 9</span>
-              </div>
-              <div style={{ display: 'flex', gap: 4 }}>
-                <kbd className="kbd-badge">Alt+↑/↓</kbd>
-                <kbd className="kbd-badge">Alt+1..9</kbd>
-              </div>
-            </div>
-          </div>
+            </>
+          )}
 
           <div className="shortcuts-section">
             <h3 className="shortcuts-section-title">Dentro da Estante</h3>
             <div className="shortcut-row">
               <div className="shortcut-row-text">
-                <strong>Buscar, Novo link e Guardar abas abertas</strong>
+                <strong>{inExtension ? 'Buscar, Novo link e Guardar abas abertas' : 'Buscar e criar link'}</strong>
                 <span>Acoes imediatas quando nenhum campo de texto esta focado</span>
               </div>
               <div style={{ display: 'flex', gap: 4 }}>
                 <kbd className="kbd-badge">/</kbd>
                 <kbd className="kbd-badge">N</kbd>
-                <kbd className="kbd-badge">G</kbd>
+                {inExtension && <kbd className="kbd-badge">G</kbd>}
               </div>
             </div>
             <div className="shortcut-row">
@@ -2799,7 +2818,7 @@ export function DashboardApp() {
       {/* MODAL 8: Sincronizacao Automatica Local (.json), Troca de Dominio e Atualizacao via GitHub */}
       <ModalDialog
         open={syncModalOpen}
-        title="Sincronizacao e Manutencao"
+        title={inExtension ? 'Sincronizacao e Manutencao' : 'Backup e manutenção'}
         onClose={() => setSyncModalOpen(false)}
         footer={
           <button
@@ -2815,18 +2834,20 @@ export function DashboardApp() {
           <div
             className="sync-tabs-bar"
             role="tablist"
-            aria-label="Opcoes de sincronizacao, backup, dominio e versao"
+            aria-label={inExtension ? 'Opcoes de sincronizacao, backup, dominio e versao' : 'Backup e manutenção'}
           >
-            <button
-              type="button"
-              role="tab"
-              aria-selected={syncModalTab === 'audit'}
-              className={`sync-tab-btn ${syncModalTab === 'audit' ? 'is-active' : ''}`}
-              onClick={() => setSyncModalTab('audit')}
-            >
-              <ShieldCheck size={15} aria-hidden="true" />
-              <span>Auditoria</span>
-            </button>
+            {inExtension && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={syncModalTab === 'audit'}
+                className={`sync-tab-btn ${syncModalTab === 'audit' ? 'is-active' : ''}`}
+                onClick={() => setSyncModalTab('audit')}
+              >
+                <ShieldCheck size={15} aria-hidden="true" />
+                <span>Auditoria</span>
+              </button>
+            )}
             <button
               type="button"
               role="tab"
@@ -2847,22 +2868,24 @@ export function DashboardApp() {
               <Globe size={15} aria-hidden="true" />
               <span>Dominio</span>
             </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={syncModalTab === 'version'}
-              className={`sync-tab-btn ${syncModalTab === 'version' ? 'is-active' : ''}`}
-              onClick={() => setSyncModalTab('version')}
-            >
-              <Sparkles size={15} aria-hidden="true" />
-              <span>Versao</span>
-              {updateResult?.hasUpdate ? (
-                <span
-                  className="btn-status-dot btn-status-dot--action"
-                  aria-hidden="true"
-                />
-              ) : null}
-            </button>
+            {inExtension && (
+              <button
+                type="button"
+                role="tab"
+                aria-selected={syncModalTab === 'version'}
+                className={`sync-tab-btn ${syncModalTab === 'version' ? 'is-active' : ''}`}
+                onClick={() => setSyncModalTab('version')}
+              >
+                <Sparkles size={15} aria-hidden="true" />
+                <span>Versao</span>
+                {updateResult?.hasUpdate ? (
+                  <span
+                    className="btn-status-dot btn-status-dot--action"
+                    aria-hidden="true"
+                  />
+                ) : null}
+              </button>
+            )}
           </div>
 
           {/* Secao 0: Sincronizar e Auditar Links da Estante */}
@@ -3164,7 +3187,7 @@ export function DashboardApp() {
                     <span>Gravacao direta indisponivel neste navegador</span>
                   </div>
                   <p className="field-hint">
-                    Use os botoes Exportar e Importar na barra lateral para salvar ou
+                    Use os botoes Exportar e Importar para salvar ou
                     restaurar seu arquivo .json.
                   </p>
                 </div>
