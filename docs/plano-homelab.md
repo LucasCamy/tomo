@@ -1,6 +1,6 @@
 # Tomo no homelab
 
-A [estante web local](adr/0002-estante-web-local.md) e o deploy interno no K3s estão implementados. A página está disponível em [tomo.cloudlane.com.br](https://tomo.cloudlane.com.br/). A sincronização opcional pelo Drive está em produção. A fase 5.4 integra o [login opcional](adr/0008-login-social.md) ao piloto privado do K3s. A [fase 5.5](adr/0009-convites-privados.md) permite compartilhar uma cópia privada com um único leitor.
+A [estante web local](adr/0002-estante-web-local.md) e o deploy interno no K3s estão implementados. A página está disponível em [tomo.cloudlane.com.br](https://tomo.cloudlane.com.br/). A sincronização opcional pelo Drive está em produção. A fase 5.4 integra o [login opcional](adr/0008-login-social.md) ao piloto privado do K3s. A [fase 5.6](adr/0010-colecoes-e-leitores.md) permite várias coleções, leitores, atualizações e cópias locais.
 
 ## Escolhas independentes
 
@@ -25,13 +25,13 @@ Veja o [guia de sincronização e cópias manuais](google-drive.md).
 
 ## Fase 5 em desenvolvimento
 
-Na extensão e na PWA locais, abra uma aba com links e escolha **Preparar compartilhamento**. O rascunho fica em memória. A seleção começa vazia, inclui até 50 links da aba inteira e permite revisar uma cópia antes de copiar o texto. Ao fechar, o rascunho é descartado. Copiar não envia dados ao homelab nem concede permissões. Texto copiado não pode ser revogado.
+Na extensão e na PWA locais, abra uma aba com links e escolha **Preparar compartilhamento**. O rascunho fica em memória. A seleção começa vazia, permite marcar a aba inteira e permite revisar uma cópia antes de copiar o texto. Ao fechar, o rascunho é descartado. Copiar não envia dados ao homelab nem concede permissões. Texto copiado não pode ser revogado.
 
-O [modelo inicial](../social/001_private_pilot.sql) limita cada participante a uma coleção com um leitor. Os [testes de permissões](../social/verify-permissions.mjs) simulam as identidades em PostgreSQL local. A [ADR-0006](adr/0006-piloto-social.md) descreve os limites e os próximos testes.
+A [migração 004](../social/004_many_shelves.sql) separa os convites das coleções. Os [testes de permissões](../social/verify-permissions.mjs) simulam as identidades em PostgreSQL local. A [ADR-0006](adr/0006-piloto-social.md) descreve os limites e os próximos testes.
 
 ## Compartilhamento no piloto
 
-O dono escolhe uma coleção, marca itens, revisa os títulos e endereços e escolhe um destinatário. Sinalizar parâmetros de URL que possam conter dados pessoais. Permitir editar a URL publicada sem mudar a privada. Não enviar notas, progresso, capturas, ícones, outras abas ou o JSON completo. Mostrar uma prévia exata antes de publicar.
+O dono escolhe uma coleção, marca itens, revisa os títulos e endereços e escolhe os destinatários. Sinalizar parâmetros de URL que possam conter dados pessoais. Permitir editar a URL publicada sem mudar a privada. Não enviar notas, progresso, capturas, ícones, outras abas ou o JSON completo. Mostrar uma prévia exata antes de publicar.
 
 Criar uma cópia com identificadores sociais próprios. Novas leituras e edições locais permanecem privadas até o dono atualizar a publicação. O destinatário pode guardar os endereços por conta própria. Revogar acesso interrompe consultas futuras, sem apagar cópias que o destinatário já guardou. Se o servidor estiver indisponível, indicar que a revogação ainda não foi confirmada.
 

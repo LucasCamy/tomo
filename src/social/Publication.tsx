@@ -39,11 +39,11 @@ export function Publication({ copy, busy, setBusy, onSuccess }: {
   return <div className="private-shelf">
     {owned.length>0 && <SelectDropdown value={id} ariaLabel="Destino da publicação"
       options={[{value:'',label:'Nova coleção privada'},...owned.map(row=>({
-        value:row.id,label:'Atualizar '+row.title,description:row.count+' links · '+row.readers.length+' convites · '+row.id.slice(0,6)
+        value:row.id,label:'Atualizar '+row.title,description:row.count+(row.count===1?' link':' links')+' · '+row.readers.length+(row.readers.length===1?' convite':' convites')+' · '+row.id.slice(0,6)
       }))]} onChange={value=>{if(!busy){setId(value);setConfirmed(false);setError('');}}}/>}
     {current ? <label className="share-choice">
       <input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/>
-      Substituir o título e os {current.count} links de “{current.title}” pela prévia. Manter os {current.readers.length} convites e acessos.
+      Substituir o conteúdo de “{current.title}” por esta prévia e manter os convites e acessos atuais.
     </label> : <>
       <Addresses value={addresses} change={setAddresses}/>
       <p className="field-hint">O Tomo envia a cópia ao servidor e mostra o convite na aba Social de cada conta habilitada. Não enviamos e-mail. Os leitores podem guardar os links.</p>
