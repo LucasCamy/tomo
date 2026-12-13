@@ -10,7 +10,9 @@ Tudo fica salvo **100% no seu proprio computador** (`IndexedDB` local), sem cont
 
 ## Estante web local
 
-A mesma estante também funciona em uma página web, sem login. Após instalar as dependências com `npm ci`, rode `npm run dev` e abra a raiz do endereço exibido pelo Vite. Para testar o build de produção, rode `npm run build:web` e depois `npm run preview:web`. Abra [a prévia local](http://localhost:4174/). Sirva a pasta `dist-web/` via HTTP ou HTTPS.
+Acesse [Tomo Web](https://tomo.cloudlane.com.br/) sem login. Para rodar localmente, siga as instruções abaixo.
+
+Após instalar as dependências com `npm ci`, rode `npm run dev` e abra a raiz do endereço exibido pelo Vite. Para testar o build de produção, rode `npm run build:web` e depois `npm run preview:web`. Abra [a prévia local](http://localhost:4174/). Sirva a pasta `dist-web/` via HTTP ou HTTPS.
 
 Cada origem (protocolo, endereço e porta) e perfil do navegador tem seu próprio IndexedDB. Por isso a extensão, o servidor de desenvolvimento e a prévia podem mostrar estantes diferentes. Para copiar os dados, use **Exportar** na origem e **Importar → Mesclar** no destino. **Substituir** troca toda a estante local. Guarde um backup antes de limpar os dados do navegador.
 
