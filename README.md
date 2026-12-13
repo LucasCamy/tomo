@@ -4,9 +4,9 @@ Extensao para **Google Chrome**, **Microsoft Edge** e **Brave** (Manifest V3) cr
 
 A estante funciona sem conta. Seus dados ficam no navegador (IndexedDB). Exportar e importar JSON continua disponível com ou sem o Google. Para compartilhar mudanças entre dispositivos, ative o [Google Drive opcional](docs/google-drive.md) na extensão e na web com a mesma conta.
 
-> **Já usa o Tomo?** [Atualize na mesma pasta](#atualizar) ou [migre para o ID fixo com backup](docs/release-1.5.0.md#como-migrar-sem-perder-os-links).
+> **Já usa o Tomo?** [Atualize na mesma pasta](#atualizar) ou [migre para o ID fixo com backup](docs/release-1.8.0.md#quero-migrar-para-o-id-fixo).
 >
-> **Primeira instalação:** [**Baixar ultima versao (.zip) em Releases**](https://github.com/LucasCamy/tomo/releases/latest)
+> **Primeira instalação** · [**Baixe o pacote instalar na última versão**](https://github.com/LucasCamy/tomo/releases/latest)
 
 ---
 
@@ -25,7 +25,7 @@ Cada origem (protocolo, endereço e porta) e perfil do navegador tem seu própri
 
 A web permite criar coleções, cadastrar links, atualizar capítulos, pesquisar e usar o mesmo JSON da extensão. Capas incorporadas aparecem normalmente. URLs de imagens externas ficam preservadas no arquivo, sem carregamento automático na web. O backup em arquivo fixo depende do suporte do navegador. Captura de abas, auditoria de sites, popup, atalhos globais e atualização da extensão continuam exclusivos da extensão.
 
-O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). A [fase 5](docs/plano-homelab.md) já tem [infraestrutura privada](k8s/social/README.md) no homelab. O login social está na PWA e no pacote piloto da extensão 1.8.0. A versão 1.5.0 não inclui a aba Social.
+O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). A [fase 5](docs/plano-homelab.md) já tem [infraestrutura privada](k8s/social/README.md) no homelab. O login social está na PWA e na extensão 1.8.0 para contas convidadas. A versão 1.5.0 não inclui a aba Social.
 
 ### Entrar no Tomo Social
 
@@ -72,7 +72,9 @@ Use a origem HTTPS definitiva ao importar sua estante. Dados gravados em uma pr�
 
 ---
 
-## Como instalar (passo a passo rapido, sem precisar programar)
+## Primeira instalação no computador
+
+Se já usa o Tomo, siga o [guia de atualização](#atualizar) para manter o ID e os links.
 
 Funciona no **Google Chrome**, **Brave**, **Microsoft Edge**, **Opera** e **Vivaldi** no computador:
 
@@ -103,17 +105,19 @@ Funciona no **Google Chrome**, **Brave**, **Microsoft Edge**, **Opera** e **Viva
 
 ## Atualizar sem perder o acesso à estante
 
+**O ID define qual arquivo baixar.** [Confira a tabela com os dois downloads e o passo a passo da 1.8.0](docs/release-1.8.0.md).
+
 1. No perfil em que usa o Tomo, abra a estante e **Exporte** o JSON. Guarde-o fora da pasta da extensão.
 2. Abra `chrome://extensions/`, consulte **Detalhes** do Tomo e confira a pasta da instalação. Anote o ID. Não clique em **Remover**.
 3. Em [Releases](https://github.com/LucasCamy/tomo/releases/latest), use o ZIP **atualizar** para instalações antigas sem chave. Se o ID já for `dimiioaaioepjhilifencdkphicimkah`, mantenha o ZIP **instalar** nas próximas versões. Extraia o conteúdo na **mesma pasta**, substituindo os arquivos. O novo `manifest.json` deve ficar exatamente onde estava o anterior.
-4. Em `chrome://extensions/`, clique em **Recarregar** no cartão existente. Confira o ID, a versão e a contagem de links. Na estante, a guia **Versão** de **Drive e manutenção** também permite consultar atualizações.
+4. Em `chrome://extensions/`, clique em **Recarregar** no cartão existente. Confira o ID, a versão e a contagem de links. Na estante, a guia **Versão** de **Configurações** também permite consultar atualizações.
 5. Se a estante aparecer vazia, confira primeiro o perfil e a pasta. Se mudou a pasta, restaure o caminho anterior e recarregue. O JSON pode ser importado com **Mesclar**. Não substitua uma estante sem conferir o conteúdo e fazer uma cópia.
 
 Uma instalação pela loja ou em outra pasta pode receber outro ID. Trate-a como um navegador separado. Mantenha a antiga até conferir todos os registros na nova.
 
 ## Sincronizar com o celular
 
-Na extensão 1.5.0, abra **Drive e manutenção → Drive → Conectar Google**. Confira a conta do perfil do Chrome e os totais, depois escolha **Ativar sincronização direta**. A extensão verifica alterações aproximadamente uma vez por minuto com o Chrome em execução. No celular, abra [Tomo Web](https://tomo.cloudlane.com.br/) e use **Backup e manutenção → Drive** com a mesma conta, sem código. A PWA precisa estar aberta e autorizada para atualizar a própria cópia.
+Na extensão 1.8.0, abra **Contas e backup → Drive → Conectar Google**. Confira a conta do perfil do Chrome e os totais, depois escolha **Ativar sincronização direta**. A extensão verifica alterações aproximadamente uma vez por minuto com o Chrome em execução. No celular, abra [Tomo Web](https://tomo.cloudlane.com.br/) e use **Contas e backup → Drive** com a mesma conta, sem código. A PWA precisa estar aberta e autorizada para atualizar a própria cópia.
 
 **Capas offline** ficam dentro da estante e do JSON. Para converter endereços de imagens antigas, use **Drive → Incorporar capas externas** no Chrome e confira os domínios pedidos. Se um site recusar o acesso, edite o cartão e escolha uma imagem do dispositivo.
 
