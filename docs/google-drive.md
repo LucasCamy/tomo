@@ -1,6 +1,21 @@
 # Google Drive opcional no Tomo
 
-O piloto é exclusivo da web e depende de configuração. A versão padrão funciona sem conta. O piloto permite salvar uma cópia manual e ler a cópia mais recente. Ainda não há atualização automática, histórico navegável, remoção de cópias pelo Tomo ou sincronização com a extensão.
+A sincronização é opcional. A PWA tem o cliente OAuth e opera como ponte entre o Drive e a extensão no mesmo perfil do Chrome. A extensão não recebe o token. Enquanto o aplicativo OAuth estiver em teste, cada colega que quiser usar o Drive precisa constar na lista de testadores. Pessoas sem acesso ao piloto continuam usando a estante local e o JSON.
+
+## Uso
+
+1. No computador, abra a extensão 1.4 ou posterior, escolha **Drive e manutenção → Drive → Gerar código de pareamento**. Copie o código. Ele vale dez minutos para iniciar o vínculo. Não compartilhe.
+2. Abra [Tomo Web](https://tomo.cloudlane.com.br/) no mesmo perfil, em uma janela normal. Se a nova interface não aparecer, feche as abas antigas do Tomo Web e abra novamente. Entre em **Backup e manutenção → Drive → Carregar conexão com o Google → Escolher conta para sincronizar**.
+3. Confira a conta e as contagens da web e da sincronização. As cópias manuais e os links ainda não pareados da extensão não entram nessa contagem. Cole o código e confirme. Se precisar parear depois, use **Parear extensão** na web. Para usar só a web, deixe o código vazio.
+4. No celular, repita a conexão na PWA com a mesma conta, sem código. Em outro computador use um código gerado pela extensão daquele perfil.
+5. A página consulta o Drive e a extensão a cada 45 segundos quando o navegador permite. Uma alteração na PWA, o retorno da rede ou o foco da janela antecipam a consulta. O navegador pode suspender abas. É preciso manter a PWA aberta e autorizada no computador para integrar a extensão. Reconecte após fechar ou quando o token expirar. **Sincronizar agora** força a consulta.
+6. Em **Desativar sem apagar dados**, a PWA para de sincronizar. Na extensão, **Desparear** invalida o vínculo local. Nenhuma opção remove cópias do Drive. A conta original permanece associada à estante para impedir troca acidental. Use perfis separados para contas diferentes.
+
+## Preservação dos dados
+
+O Tomo guarda localmente um JSON anterior à primeira ativação em cada origem. Baixe-o pela guia Drive. Faça também suas próprias exportações. Para restaurar, pause a sincronização e confira a cópia antes de importar. Substituir o JSON local não limpa os dados remotos. Uma nova conexão pode trazer de volta registros remotos.
+
+A sincronização une os registros por ID. Dois registros distintos com a mesma URL são preservados. Exclusões de itens já sincronizados se propagam. Se um aparelho editar o link enquanto outro exclui, prevalece a edição. Duas edições simultâneas diferentes podem criar um segundo cartão para revisão. Uma cópia manual antiga não é importada automaticamente. Para incluí-la use a leitura manual e confirme a mesclagem.
 
 ## Configuração do proprietário
 
@@ -9,7 +24,7 @@ O piloto é exclusivo da web e depende de configuração. A versão padrão func
 3. Acesse [Google Auth Platform](https://console.cloud.google.com/auth/overview). Em **Branding**, informe o nome Tomo, o e-mail de suporte e o contato. Para uma conta pessoal escolha público **Externo**. Mantenha o app em teste e cadastre seu e-mail em [Público → Usuários de teste](https://console.cloud.google.com/auth/audience).
 4. Em [Acesso a dados](https://console.cloud.google.com/auth/scopes), adicione apenas `https://www.googleapis.com/auth/drive.appdata`. Essa permissão limita o acesso à pasta privada do aplicativo.
 5. Em [Clientes](https://console.cloud.google.com/auth/clients), crie um cliente **Aplicativo da Web** com nome **Tomo Web**. Em **Origens JavaScript autorizadas**, adicione `https://tomo.cloudlane.com.br` sem caminho. Opcionalmente adicione `http://localhost:4174` para testes. O fluxo de token via janela do navegador não usa URI de redirecionamento.
-6. Copie somente o ID público terminado em `.apps.googleusercontent.com`. Guarde qualquer segredo fora do código, do navegador e das conversas. A extensão precisará de um cliente próprio em etapa futura.
+6. Copie somente o ID público terminado em `.apps.googleusercontent.com`. Guarde qualquer segredo fora do código, do navegador e das conversas. O pareamento atual usa somente o cliente web.
 
 Consulte a documentação do Google para [configuração do consentimento](https://developers.google.com/workspace/guides/configure-oauth-consent), [cliente web](https://developers.google.com/workspace/drive/api/quickstart/js) e [pasta de dados do app](https://developers.google.com/workspace/drive/api/guides/appdata).
 
@@ -22,4 +37,4 @@ Configure o ID público como variável de repositório do GitHub Actions `TOMO_G
 3. Em outro perfil, escolha a mesma conta e leia a última cópia. Confira a prévia e teste cancelar antes de mesclar. Valide links, capítulos, notas e capas após reabrir.
 4. Teste também cancelamento do login, ausência de rede e outra conta sem cópias. O Tomo não grava tokens em IndexedDB, JSON ou cache offline.
 
-Cada envio cria um novo JSON com todos os links, capas, progresso e notas. As cópias consomem espaço na conta e não recebem criptografia adicional do Tomo. Mesclar preserva os itens locais ausentes na cópia e atualiza links por ID ou URL conforme a data de edição. Exclusões não se propagam. A autorização da conta pode ser revista nas [conexões do Google](https://myaccount.google.com/connections).
+Cada envio manual cria um novo JSON com todos os links, capas, progresso e notas. As cópias consomem espaço na conta e não recebem criptografia adicional do Tomo. Mesclar preserva os itens locais ausentes na cópia e atualiza links por ID ou URL conforme a data de edição. Exclusões não se propagam. A autorização da conta pode ser revista nas [conexões do Google](https://myaccount.google.com/connections).

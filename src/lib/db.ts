@@ -1,3 +1,4 @@
+import { emptyReplica, localReplica, mergeReplicas, same, validateReplica, type Replica } from '../sync/replica';
 import type {
   CollectionTab,
   ImportMode,
@@ -608,6 +609,8 @@ export async function importShelfBackupJson(
     const itemStore = tx.objectStore(STORE_ITEMS);
     const metaStore = tx.objectStore(STORE_META);
 
+    // Substituir um JSON é uma operação local, não um pedido de apagar outros dispositivos.
+    if (mode === 'replace') metaStore.delete(REPLICA_KEY);
     tabStore.clear();
     itemStore.clear();
 
@@ -625,4 +628,67 @@ export async function importShelfBackupJson(
 
   broadcastShelfUpdate();
   return reconciled.summary;
+}
+
+const REPLICA_KEY = 'sync:replica';
+export const RECOVERY_KEY = 'sync:before';
+export const OWNER_KEY = 'sync:owner';
+export const PAIR_KEY = 'sync:pair';
+
+function readMeta<T>(store: IDBObjectStore, key: string) {
+  return new Promise<T | undefined>((resolve, reject) => {
+    const req = store.get(key);
+    req.onsuccess = () => resolve(req.result?.value);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+// Não manter uma transação aberta durante chamadas de rede. Releia tudo no commit,
+// inclusive edições do popup feitas enquanto a resposta do Drive estava em trânsito.
+export async function syncLocal(owner: string, incoming: Replica[], pairSecret?: string) {
+  const db = await openShelfDb();
+  return new Promise<{ doc: Replica; node: string }>((resolve, reject) => {
+    const tx = db.transaction([STORE_TABS, STORE_ITEMS, STORE_META], 'readwrite');
+    const meta = tx.objectStore(STORE_META);
+    const tabs = tx.objectStore(STORE_TABS);
+    const items = tx.objectStore(STORE_ITEMS);
+    tx.onabort = () => reject(tx.error ?? new Error('Não foi possível gravar a sincronização.'));
+    Promise.all([
+      readAllFromStore<CollectionTab>(tabs), readAllFromStore<SavedLinkItem>(items),
+      readMeta<{ node: string; doc: Replica }>(meta, REPLICA_KEY),
+      readMeta<string>(meta, OWNER_KEY),
+      readMeta<{ secret: string; until: number }>(meta, PAIR_KEY),
+    ]).then(([localTabs, localItems, prev, bound, pair]) => {
+      if (!owner || (bound && bound !== owner)) throw new Error('Use a mesma conta do Drive vinculada a esta estante.');
+      if (pairSecret !== undefined && (!pair || pair.secret !== pairSecret || pair.until < Date.now())) {
+        throw new Error('Pareamento expirado ou desativado.');
+      }
+      if (!localTabs.length) throw new Error('Abra a estante antes de sincronizar.');
+      const node = prev?.node ?? crypto.randomUUID();
+      const current = localReplica(prev?.doc ?? emptyReplica(), { tabs: localTabs, items: localItems }, node);
+      const doc = validateReplica(incoming.reduce(mergeReplicas, current));
+      if (!prev) {
+        if (!bound) meta.put({ key: RECOVERY_KEY, value: createBackupPayload(localTabs, localItems) });
+        meta.put({ key: OWNER_KEY, value: owner });
+      }
+      let changed = false;
+      function apply<T extends {id: string}>(store: IDBObjectStore, before: T[], rows: {id: string; value: T | null}[]) {
+        const existing = new Map(before.map(v => [v.id, v]));
+        for (const row of rows) {
+          if (same(existing.get(row.id) ?? null, row.value)) continue;
+          if (row.value) store.put(row.value);
+          else store.delete(row.id);
+          changed = true;
+        }
+      }
+      apply(tabs, localTabs, doc.tabs);
+      apply(items, localItems, doc.items);
+      if (!same(prev?.doc, doc)) meta.put({ key: REPLICA_KEY, value: { node, doc } });
+      if (pairSecret) meta.put({ key: PAIR_KEY, value: { secret: pairSecret, until: Number.MAX_SAFE_INTEGER, last: Date.now() } });
+      tx.oncomplete = () => {
+        if (changed) broadcastShelfUpdate();
+        resolve({ node, doc });
+      };
+    }).catch(error => { reject(error); tx.abort(); });
+  });
 }

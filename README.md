@@ -2,9 +2,11 @@
 
 Extensao para **Google Chrome**, **Microsoft Edge** e **Brave** (Manifest V3) criada para salvar e organizar sites, mangas, leituras e referencias separados por abas visuais, sem precisar deixar dezenas de abas abertas consumindo memoria.
 
-Tudo fica salvo **100% no seu proprio computador** (`IndexedDB` local), sem conta, sem nuvem externa e com suporte completo a **Exportar** e **Importar** backup em arquivo `.json`.
+A estante funciona sem conta. Seus dados ficam no navegador (IndexedDB). Exportar e importar JSON continua disponível com ou sem o Google. Para compartilhar mudanças entre dispositivos, ative o [Google Drive opcional](docs/google-drive.md) na web e pareie a extensão.
 
-> **Download direto para instalar:** [**Baixar ultima versao (.zip) em Releases**](https://github.com/LucasCamy/tomo/releases/latest)
+> **Já usa o Tomo?** [Atualize sem remover a extensão](#atualizar).
+>
+> **Primeira instalação:** [**Baixar ultima versao (.zip) em Releases**](https://github.com/LucasCamy/tomo/releases/latest)
 
 ---
 
@@ -19,11 +21,11 @@ Abra o ícone uma vez com internet e confira o estado pelo painel **App**. Sem r
 
 Após instalar as dependências com `npm ci`, rode `npm run dev` e abra a raiz do endereço exibido pelo Vite. Para testar o build de produção, rode `npm run build:web` e depois `npm run preview:web`. Abra [a prévia local](http://localhost:4174/). Sirva a pasta `dist-web/` via HTTP ou HTTPS.
 
-Cada origem (protocolo, endereço e porta) e perfil do navegador tem seu próprio IndexedDB. Por isso a extensão, o servidor de desenvolvimento e a prévia podem mostrar estantes diferentes. Para copiar os dados, use **Exportar** na origem e **Importar → Mesclar** no destino. **Substituir** troca toda a estante local. Guarde um backup antes de limpar os dados do navegador.
+Cada origem (protocolo, endereço e porta) e perfil do navegador tem seu próprio IndexedDB. Por isso a extensão, o servidor de desenvolvimento e a prévia podem mostrar estantes diferentes. Para transferir os dados sem conta, use **Exportar** na origem e **Importar → Mesclar** no destino. **Substituir** troca toda a estante local. Guarde um backup antes de limpar os dados do navegador.
 
 A web permite criar coleções, cadastrar links, atualizar capítulos, pesquisar e usar o mesmo JSON da extensão. Capas incorporadas aparecem normalmente. URLs de imagens externas ficam preservadas no arquivo, sem carregamento automático na web. O backup em arquivo fixo depende do suporte do navegador. Captura de abas, auditoria de sites, popup, atalhos globais e atualização da extensão continuam exclusivos da extensão.
 
-O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. A integração manual com o [Google Drive](docs/google-drive.md) está em teste, desativada por padrão. A sincronização automática e os recursos sociais continuam no [plano de evolução](docs/plano-homelab.md).
+O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. A integração opcional com o [Google Drive](docs/google-drive.md) está em teste. Os recursos sociais continuam no [plano de evolução](docs/plano-homelab.md).
 
 ### Publicação da web
 
@@ -51,7 +53,7 @@ Funciona no **Google Chrome**, **Brave**, **Microsoft Edge**, **Opera** e **Viva
 
 ### 1. Baixe e extraia o pacote pronto
 1. Acesse a pagina de [**Releases do Tomo**](https://github.com/LucasCamy/tomo/releases/latest).
-2. Em **Assets** (no fim da nota da versao), clique em **`tomo-chrome-v1.3.0.zip`** (ou a versao mais recente) para baixar.
+2. Em **Assets** (no fim da nota da versao), clique em **`tomo-chrome-v*.zip`** da versão desejada, evitando os pacotes de código-fonte para baixar.
 3. Clique com o botao direito no arquivo `.zip` baixado e escolha **Extrair Tudo...** (*Extract All*).
 4. Salve a pasta extraida em um local fixo do seu PC (por exemplo: `Documentos/Tomo`).
    > **Importante:** nao apague nem mova essa pasta depois de instalar, pois o navegador carrega a extensao diretamente dela.
@@ -72,15 +74,23 @@ Funciona no **Google Chrome**, **Brave**, **Microsoft Edge**, **Opera** e **Viva
 
 ---
 
-## Como atualizar quando sair versao nova (sem perder seus links)
+<a id="atualizar"></a>
 
-Voce pode conferir e aplicar atualizacoes direto pela propria Estante do Tomo:
+## Atualizar sem perder o acesso à estante
 
-1. Abra a Estante e clique no botao **Atualizar** (no topo) ou **Sincronizar e Atualizar** (no canto inferior esquerdo).
-2. Clique em **Verificar nova versao**. Se houver atualizacao, clique no botao **Baixar `tomo-chrome-v*.zip`** que aparece na janela.
-3. Extraia os arquivos novos **dentro da mesma pasta** onde voce instalou antes, substituindo os arquivos antigos.
-4. Volte na janela da Estante e clique em **Aplicar e recarregar extensao** (nao precisa nem abrir `chrome://extensions/`).
-   - Como a pasta continua no mesmo caminho, o navegador mantem o mesmo ID da extensao e **todos os seus mangas, capas e abas continuam salvos intactos**.
+1. No perfil em que usa o Tomo, abra a estante e **Exporte** o JSON. Guarde-o fora da pasta da extensão.
+2. Abra `chrome://extensions/`, consulte **Detalhes** do Tomo e confira a pasta da instalação. Anote o ID. Não clique em **Remover**.
+3. Baixe o ZIP de extensão em [Releases](https://github.com/LucasCamy/tomo/releases/latest). Extraia o conteúdo na **mesma pasta**, substituindo os arquivos. O novo `manifest.json` deve ficar exatamente onde estava o anterior.
+4. Em `chrome://extensions/`, clique em **Recarregar** no cartão existente. Confira o ID, a versão e a contagem de links. Na estante, a guia **Versão** de **Drive e manutenção** também permite consultar atualizações.
+5. Se a estante aparecer vazia, confira primeiro o perfil e a pasta. Se mudou a pasta, restaure o caminho anterior e recarregue. O JSON pode ser importado com **Mesclar**. Não substitua uma estante sem conferir o conteúdo e fazer uma cópia.
+
+Uma instalação pela loja ou em outra pasta pode receber outro ID. Trate-a como um navegador separado. Mantenha a antiga até conferir todos os registros na nova.
+
+## Sincronizar com o celular
+
+No computador, gere um código em **Drive e manutenção → Drive** na extensão 1.4 ou superior. No mesmo perfil, abra [Tomo Web](https://tomo.cloudlane.com.br/), selecione **Backup e manutenção → Drive**, carregue a conexão e escolha a conta. Cole o código, confira os totais e confirme. No celular, conecte a mesma conta sem preencher o código.
+
+Mantenha o Tomo Web aberto e conectado no computador para que a extensão troque alterações com o Drive. Depois de fechar a página ou ao expirar a autorização, reconecte. Sem rede ou sem sessão, suas alterações ficam no navegador até a próxima conexão. Confira [limites, recuperação e privacidade](docs/google-drive.md).
 
 ---
 

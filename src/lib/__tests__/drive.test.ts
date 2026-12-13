@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { BackupValidationError, createBackupPayload } from '../backup';
-import { downloadDriveSnapshot, findLatestDriveSnapshot, uploadDriveSnapshot } from '../drive';
+import { downloadDriveSnapshot, findLatestDriveSnapshot, uploadDriveSnapshot, listReplicas, writeReplica } from '../drive';
+import { emptyReplica } from '../../sync/replica';
 
 const api = vi.fn<typeof fetch>();
 const file = { id: 'abc_1-2', name: 'tomo.json', createdTime: '2026-12-13T12:00:00Z' };
@@ -10,7 +11,7 @@ const session = `${upload}?uploadType=resumable&upload_id=123`;
 const payload = createBackupPayload([], []);
 const raw = JSON.stringify({ ...payload, extra: 'ignorar' });
 
-describe('backups manuais no Google Drive', () => {
+describe('backups e sincronização no Google Drive', () => {
   beforeEach(() => {
     api.mockReset();
     vi.stubGlobal('fetch', api);
@@ -18,6 +19,26 @@ describe('backups manuais no Google Drive', () => {
 
   afterEach(() => {
     vi.unstubAllGlobals();
+  });
+
+  it('separa réplicas de backups e atualiza apenas o arquivo deste dispositivo', async () => {
+    const replica = { id: file.id, version: '1', appProperties: { node: 'pc' } };
+    api.mockResolvedValueOnce(Response.json({ files: [replica] }))
+      .mockResolvedValueOnce(new Response(null, { headers: { Location: session } }))
+      .mockResolvedValueOnce(Response.json({ ...replica, version: '2' }));
+    const [previous] = await listReplicas(token);
+    expect(new URL(String(api.mock.calls[0][0])).searchParams.get('q')).toContain("value='tomo-sync-1'");
+    await expect(writeReplica(token, 'celular', emptyReplica(), previous)).rejects.toThrow('outro dispositivo');
+    expect((await writeReplica(token, 'pc', emptyReplica(), previous)).version).toBe('2');
+    expect(String(api.mock.calls[1][0]).split('?')[0]).toBe(upload + '/' + file.id);
+    expect(api.mock.calls[1][1]?.method).toBe('PATCH');
+    expect(api.mock.calls[2][1]?.method).toBe('PUT');
+  });
+
+  it('recusa enviar a réplica para uma sessão fora do Drive', async () => {
+    api.mockResolvedValueOnce(new Response(null, { headers: { Location: 'https://example.org/?upload_id=123' } }));
+    await expect(writeReplica(token, 'pc', emptyReplica())).rejects.toThrow('Sessão');
+    expect(api).toHaveBeenCalledTimes(1);
   });
 
   it('consulta o backup mais recente na pasta privada e aceita páginas vazias', async () => {

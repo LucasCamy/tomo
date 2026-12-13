@@ -16,11 +16,11 @@ Permitir usar só o Drive, só o social, ambos ou nenhum. A tela inicial continu
 
 1. **Publicar a web.** Nginx sem privilégios serve apenas `dist-web/` no namespace `tomo` do K3s. O deploy usa GHCR e Keel, com verificações interna e pública do endpoint de saúde pelo Uptime Kuma. O acesso HTTPS pelo Cloudflare Tunnel foi validado em navegador com largura móvel.
 2. **Instalar como PWA.** Manifesto, ícones, instalação e cache versionado da interface implementados. O teste no Chromium inclui abertura, edição e exportação sem rede. Validar também em aparelhos físicos Android e iOS.
-3. **Conectar o Drive por escolha do usuário.** Prototipar clientes OAuth da web e extensão no mesmo projeto Google, com acesso restrito a `drive.appdata`. Provar leitura cruzada entre ambos antes de migrar dados. Exibir conta e resumo da primeira mesclagem. Separar capas por conteúdo e registrar revisões, operações pendentes e exclusões por ID. Detectar edições divergentes, inclusive regressões intencionais de capítulo. Testar dois aparelhos offline, exclusão concorrente, autorização expirada e troca de conta sem misturar estantes. Manter a fila local até confirmação, sem prometer execução com a página fechada.
+3. **Conectar o Drive por escolha do usuário.** A PWA coordena a sincronização com arquivos por dispositivo e pareamento local da extensão. O login precisa ser retomado depois de fechar a página ou expirar o token. A sincronização com o app fechado e o armazenamento separado das capas continuam propostas.
 4. **Piloto social privado.** Criar uma instalação independente de Auth, PostgREST e PostgreSQL no homelab, reaproveitando os modelos de deploy existentes com banco, segredos e backups separados. Começar com dois usuários convidados e uma coleção somente leitura. Login Google para identidade social com consentimento separado do Drive. Não encaminhar tokens do Drive ao homelab. Manter chaves administrativas fora dos clientes.
 5. **Amizades e perfis.** Adicionar pedidos, aceite, remoção e bloqueio. Perfil privado por padrão. Nome de exibição e identificador público opcionais. Autorizar publicação pública separadamente para cada coleção. Liberar comentários apenas depois de implementar denúncia, moderação, limites de uso e exclusão de conta.
 
-O primeiro passo da integração com o Drive é um [piloto manual na web](google-drive.md). A validação com conta real, a integração da extensão e a sincronização automática ainda estão pendentes.
+Veja o [guia de sincronização e cópias manuais](google-drive.md).
 
 ## Primeiro compartilhamento
 

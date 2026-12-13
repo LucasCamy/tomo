@@ -139,12 +139,13 @@ const VIEW_DENSITY_KEY = 'tomo_view_density';
 const inExtension = isChromeExtensionEnv();
 
 interface DashboardProps {
+  driveAttention?: boolean;
   appAction?: ReactNode;
   appPanel?: ReactNode;
   drivePanel?: ReactNode;
 }
 
-export function DashboardApp({ appAction, appPanel, drivePanel }: DashboardProps) {
+export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }: DashboardProps) {
   const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
   const [density, setDensity] = useState<DensityMode>(() => {
     try {
@@ -271,6 +272,8 @@ export function DashboardApp({ appAction, appPanel, drivePanel }: DashboardProps
   const refreshShelf = useCallback(async () => {
     const state = await loadShelfState();
     setTabs(state.tabs);
+    setActiveTabId(id => id === 'ALL' || state.tabs.some(t => t.id === id) ? id : 'ALL');
+    setFormTabId(id => id || state.tabs[0]?.id || '');
     setItems(state.items);
     setLoading(false);
   }, []);
@@ -719,7 +722,7 @@ export function DashboardApp({ appAction, appPanel, drivePanel }: DashboardProps
       setFormError('Informe um endereco http:// ou https:// valido.');
       return;
     }
-    if (!formTabId) {
+    if (!tabs.some(tab => tab.id === formTabId)) {
       setFormError('Selecione uma aba para guardar este link.');
       return;
     }
@@ -1291,7 +1294,7 @@ export function DashboardApp({ appAction, appPanel, drivePanel }: DashboardProps
           : null;
 
   const appButton = appAction && (
-    <button type="button" className="app-action" onClick={() => openSyncModal('app')}>
+    <button type="button" className="app-action" onClick={() => openSyncModal(driveAttention ? 'drive' : 'app')}>
       {appAction}
     </button>
   );
@@ -1537,7 +1540,7 @@ export function DashboardApp({ appAction, appPanel, drivePanel }: DashboardProps
             onClick={() => openSyncModal()}
           >
             <RefreshCw size={15} aria-hidden="true" />
-            <span>{inExtension ? 'Sincronizar e Atualizar' : 'Backup e manutenção'}</span>
+            <span>{inExtension ? 'Drive e manutenção' : 'Backup e manutenção'}</span>
             {syncAttentionDot ? (
               <span
                 className={`btn-status-dot btn-status-dot--${syncAttentionDot}`}
@@ -1616,7 +1619,7 @@ export function DashboardApp({ appAction, appPanel, drivePanel }: DashboardProps
                 className="btn btn-surface btn-icon"
                 onClick={() => openSyncModal()}
                 aria-label={inExtension ? 'Atualizar e sincronizacao' : 'Backup e manutenção'}
-                title={inExtension ? 'Sincronizar arquivo local .json, trocar dominio em massa e verificar versao' : 'Backup e manutenção'}
+                title={inExtension ? 'Drive, backup JSON e atualizações' : 'Backup e manutenção'}
               >
                 <RefreshCw size={16} aria-hidden="true" />
                 {syncAttentionDot ? (
@@ -2845,7 +2848,7 @@ export function DashboardApp({ appAction, appPanel, drivePanel }: DashboardProps
       >
         <div className="sync-modal-stack">
           <div
-            className={appPanel && !drivePanel ? "sync-tabs-bar sync-tabs-web" : "sync-tabs-bar"}
+            className={inExtension ? "sync-tabs-bar sync-tabs-extension" : appPanel && !drivePanel ? "sync-tabs-bar sync-tabs-web" : "sync-tabs-bar"}
             role="tablist"
             aria-label={inExtension ? 'Opcoes de sincronizacao, backup, dominio e versao' : 'Backup e manutenção'}
           >

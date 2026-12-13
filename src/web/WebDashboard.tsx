@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CircleAlert, CircleCheck, Download, Loader, WifiOff } from 'lucide-react';
 import { DashboardApp } from '../dashboard/DashboardApp';
+import { useDriveSync } from '../sync/useDriveSync';
 import { DrivePanel } from './DrivePanel';
 
 interface InstallEvent extends Event {
@@ -35,6 +36,7 @@ function standalone() {
 }
 
 export function WebDashboard() {
+  const drive = useDriveSync();
   const [ready, setReady] = useState<boolean>();
   const [online, setOnline] = useState(navigator.onLine);
   const [installed, setInstalled] = useState(standalone);
@@ -84,14 +86,17 @@ export function WebDashboard() {
   const StatusIcon = ready === false ? CircleAlert : !online ? WifiOff : ready ? CircleCheck : Loader;
   const status = ready === false ? 'Modo offline indisponível'
     : !online ? 'Sem conexão' : ready ? 'Pronto para uso offline' : 'Preparando uso offline';
+  const reconnect = drive.prefs?.enabled && !drive.active && online;
+  const attention = online && Boolean(reconnect || drive.warning);
   const showInstall = !installed && online && ready !== false;
-  const ActionIcon = showInstall ? Download : StatusIcon;
+  const ActionIcon = attention ? CircleAlert : showInstall ? Download : StatusIcon;
   return (
     <DashboardApp
+      driveAttention={attention}
       appAction={
-        <span className={showInstall ? 'app-install' : ready === false || !online ? 'app-warning' : 'app-ready'}>
+        <span className={attention ? 'app-warning' : showInstall ? 'app-install' : ready === false || !online ? 'app-warning' : 'app-ready'}>
           <ActionIcon size={14} aria-hidden="true" />
-          {showInstall ? 'Instalar app' : !online ? 'Sem conexão' : ready === false ? 'Ver aviso' : 'Meu app'}
+          {reconnect ? 'Reconectar' : attention ? 'Ver Drive' : showInstall ? 'Instalar app' : !online ? 'Sem conexão' : ready === false ? 'Ver aviso' : 'Meu app'}
         </span>
       }
       appPanel={
@@ -121,10 +126,18 @@ export function WebDashboard() {
               )}
             </>
           )}
+          <details className="local-status-box install-guide">
+            <summary>Extensão do Chrome para computador</summary>
+            <strong>Já usa a extensão?</strong>
+            <p>Exporte o JSON. Extraia o ZIP na mesma pasta da instalação atual, substitua os arquivos e clique em Recarregar em chrome://extensions. Não remova a extensão.</p>
+            <strong>Primeira instalação</strong>
+            <p>Extraia o ZIP em uma pasta fixa. Em chrome://extensions, ative o modo do desenvolvedor e escolha Carregar sem compactação. Selecione a pasta que contém manifest.json.</p>
+            <a href="https://github.com/LucasCamy/tomo/releases/latest" target="_blank" rel="noreferrer">Ver versões e baixar o ZIP</a>
+          </details>
           <p className="field-hint">Exporte um JSON antes de trocar de navegador ou limpar os dados. Se o app instalado abrir vazio, importe esse arquivo nele.</p>
         </section>
       }
-      drivePanel={import.meta.env.VITE_TOMO_GOOGLE_CLIENT_ID ? <DrivePanel /> : undefined}
+      drivePanel={import.meta.env.VITE_TOMO_GOOGLE_CLIENT_ID ? <DrivePanel drive={drive} /> : undefined}
     />
   );
 }

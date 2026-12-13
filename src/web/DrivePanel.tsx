@@ -4,6 +4,10 @@ import { parseAndValidateBackupJson } from '../lib/backup';
 import { exportShelfBackupJson, importShelfBackupJson } from '../lib/db';
 import { downloadDriveSnapshot, findLatestDriveSnapshot, uploadDriveSnapshot } from '../lib/drive';
 
+import { inspectAccount } from '../sync/auto';
+import type { useDriveSync } from '../sync/useDriveSync';
+import { Recovery } from '../sync/ExtensionPair';
+
 const scope = 'https://www.googleapis.com/auth/drive.appdata';
 
 interface GoogleAuth {
@@ -51,8 +55,11 @@ function authorize(auth: GoogleAuth): Promise<string> {
   });
 }
 
-export function DrivePanel() {
-  const [loaded, setLoaded] = useState(false);
+export function DrivePanel({ drive }: { drive: ReturnType<typeof useDriveSync> }) {
+  const [account, setAccount] = useState<Awaited<ReturnType<typeof inspectAccount>>>();
+  const [code, setCode] = useState('');
+  const paired = Boolean(drive.prefs?.code);
+  const [loaded, setLoaded] = useState(Boolean(getAuth()));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [failed, setFailed] = useState(false);
@@ -101,19 +108,53 @@ export function DrivePanel() {
 
   return (
     <section className="sync-section" aria-label="Google Drive">
-      <h3 className="shortcuts-section-title">Google Drive · Cópia manual</h3>
-      <p className="field-hint">Opcional. O Tomo acessa apenas sua pasta privada de dados do app. Escolha a conta a cada operação. Fechar este painel descarta a prévia.</p>
+      <h3 className="shortcuts-section-title">Google Drive · Sincronização</h3>
+      <p className="field-hint">Para sincronizar com a extensão 1.4 ou superior, use este site no mesmo perfil do Chrome e gere um código na extensão. No celular, basta usar a mesma conta.</p>
+      <p className="field-hint">O Tomo usa só a pasta privada do app. Mantenha esta aba aberta. Ao reabrir ou quando a autorização expirar, reconecte a conta. Sem conexão, as alterações ficam no dispositivo.</p>
+      {drive.prefs?.enabled && (
+        <>
+          <div role="status" className={`sync-alert sync-alert--${drive.warning || !drive.active ? 'warning' : 'success'}`}>
+            <strong className="sync-alert-head">
+              {drive.warning || !drive.active ? <CircleAlert size={16} /> : <CircleCheck size={16} />}
+              {drive.warning || (!drive.active ? 'Reconecte para retomar' : drive.working ? 'Sincronizando…' : 'Sincronização ativa')}
+            </strong>
+            <span>{drive.prefs.label} · {paired ? 'Com extensão' : 'Somente web'}</span>
+            {drive.prefs.last && <span>Última troca com o Drive em {new Date(drive.prefs.last).toLocaleString('pt-BR')}</span>}
+          </div>
+          {drive.active && <button className="btn btn-secondary" disabled={drive.working || busy} onClick={drive.refresh}>Sincronizar agora</button>}
+          <button className="btn btn-secondary" disabled={busy} onClick={() => run(async () => {
+            await drive.stop(); setAccount(undefined); setCode('');
+          })}>Desativar sem apagar dados</button>
+        </>
+      )}
       {!loaded ? (
         <button type="button" className="btn btn-secondary" disabled={busy}
           onClick={() => run(async () => { await loadAuth(); setLoaded(true); })}>
           <Cloud size={16} aria-hidden="true" /> Carregar conexão com o Google
         </button>
+      ) : account ? (
+        <>
+          <strong>{account.label}</strong>
+          <span>{account.local} links neste navegador · {account.remote} na sincronização</span>
+          <p className="field-hint">Vamos unir as estantes e guardar uma cópia local anterior à ativação. Links, progresso, capas e notas serão enviados ao Drive. Após a união, exclusões também se propagam. Use sempre esta conta neste perfil.</p>
+          {paired ? <span>A extensão continuará pareada.</span> : (
+            <>
+              <label className="field-label" htmlFor="extension-code">Código da extensão (opcional)</label>
+              <input className="text-input" id="extension-code" autoComplete="off" value={code} onChange={e => setCode(e.target.value.trim())} placeholder="Deixe vazio no celular" />
+              <p className="field-hint">No computador, copie o código da sua extensão em Drive e manutenção → Drive. Use o mesmo perfil. Nunca cole códigos de terceiros.</p>
+            </>
+          )}
+          <button className="btn btn-primary" disabled={busy} onClick={() => run(async () => {
+            await drive.start(account, drive.prefs?.code || code); setAccount(undefined); setCode('');
+          })}>{code ? 'Parear e sincronizar estantes' : 'Ativar sincronização'}</button>
+          <button className="btn btn-secondary" disabled={busy} onClick={() => setAccount(undefined)}>Cancelar</button>
+        </>
       ) : preview ? (
         <>
           <strong>{preview.label}</strong>
           <p className="field-hint">{preview.upload
             ? 'O envio inclui links, notas, progresso e capas. Cada cópia ocupa espaço e mantém as anteriores.'
-            : 'A mesclagem mantém links locais ausentes na cópia e usa os dados mais recentes de links repetidos. Exporte o JSON local antes de continuar.'}</p>
+            : 'Se a sincronização estiver ativa, as alterações também serão enviadas à conta vinculada. A mesclagem mantém links locais ausentes na cópia e usa os dados mais recentes de links repetidos. Exporte o JSON local antes de continuar.'}</p>
           <button type="button" className="btn btn-primary" disabled={busy} onClick={() => run(confirm)}>
             {preview.upload ? 'Escolher conta e enviar cópia' : 'Mesclar nesta estante'}
           </button>
@@ -121,6 +162,12 @@ export function DrivePanel() {
         </>
       ) : (
         <>
+          {(!drive.active || !paired) && <button className="btn btn-primary" disabled={busy || drive.working}
+            onClick={() => run(async () => setAccount(await inspectAccount(await authorize(getAuth()!))))}>
+            {drive.active ? 'Parear extensão' : drive.prefs?.enabled ? 'Reconectar Google Drive' : 'Escolher conta para sincronizar'}
+          </button>}
+          <Recovery />
+          <h3 className="shortcuts-section-title">Cópias manuais independentes</h3>
           <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => run(() => prepare(true))}>
             <Upload size={16} aria-hidden="true" /> Revisar cópia para envio
           </button>

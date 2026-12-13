@@ -1,3 +1,4 @@
+import { listenForWeb } from './sync/bridge';
 import {
   createSavedLink,
   loadShelfState,
@@ -845,3 +846,5 @@ chrome.commands.onCommand.addListener((command) => {
     openOrFocusDashboard().catch(() => {});
   }
 });
+
+listenForWeb();

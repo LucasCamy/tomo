@@ -74,3 +74,5 @@ Fontes empacotadas localmente via `@fontsource-variable` (100% offline e compati
   - Clique tatil em botoes com `scale(0.97)` em `120ms`.
   - Modais entram em `240ms` (`--ease-out`) e saem em `160ms` (`--ease-in-out`), restaurando foco ao fechar com `Esc`.
   - Suporte integral a `prefers-reduced-motion: reduce`.
+
+A guia Drive separa o pareamento da extensão, a sincronização da web e as cópias manuais. O aviso de reconexão usa ícone, texto e cor. O guia de instalação diferencia instalação inicial e atualização mantendo o caminho anterior.

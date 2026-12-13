@@ -2113,3 +2113,19 @@ textarea {
   .mobile-bottom-nav { padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
   .shelf-content { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
 }
+
+@media (min-width: 640px) {
+  .sync-tabs-extension { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .sync-tabs-extension .sync-tab-btn { padding: 0 4px; }
+}
+.sync-section { overflow-wrap: anywhere; }
+.sync-section .btn { white-space: normal; height: auto; padding-block: 8px; }
+
+.install-guide summary {
+  color: var(--ink);
+  cursor: pointer;
+  font-weight: 700;
+  padding-block: 6px;
+}
+.install-guide p { margin: 4px 0 10px; }
+.install-guide a { color: var(--action); }
