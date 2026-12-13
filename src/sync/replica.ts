@@ -107,7 +107,13 @@ function reconcile<T extends CollectionTab | SavedLinkItem>(left: Row<T>[], righ
     if (winner.value && other.value) {
       const x = winner.value, y = other.value;
       if ('url' in x && 'url' in y) {
-        if (!same({ ...x, updatedAt: '' }, { ...y, updatedAt: '' })) {
+        // Incorporar a mesma capa em uma cópia antiga não deve duplicar o cartão.
+        const embedded = (v: SavedLinkItem) => v.coverImage?.startsWith('data:image/');
+        if (x.updatedAt === y.updatedAt && embedded(x) !== embedded(y) &&
+            ((embedded(x) ? y : x) as SavedLinkItem).coverImage?.startsWith('https://') &&
+            same({ ...x, coverImage: '' }, { ...y, coverImage: '' })) {
+          if (embedded(y)) winner = other;
+        } else if (!same({ ...x, updatedAt: '' }, { ...y, updatedAt: '' })) {
           // A mesma divergência produz o mesmo ID em ambos os dispositivos.
           const id = 'conflict-' + b.id + '-' + Object.entries(other.version).sort().flat().join('-');
           copies.push({ id, version: other.version, value: { ...y, id } });

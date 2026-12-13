@@ -2612,7 +2612,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
               onChange={(e) => handleImportFileChosen(e.target.files?.[0])}
             />
             <p className="field-hint">
-              Tudo roda localmente no seu computador; nenhum arquivo e enviado para a internet.
+              A importação é local. Com a sincronização ativa, as mudanças também vão para o Drive.
             </p>
           </div>
 
@@ -3556,11 +3556,11 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
 
                   <ol className="sync-steps-list">
                     <li>
-                      Clique em <strong>Baixar pacote .zip</strong> abaixo;
+                      Exporte o JSON e baixe o pacote indicado abaixo.
                     </li>
                     <li>
                       Extraia os arquivos dentro da <strong>mesma pasta</strong> onde voce
-                      instalou o Tomo (substituindo os antigos);
+                      instalou o Tomo (substituindo os antigos).
                     </li>
                     <li>
                       Clique em <strong>Aplicar e recarregar extensao</strong> para ativar
@@ -3582,7 +3582,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
                       <span>
                         Baixar{' '}
                         {updateResult.zipAssetName ??
-                          `tomo-chrome-v${updateResult.latestVersion}.zip`}
+                          'na página da versão'}
                       </span>
                     </button>
 

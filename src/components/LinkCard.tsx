@@ -69,10 +69,10 @@ export function LinkCard({
   onEdit,
   onDelete,
 }: LinkCardProps) {
-  const [coverBroken, setCoverBroken] = useState(false);
+  const [brokenSource, setBrokenSource] = useState<string>();
   const [faviconBroken, setFaviconBroken] = useState(false);
 
-  const hasValidCover = !coverBroken && canDisplayShelfImage(item.coverImage);
+  const hasValidCover = brokenSource !== item.coverImage && canDisplayShelfImage(item.coverImage);
   const hasFavicon = !faviconBroken && canDisplayShelfImage(item.faviconUrl);
   const numericProgress = extractNumericProgress(item.progressLabel);
   const canDecrement = numericProgress === null || numericProgress > 0;
@@ -87,7 +87,7 @@ export function LinkCard({
             className="card-cover-img"
             loading="lazy"
             referrerPolicy="no-referrer"
-            onError={() => setCoverBroken(true)}
+            onError={() => setBrokenSource(item.coverImage)}
           />
         ) : (
           <div className="card-cover-fallback" aria-hidden="true">

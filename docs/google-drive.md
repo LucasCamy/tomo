@@ -1,8 +1,16 @@
 # Google Drive opcional no Tomo
 
-A sincronização é opcional. A PWA tem o cliente OAuth e opera como ponte entre o Drive e a extensão no mesmo perfil do Chrome. A extensão não recebe o token. Enquanto o aplicativo OAuth estiver em teste, cada colega que quiser usar o Drive precisa constar na lista de testadores. Pessoas sem acesso ao piloto continuam usando a estante local e o JSON.
+A sincronização é opcional. Sem ativação o Tomo mantém o uso local e o JSON. Enquanto o projeto OAuth estiver em teste, inclua cada participante na lista de testadores.
 
-## Uso
+## Conexão direta a partir da versão 1.5.0
+
+No perfil do Google Chrome com a conta desejada, abra **Drive e manutenção → Drive → Conectar Google**. Confira a conta e confirme **Ativar sincronização direta**. No celular, conecte a mesma conta no Tomo Web sem informar um código. A extensão consulta o Drive a cada minuto com o Chrome em execução, inclusive com a página web fechada. A suspensão do computador pode atrasar as mudanças. **Sincronizar agora** antecipa a consulta. Se o Google pedir nova autorização, use **Reconectar Google**. Desativar interrompe as consultas e preserva as cópias locais e remotas.
+
+Ao migrar do pareamento, a ativação direta invalida o código antigo. Se a web ainda tentar consultar a extensão, desative a sincronização na web e reative sem código. Em perfis com outro ID, use o [guia de atualização](../README.md#atualizar). Na extensão, **Incorporar capas externas** solicita permissão temporária apenas para os domínios das imagens listadas, sem cookies ou referência da página. Imagens indisponíveis conservam o endereço. O JSON e o Drive incluem as capas incorporadas.
+
+Use clientes OAuth do tipo Extensão do Chrome no mesmo projeto da PWA, com o escopo drive.appdata. O cliente em public/manifest.json atende ao ID original registrado, e o empacotador fornece a chave pública e o cliente do ID fixo. Apenas o Chrome administra as credenciais de login nativo.
+
+## Alternativa com pareamento na web
 
 1. No computador, abra a extensão 1.4 ou posterior, escolha **Drive e manutenção → Drive → Gerar código de pareamento**. Copie o código. Ele vale dez minutos para iniciar o vínculo. Não compartilhe.
 2. Abra [Tomo Web](https://tomo.cloudlane.com.br/) no mesmo perfil, em uma janela normal. Se a nova interface não aparecer, feche as abas antigas do Tomo Web e abra novamente. Entre em **Backup e manutenção → Drive → Carregar conexão com o Google → Escolher conta para sincronizar**.

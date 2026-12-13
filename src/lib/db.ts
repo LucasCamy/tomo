@@ -610,7 +610,10 @@ export async function importShelfBackupJson(
     const metaStore = tx.objectStore(STORE_META);
 
     // Substituir um JSON é uma operação local, não um pedido de apagar outros dispositivos.
-    if (mode === 'replace') metaStore.delete(REPLICA_KEY);
+    if (mode === 'replace') {
+      metaStore.delete(REPLICA_KEY);
+      metaStore.delete('drive:checkpoint');
+    }
     tabStore.clear();
     itemStore.clear();
 
@@ -631,6 +634,30 @@ export async function importShelfBackupJson(
 }
 
 const REPLICA_KEY = 'sync:replica';
+
+// Atualize somente a imagem se o cartão ainda tiver a URL lida antes do download.
+export async function embedCovers(downloads: Map<string, string>) {
+  const db = await openShelfDb();
+  return new Promise<number>((resolve, reject) => {
+    const tx = db.transaction(STORE_ITEMS, 'readwrite');
+    const store = tx.objectStore(STORE_ITEMS);
+    const rows = store.getAll();
+    let count = 0;
+    rows.onsuccess = () => {
+      for (const item of rows.result as SavedLinkItem[]) {
+        const image = item.coverImage && downloads.get(item.coverImage);
+        if (!image || !image.startsWith('data:image/webp;base64,') || !sanitizeCoverSource(image)) continue;
+        store.put({ ...item, coverImage: image });
+        count++;
+      }
+    };
+    tx.onabort = () => reject(tx.error);
+    tx.oncomplete = () => {
+      if (count) broadcastShelfUpdate();
+      resolve(count);
+    };
+  });
+}
 export const RECOVERY_KEY = 'sync:before';
 export const OWNER_KEY = 'sync:owner';
 export const PAIR_KEY = 'sync:pair';

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Tomo · Estante Visual de Links",
   "short_name": "Tomo",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Organize leituras, mangas e referencias por abas com capa automatica offline, atalhos rapidos, menu de contexto, controle de capitulo e backup JSON.",
   "permissions": [
     "activeTab",
@@ -10,7 +10,9 @@
     "scripting",
     "storage",
     "unlimitedStorage",
-    "contextMenus"
+    "contextMenus",
+    "identity",
+    "alarms"
   ],
   "background": {
     "service_worker": "background.js",
@@ -65,6 +67,15 @@
   "externally_connectable": {
     "matches": [
       "https://tomo.cloudlane.com.br/*"
+    ]
+  },
+  "optional_host_permissions": [
+    "https://*/*"
+  ],
+  "oauth2": {
+    "client_id": "1045221470283-d8ipqeg9ghm573etmfre511i3nhsn2c2.apps.googleusercontent.com",
+    "scopes": [
+      "https://www.googleapis.com/auth/drive.appdata"
     ]
   }
 }

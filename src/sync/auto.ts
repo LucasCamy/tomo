@@ -44,7 +44,14 @@ export function enable(session: Session, code: string) {
   });
 }
 
-export function synchronizer(session: Session) {
+type Checkpoint = { versions: [string, string][]; id: string; hash: string };
+const checkpointKey = 'drive:checkpoint';
+async function fingerprint(doc: Replica) {
+  const bytes = new TextEncoder().encode(JSON.stringify(doc));
+  return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))).join('.');
+}
+
+export function synchronizer(session: Session, background = false) {
   const { owner, token } = session;
   const known = new Map<string, string>();
   let uploaded: Replica | undefined;
@@ -52,6 +59,9 @@ export function synchronizer(session: Session) {
   return () => lock(async () => {
     const prefs = await settings();
     if (!prefs?.enabled || await getMetaValue(OWNER_KEY) !== owner) throw new Error('Sincronização desativada.');
+    // O Chrome encerra o worker ocioso. Só reutilize versões após uma troca concluída.
+    const checkpoint = background ? await getMetaValue<Checkpoint>(checkpointKey) : undefined;
+    if (checkpoint) for (const [id, version] of checkpoint.versions) known.set(id, version);
     const files = await listReplicas(token);
     const changes: Replica[] = [];
     const downloaded = new Map<string, Replica>();
@@ -74,7 +84,10 @@ export function synchronizer(session: Session) {
     const mine = files.find(f => f.appProperties.node === result.node);
     const current = mine && (downloaded.get(mine.id) ?? (mine.id === lastFile ? uploaded : undefined));
 
-    if (!current || !same(result.doc, current)) {
+    const hash = background ? await fingerprint(result.doc) : '';
+    const unchanged = checkpoint && mine && checkpoint.id === mine.id &&
+      known.get(mine.id) === mine.version && checkpoint.hash === hash;
+    if (!unchanged && (!current || !same(result.doc, current))) {
       const saved = await writeReplica(token, result.node, result.doc, mine);
       for (const file of files) known.set(file.id, file.version);
       known.set(saved.id, saved.version);
@@ -84,6 +97,7 @@ export function synchronizer(session: Session) {
       lastFile = mine!.id;
     }
     uploaded = result.doc;
+    if (background) await setMetaValue(checkpointKey, { versions: [...known], id: lastFile, hash });
     const saved = { ...prefs, last: Date.now() };
     await setMetaValue(SETTINGS, saved);
     return { saved, warning };

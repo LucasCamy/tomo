@@ -1,4 +1,5 @@
 import { listenForWeb } from './sync/bridge';
+import { listenNative } from './sync/native';
 import {
   createSavedLink,
   loadShelfState,
@@ -848,3 +849,5 @@ chrome.commands.onCommand.addListener((command) => {
 });
 
 listenForWeb();
+
+listenNative();

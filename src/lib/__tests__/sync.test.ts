@@ -67,3 +67,13 @@ describe('sincronização entre instalações', () => {
     expect(() => validateReplica({ ...base, items: [{ ...doc.items[0], version: {} }] })).toThrow();
   });
 });
+
+it('incorpora a capa sem duplicar a cópia anterior do mesmo cartão', () => {
+  const online = shelf('one'), offline = shelf('one');
+  online.items[0].coverImage = 'https://example.org/cover.jpg';
+  offline.items[0].coverImage = 'data:image/webp;base64,AAAA';
+  const x = localReplica(emptyReplica(), online, a);
+  const y = localReplica(emptyReplica(), offline, b);
+  expect(materialize(mergeReplicas(x, y)).items).toEqual(offline.items);
+  expect(mergeReplicas(y, x)).toEqual(mergeReplicas(x, y));
+});

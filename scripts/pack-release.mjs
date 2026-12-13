@@ -58,7 +58,7 @@ function toDosDateTime(date) {
   return { dosTime, dosDate };
 }
 
-function createZipBuffer(files, baseDir) {
+function createZipBuffer(files, baseDir, config) {
   const localParts = [];
   const centralParts = [];
   let offset = 0;
@@ -66,7 +66,7 @@ function createZipBuffer(files, baseDir) {
   for (const filePath of files) {
     const relPath = relative(baseDir, filePath).split('\\').join('/');
     const nameBuf = Buffer.from(relPath, 'utf8');
-    const rawData = readFileSync(filePath);
+    const rawData = relPath === 'manifest.json' ? Buffer.from(JSON.stringify(config, null, 2)) : readFileSync(filePath);
     const stat = statSync(filePath);
     const { dosTime, dosDate } = toDosDateTime(stat.mtime);
     const checksum = crc32(rawData);
@@ -131,10 +131,14 @@ function createZipBuffer(files, baseDir) {
 
 mkdirSync(releaseDir, { recursive: true });
 const files = collectFiles(distDir);
-const zipBuffer = createZipBuffer(files, distDir);
-const zipFileName = `tomo-chrome-v${version}.zip`;
-const outPath = join(releaseDir, zipFileName);
 
-writeFileSync(outPath, zipBuffer);
-const sizeKb = (zipBuffer.length / 1024).toFixed(1);
-console.log(`Pacote gerado com sucesso: release/${zipFileName} (${files.length} arquivos, ${sizeKb} KB)`);
+const stable = {
+  ...manifest,
+  key: readFileSync(join(rootDir, 'scripts/extension-public-key.txt'), 'utf8').trim(),
+  oauth2: { ...manifest.oauth2, client_id: '1045221470283-v3m6v97nojm37kg6ev97j231dn0em2tl.apps.googleusercontent.com' },
+};
+for (const [type, config] of [['atualizar', manifest], ['instalar', stable]]) {
+  const name = 'tomo-chrome-' + type + '-v' + version + '.zip';
+  writeFileSync(join(releaseDir, name), createZipBuffer(files, distDir, config));
+  console.log('Pacote gerado: release/' + name);
+}

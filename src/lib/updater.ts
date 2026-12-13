@@ -4,7 +4,7 @@ export const GITHUB_LATEST_RELEASE_API =
   'https://api.github.com/repos/LucasCamy/tomo/releases/latest';
 export const REOPEN_DASHBOARD_STORAGE_KEY = 'tomo_reopen_dashboard_ts';
 
-const FALLBACK_EXTENSION_VERSION = '1.4.0';
+const FALLBACK_EXTENSION_VERSION = '1.5.0';
 const ALLOWED_REPO_PATH_PREFIX = '/LucasCamy/tomo/';
 
 export interface UpdateCheckResult {
@@ -107,6 +107,8 @@ export function validateGitHubReleasePayload(
       const asset = rawAsset as Record<string, unknown>;
       const name = typeof asset.name === 'string' ? asset.name.trim() : '';
       if (!name.toLowerCase().endsWith('.zip')) continue;
+      const stable = typeof chrome !== 'undefined' && Boolean(chrome.runtime?.getManifest()?.key);
+      if (name.startsWith('tomo-chrome-instalar-') !== stable) continue;
 
       const safeDownload = sanitizeGitHubReleaseUrl(asset.browser_download_url);
       if (safeDownload) {

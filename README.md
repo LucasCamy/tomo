@@ -2,7 +2,7 @@
 
 Extensao para **Google Chrome**, **Microsoft Edge** e **Brave** (Manifest V3) criada para salvar e organizar sites, mangas, leituras e referencias separados por abas visuais, sem precisar deixar dezenas de abas abertas consumindo memoria.
 
-A estante funciona sem conta. Seus dados ficam no navegador (IndexedDB). Exportar e importar JSON continua disponível com ou sem o Google. Para compartilhar mudanças entre dispositivos, ative o [Google Drive opcional](docs/google-drive.md) na web e pareie a extensão.
+A estante funciona sem conta. Seus dados ficam no navegador (IndexedDB). Exportar e importar JSON continua disponível com ou sem o Google. Para compartilhar mudanças entre dispositivos, ative o [Google Drive opcional](docs/google-drive.md) na extensão e na web com a mesma conta.
 
 > **Já usa o Tomo?** [Atualize sem remover a extensão](#atualizar).
 >
@@ -53,7 +53,7 @@ Funciona no **Google Chrome**, **Brave**, **Microsoft Edge**, **Opera** e **Viva
 
 ### 1. Baixe e extraia o pacote pronto
 1. Acesse a pagina de [**Releases do Tomo**](https://github.com/LucasCamy/tomo/releases/latest).
-2. Em **Assets** (no fim da nota da versao), clique em **`tomo-chrome-v*.zip`** da versão desejada, evitando os pacotes de código-fonte para baixar.
+2. Em **Assets** (no fim da nota da versao), clique em **`tomo-chrome-instalar-v*.zip`** (ID fixo a partir de 1.5.0) da versão desejada, evitando os pacotes de código-fonte para baixar.
 3. Clique com o botao direito no arquivo `.zip` baixado e escolha **Extrair Tudo...** (*Extract All*).
 4. Salve a pasta extraida em um local fixo do seu PC (por exemplo: `Documentos/Tomo`).
    > **Importante:** nao apague nem mova essa pasta depois de instalar, pois o navegador carrega a extensao diretamente dela.
@@ -80,7 +80,7 @@ Funciona no **Google Chrome**, **Brave**, **Microsoft Edge**, **Opera** e **Viva
 
 1. No perfil em que usa o Tomo, abra a estante e **Exporte** o JSON. Guarde-o fora da pasta da extensão.
 2. Abra `chrome://extensions/`, consulte **Detalhes** do Tomo e confira a pasta da instalação. Anote o ID. Não clique em **Remover**.
-3. Baixe o ZIP de extensão em [Releases](https://github.com/LucasCamy/tomo/releases/latest). Extraia o conteúdo na **mesma pasta**, substituindo os arquivos. O novo `manifest.json` deve ficar exatamente onde estava o anterior.
+3. Em [Releases](https://github.com/LucasCamy/tomo/releases/latest), use o ZIP **atualizar** para instalações antigas sem chave. Se o ID já for `dimiioaaioepjhilifencdkphicimkah`, mantenha o ZIP **instalar** nas próximas versões. Extraia o conteúdo na **mesma pasta**, substituindo os arquivos. O novo `manifest.json` deve ficar exatamente onde estava o anterior.
 4. Em `chrome://extensions/`, clique em **Recarregar** no cartão existente. Confira o ID, a versão e a contagem de links. Na estante, a guia **Versão** de **Drive e manutenção** também permite consultar atualizações.
 5. Se a estante aparecer vazia, confira primeiro o perfil e a pasta. Se mudou a pasta, restaure o caminho anterior e recarregue. O JSON pode ser importado com **Mesclar**. Não substitua uma estante sem conferir o conteúdo e fazer uma cópia.
 
@@ -88,9 +88,11 @@ Uma instalação pela loja ou em outra pasta pode receber outro ID. Trate-a como
 
 ## Sincronizar com o celular
 
-No computador, gere um código em **Drive e manutenção → Drive** na extensão 1.4 ou superior. No mesmo perfil, abra [Tomo Web](https://tomo.cloudlane.com.br/), selecione **Backup e manutenção → Drive**, carregue a conexão e escolha a conta. Cole o código, confira os totais e confirme. No celular, conecte a mesma conta sem preencher o código.
+Na extensão 1.5.0, abra **Drive e manutenção → Drive → Conectar Google**. Confira a conta do perfil do Chrome e os totais, depois escolha **Ativar sincronização direta**. A extensão verifica alterações aproximadamente uma vez por minuto com o Chrome em execução. No celular, abra [Tomo Web](https://tomo.cloudlane.com.br/) e use **Backup e manutenção → Drive** com a mesma conta, sem código. A PWA precisa estar aberta e autorizada para atualizar a própria cópia.
 
-Mantenha o Tomo Web aberto e conectado no computador para que a extensão troque alterações com o Drive. Depois de fechar a página ou ao expirar a autorização, reconecte. Sem rede ou sem sessão, suas alterações ficam no navegador até a próxima conexão. Confira [limites, recuperação e privacidade](docs/google-drive.md).
+**Capas offline** ficam dentro da estante e do JSON. Para converter endereços de imagens antigas, use **Drive → Incorporar capas externas** no Chrome e confira os domínios pedidos. Se um site recusar o acesso, edite o cartão e escolha uma imagem do dispositivo.
+
+**Não apareceu Conectar Google?** O login nativo requer Chrome com um ID registrado. O ZIP de atualização sem chave mantém os IDs por pasta. Para outros IDs, continue com **Parear pelo Tomo Web** ou migre sem sobrescrever a pasta antiga. Exporte o JSON, extraia o ZIP **instalar** em outra pasta e carregue essa instalação em paralelo. Em uma estante nova e vazia, importe o JSON usando **Substituir** para preservar até cartões distintos que apontem para a mesma URL. Confira os links antes de desativar a versão antiga. Se já usa a sincronização, confirme a última troca na instalação antiga e conecte a nova à mesma conta. Veja [limites, recuperação e privacidade](docs/google-drive.md).
 
 ---
 
@@ -183,7 +185,7 @@ npm run verify:contrast
 # 3. Gerar a pasta dist/ pronta para carregar em chrome://extensions
 npm run build
 
-# 4. Gerar tambem o pacote release/tomo-chrome-vX.Y.Z.zip
+# 4. Gerar tambem o pacote release/tomo-chrome-{atualizar,instalar}-vX.Y.Z.zip
 npm run pack
 ```
 

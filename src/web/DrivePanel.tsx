@@ -109,7 +109,7 @@ export function DrivePanel({ drive }: { drive: ReturnType<typeof useDriveSync> }
   return (
     <section className="sync-section" aria-label="Google Drive">
       <h3 className="shortcuts-section-title">Google Drive · Sincronização</h3>
-      <p className="field-hint">Para sincronizar com a extensão 1.4 ou superior, use este site no mesmo perfil do Chrome e gere um código na extensão. No celular, basta usar a mesma conta.</p>
+      <p className="field-hint">Se você já conectou o Google pela extensão, escolha a mesma conta aqui e deixe o código vazio. Para ver capas externas offline, use Incorporar capas externas na extensão.</p>
       <p className="field-hint">O Tomo usa só a pasta privada do app. Mantenha esta aba aberta. Ao reabrir ou quando a autorização expirar, reconecte a conta. Sem conexão, as alterações ficam no dispositivo.</p>
       {drive.prefs?.enabled && (
         <>
@@ -141,7 +141,7 @@ export function DrivePanel({ drive }: { drive: ReturnType<typeof useDriveSync> }
             <>
               <label className="field-label" htmlFor="extension-code">Código da extensão (opcional)</label>
               <input className="text-input" id="extension-code" autoComplete="off" value={code} onChange={e => setCode(e.target.value.trim())} placeholder="Deixe vazio no celular" />
-              <p className="field-hint">No computador, copie o código da sua extensão em Drive e manutenção → Drive. Use o mesmo perfil. Nunca cole códigos de terceiros.</p>
+              <p className="field-hint">Use um código somente para parear uma extensão sem login direto no mesmo perfil do Chrome. Nunca cole códigos de terceiros.</p>
             </>
           )}
           <button className="btn btn-primary" disabled={busy} onClick={() => run(async () => {
