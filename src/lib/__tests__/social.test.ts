@@ -1,5 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { challenge, exchange, readCode } from '../../social/login';
+import { challenge, exchange, readCode, signIn, signOut, snapshot } from '../../social/login';
 
 afterEach(() => { vi.unstubAllGlobals(); });
 test('PKCE S256 segue o vetor da RFC 7636', async () => {
@@ -31,3 +31,26 @@ test('não aceita sessão sem e-mail confirmado', async () => {
   vi.stubGlobal('fetch',async () => Response.json({user:{app_metadata:{provider:'google'}}}));
   await expect(exchange('code','verifier')).rejects.toThrow('Sessão inválida');
 });
+test.each(['dimiioaaioepjhilifencdkphicimkah','dbeeajlbgjoljicnnoekfbjoofiagfco'])(
+  'entrada e saída na extensão %s não chamam o Drive', async id => {
+    const getAuthToken = vi.fn();
+    const getRedirectURL = () => 'https://' + id + '.chromiumapp.org/social';
+    const launchWebAuthFlow = vi.fn(async () => getRedirectURL()+'?code='+'a'.repeat(36));
+    vi.stubGlobal('chrome',{runtime:{id},identity:{getAuthToken,getRedirectURL,launchWebAuthFlow}});
+    vi.stubGlobal('navigator',{onLine:true});
+    vi.stubGlobal('window',{setTimeout});
+    const fetch = vi.fn().mockResolvedValueOnce(Response.json({
+      user:{app_metadata:{provider:'google'},email:'a@example.org',email_confirmed_at:'today'},
+      access_token:'session',expires_in:3600
+    })).mockResolvedValueOnce(new Response(null,{status:204}));
+    vi.stubGlobal('fetch',fetch);
+    await signIn(true);
+    expect(snapshot().email).toBe('a@example.org');
+    const {code_verifier} = JSON.parse(fetch.mock.calls[0][1].body);
+    expect(launchWebAuthFlow).toHaveBeenCalledWith({interactive:true,
+      url:'https://tomo.cloudlane.com.br/auth/v1/start?target='+id+'&challenge='+await challenge(code_verifier)});
+    await signOut();
+    expect(snapshot()).toEqual({});
+    expect(fetch.mock.calls[1][0]).toBe('https://tomo.cloudlane.com.br/auth/v1/logout');
+    expect(getAuthToken).not.toHaveBeenCalled();
+  });
