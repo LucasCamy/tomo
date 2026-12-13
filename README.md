@@ -25,7 +25,13 @@ Cada origem (protocolo, endereço e porta) e perfil do navegador tem seu própri
 
 A web permite criar coleções, cadastrar links, atualizar capítulos, pesquisar e usar o mesmo JSON da extensão. Capas incorporadas aparecem normalmente. URLs de imagens externas ficam preservadas no arquivo, sem carregamento automático na web. O backup em arquivo fixo depende do suporte do navegador. Captura de abas, auditoria de sites, popup, atalhos globais e atualização da extensão continuam exclusivos da extensão.
 
-O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). Os recursos sociais continuam no [plano de evolução](docs/plano-homelab.md).
+O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). A [fase 5](docs/plano-homelab.md) está em desenvolvimento local e não faz parte da versão 1.5.0 publicada.
+
+### Prévia local de uma coleção
+
+Abra uma aba com links, use **Preparar compartilhamento** ao lado da engrenagem, marque os itens e edite os títulos ou endereços da cópia. A prévia remove credenciais, parâmetros e fragmentos. Confira se os endereços ainda funcionam e se o caminho tem informações pessoais. **Copiar texto** usa a área de transferência do dispositivo. A estante original permanece intacta. Ainda não há envio social ou convite.
+
+Para testar as regras de acesso em um PostgreSQL descartável, execute `npm --prefix social ci` e `npm --prefix social test`. O banco de teste é independente da extensão, da PWA e do homelab.
 
 ### Publicação da web
 

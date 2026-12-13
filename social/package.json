@@ -1,0 +1,11 @@
+{
+  "name": "tomo-social-pilot",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test verify-permissions.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.3"
+  }
+}

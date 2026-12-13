@@ -34,6 +34,7 @@ import {
   RotateCw,
   Search,
   Settings2,
+  Share2,
   ShieldCheck,
   Sparkles,
   Sun,
@@ -42,6 +43,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
+import { ShareDialog } from '../social/ShareDialog';
 import { LinkCard } from '../components/LinkCard';
 import { ModalDialog } from '../components/ModalDialog';
 import {
@@ -198,6 +200,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
   const [quickStopError, setQuickStopError] = useState('');
 
   // Modal Criar / Gerenciar Aba
+  const [shareTab, setShareTab] = useState<CollectionTab | null>(null);
   const [tabModalOpen, setTabModalOpen] = useState(false);
   const [editingTab, setEditingTab] = useState<CollectionTab | null>(null);
   const [tabNameInput, setTabNameInput] = useState('');
@@ -377,6 +380,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
   const anyModalOpen =
     itemModalOpen ||
     Boolean(quickStopItem) ||
+    Boolean(shareTab) ||
     tabModalOpen ||
     batchModalOpen ||
     importModalOpen ||
@@ -1605,6 +1609,13 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
                     <Settings2 size={16} aria-hidden="true" />
                   </button>
                 ) : null}
+                {activeTabObj && (countByTabId.get(activeTabObj.id) ?? 0) > 0 && (
+                  <button type="button" className="btn btn-secondary btn-icon btn-sm"
+                    title="Preparar compartilhamento" aria-label="Preparar compartilhamento"
+                    onClick={() => setShareTab(activeTabObj)}>
+                    <Share2 size={16} aria-hidden="true" />
+                  </button>
+                )}
               </div>
               <p className="shelf-meta-summary font-data">
                 {filteredItems.length}{' '}
@@ -1920,6 +1931,8 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
           <span>Importar</span>
         </button>
       </nav>
+
+      {shareTab && <ShareDialog tab={shareTab} items={items} close={() => setShareTab(null)} />}
 
       {/* MODAL 1: Criar / Editar Link */}
       <ModalDialog

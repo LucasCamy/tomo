@@ -1,0 +1,44 @@
+import type { CollectionTab, SavedLinkItem } from '../types/shelf';
+
+export interface ShareEntry { title: string; url: string }
+export interface ShareDraft extends ShareEntry { selected: boolean; removed: boolean }
+export interface SharePreview { title: string; items: ShareEntry[] }
+
+// Crie uma lista nova, sem manter IDs locais nem referências aos objetos do banco.
+export function draftFor(tab: CollectionTab, items: SavedLinkItem[]): ShareDraft[] {
+  return items.filter(item => item.tabId === tab.id).map(({ title, url }) => {
+    try {
+      const link = new URL(url);
+      if (!['http:', 'https:'].includes(link.protocol)) throw new Error();
+      const removed = Boolean(link.username || link.password || /[?#]/.test(link.href));
+      link.username = link.password = link.search = link.hash = '';
+      return { title, url: link.href, selected: false, removed };
+    } catch {
+      return { title, url: '', selected: false, removed: true };
+    }
+  });
+}
+
+export function reviewShare(name: string, draft: ShareDraft[]): SharePreview {
+  const title = name.trim();
+  if (!title || title.length > 80 || /[\x00-\x1f\x7f]/.test(title)) throw new Error('Revise o nome da coleção.');
+  const chosen = draft.filter(row => row.selected);
+  if (!chosen.length || chosen.length > 50) throw new Error('Selecione de 1 a 50 links.');
+  const items = chosen.map((row, index) => {
+    const label = row.title.trim();
+    if (!label || label.length > 180 || /[\x00-\x1f\x7f]/.test(label)) throw new Error('Revise o título do link ' + (index + 1) + '.');
+    try {
+      const url = new URL(row.url.trim());
+      if (!/^https?:\/\//i.test(row.url.trim()) || url.username || url.password ||
+          !/^[a-z0-9.-]+$/i.test(url.hostname) || /[?#]/.test(url.href) || url.href.length > 2048) throw new Error();
+      return { title: label, url: url.href };
+    } catch {
+      throw new Error('Revise o endereço do link ' + (index + 1) + '. Use HTTP ou HTTPS sem credenciais, parâmetros ou fragmentos.');
+    }
+  });
+  return { title, items };
+}
+
+export function shareText(preview: SharePreview) {
+  return [preview.title, ...preview.items.map(item => item.title + '\n' + item.url)].join('\n\n');
+}

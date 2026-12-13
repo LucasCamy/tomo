@@ -2131,3 +2131,23 @@ textarea {
 .install-guide a { color: var(--action); }
 
 .sync-section .field-hint a { color: var(--action); text-underline-offset: .2em; }
+
+.shelf-heading { min-width: 0; max-width: 100%; }
+.shelf-heading h1 { overflow-wrap: anywhere; }
+.share-draft { overflow-wrap: anywhere; }
+.share-list, .share-text {
+  overflow-y: auto;
+  max-height: min(42vh, 390px);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--bg);
+}
+.share-row { padding: 0 12px; }
+.share-row + .share-row { border-top: 1px solid var(--line); }
+.share-row .field-group { margin-bottom: 12px; }
+.share-choice { display: flex; gap: 10px; align-items: center; min-height: 44px; cursor: pointer; font-size: 14px; }
+.share-choice input { flex: none; accent-color: var(--action); width: 17px; height: 17px; }
+.share-text { margin: 0; white-space: pre-wrap; font: 14px/1.55 var(--font-sans); padding: 14px; user-select: text; }
+.share-warning { color: var(--warning); margin-bottom: 10px; }
+.share-success { color: var(--success); margin: 0; font-size: 13px; }
+.share-draft svg { vertical-align: middle; }

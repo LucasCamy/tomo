@@ -1,0 +1,39 @@
+import { describe, it, expect } from 'vitest';
+import { draftFor, reviewShare, shareText } from '../../social/preview';
+import type { CollectionTab, SavedLinkItem } from '../../types/shelf';
+
+const tab: CollectionTab = {id:'private-tab',name:'Livros',icon:'folder',order:0,createdAt:'',updatedAt:''};
+const item: SavedLinkItem = {
+  id:'private-id', tabId:tab.id, title:'Livro', domain:'example.org', status:'reading', pinned:true,
+  url:'https://user:password@example.org/a?token=secret#person', coverImage:'private-image',
+  faviconUrl:'private-icon',notes:'private-note',progressLabel:'12',createdAt:'',updatedAt:'',
+};
+
+describe('prévia local de compartilhamento', () => {
+  it('isola a aba e começa sem seleção', () => {
+    const draft = draftFor(tab,[item,{...item,tabId:'other'}]);
+    expect(draft).toEqual([{title:'Livro',url:'https://example.org/a',selected:false,removed:true}]);
+    expect(() => reviewShare(tab.name,draft)).toThrow('Selecione');
+  });
+  it('permite editar só a cópia e limita os campos', () => {
+    const [row] = draftFor(tab,[item]);
+    row.selected=true;
+    row.title='Novo';
+    row.url='https://example.org/b';
+    const preview=reviewShare('Coleção',[row,{...row,title:'Oculto',selected:false}]);
+    expect(preview).toEqual({title:'Coleção',items:[{title:'Novo',url:'https://example.org/b'}]});
+    expect(shareText(preview)).toEqual('Coleção\n\nNovo\nhttps://example.org/b');
+    expect(item.title).toBe('Livro');
+    expect(item.url).toContain('token=secret');
+  });
+  it.each(['data:text/plain,hi','javascript:alert(1)','https://a:b@example.org/',
+    'https://example.org/?token=other','https://example.org/#secret','foo'])('recusa %s', url => {
+    expect(()=>reviewShare('Nome',[{title:'A',url,selected:true,removed:false}])).toThrow('endereço');
+  });
+  it('recusa títulos vazios, linhas extras e excedentes',()=>{
+    const row={...draftFor(tab,[item])[0],selected:true};
+    expect(()=>reviewShare(' ',[row])).toThrow('nome');
+    expect(()=>reviewShare('Nome',[{...row,title:'a\nb'}])).toThrow('título');
+    expect(()=>reviewShare('Nome',Array(51).fill(row))).toThrow('50');
+  });
+});

@@ -1,6 +1,6 @@
 # Tomo no homelab
 
-A [estante web local](adr/0002-estante-web-local.md) e o deploy interno no K3s estão implementados. A página está disponível em [tomo.cloudlane.com.br](https://tomo.cloudlane.com.br/). As integrações abaixo são propostas.
+A [estante web local](adr/0002-estante-web-local.md) e o deploy interno no K3s estão implementados. A página está disponível em [tomo.cloudlane.com.br](https://tomo.cloudlane.com.br/). A sincronização opcional pelo Drive está em produção. A fase 5 está em desenvolvimento local, sem publicação de dados no homelab.
 
 ## Escolhas independentes
 
@@ -14,15 +14,22 @@ Permitir usar só o Drive, só o social, ambos ou nenhum. A tela inicial continu
 
 ## Ordem de entrega
 
-1. **Publicar a web.** Nginx sem privilégios serve apenas `dist-web/` no namespace `tomo` do K3s. O deploy usa GHCR e Keel, com verificações interna e pública do endpoint de saúde pelo Uptime Kuma. O acesso HTTPS pelo Cloudflare Tunnel foi validado em navegador com largura móvel.
-2. **Instalar como PWA.** Manifesto, ícones, instalação e cache versionado da interface implementados. O teste no Chromium inclui abertura, edição e exportação sem rede. Validar também em aparelhos físicos Android e iOS.
-3. **Conectar o Drive por escolha do usuário.** A PWA coordena a sincronização com arquivos por dispositivo e pareamento local da extensão. O login precisa ser retomado depois de fechar a página ou expirar o token. A sincronização com o app fechado e o armazenamento separado das capas continuam propostas.
-4. **Piloto social privado.** Criar uma instalação independente de Auth, PostgREST e PostgreSQL no homelab, reaproveitando os modelos de deploy existentes com banco, segredos e backups separados. Começar com dois usuários convidados e uma coleção somente leitura. Login Google para identidade social com consentimento separado do Drive. Não encaminhar tokens do Drive ao homelab. Manter chaves administrativas fora dos clientes.
-5. **Amizades e perfis.** Adicionar pedidos, aceite, remoção e bloqueio. Perfil privado por padrão. Nome de exibição e identificador público opcionais. Autorizar publicação pública separadamente para cada coleção. Liberar comentários apenas depois de implementar denúncia, moderação, limites de uso e exclusão de conta.
+1. **Base local.** Banco e JSON compatíveis entre extensão e web, com armazenamento independente por origem.
+2. **Publicar a web.** Nginx sem privilégios serve apenas `dist-web/` no namespace `tomo` do K3s. O deploy usa GHCR e Keel, com verificações interna e pública do endpoint de saúde pelo Uptime Kuma. O acesso HTTPS pelo Cloudflare Tunnel foi validado em navegador com largura móvel.
+3. **Instalar como PWA.** Manifesto, ícones, instalação e cache versionado da interface implementados. O teste no Chromium inclui abertura, edição e exportação sem rede. Validar também em aparelhos físicos Android e iOS.
+4. **Conectar o Drive por escolha do usuário.** Disponível na PWA e na extensão 1.5.0. O Chrome com ID registrado sincroniza em segundo plano. A web precisa estar aberta e autorizada. O pareamento antigo segue como alternativa. A verificação de marca do Google é independente do funcionamento da sincronização.
+5. **Piloto social privado.** A prévia local e as permissões de banco estão em teste. Ainda falta integrar o serviço. Criar uma instalação independente de Auth, PostgREST e PostgreSQL no homelab, reaproveitando os modelos de deploy existentes com banco, segredos e backups separados. Começar com dois usuários convidados e uma coleção somente leitura. Login Google para identidade social com consentimento separado do Drive. Não encaminhar tokens do Drive ao homelab. Manter chaves administrativas fora dos clientes.
+6. **Amizades e perfis (proposta).** Adicionar pedidos, aceite, remoção e bloqueio. Perfil privado por padrão. Nome de exibição e identificador público opcionais. Autorizar publicação pública separadamente para cada coleção. Liberar comentários apenas depois de implementar denúncia, moderação, limites de uso e exclusão de conta.
 
 Veja o [guia de sincronização e cópias manuais](google-drive.md).
 
-## Primeiro compartilhamento
+## Fase 5 em desenvolvimento
+
+Na extensão e na PWA locais, abra uma aba com links e escolha **Preparar compartilhamento**. O rascunho fica em memória. A seleção começa vazia, inclui até 50 links da aba inteira e permite revisar uma cópia antes de copiar o texto. Ao fechar, o rascunho é descartado. Copiar não envia dados ao homelab nem concede permissões. Texto copiado não pode ser revogado.
+
+O [modelo inicial](../social/001_private_pilot.sql) limita cada participante a uma coleção com um leitor. Os [testes de permissões](../social/verify-permissions.mjs) simulam as identidades em PostgreSQL local. A [ADR-0006](adr/0006-piloto-social.md) descreve os limites e os próximos testes.
+
+## Primeiro compartilhamento pelo servidor (proposta)
 
 O dono escolhe uma coleção, marca itens, revisa os títulos e endereços e escolhe um destinatário. Sinalizar parâmetros de URL que possam conter dados pessoais. Permitir editar a URL publicada sem mudar a privada. Não enviar notas, progresso, capturas, ícones, outras abas ou o JSON completo. Mostrar uma prévia exata antes de publicar.
 
