@@ -19,11 +19,11 @@ Permitir usar só o Drive, só o social, ambos ou nenhum. A tela inicial continu
 3. **Instalar como PWA.** Manifesto, ícones, instalação e cache versionado da interface implementados. O teste no Chromium inclui abertura, edição e exportação sem rede. Validar também em aparelhos físicos Android e iOS.
 4. **Conectar o Drive por escolha do usuário.** Disponível na PWA e na extensão 1.5.0. O Chrome com ID registrado sincroniza em segundo plano. A web precisa estar aberta e autorizada. O pareamento antigo segue como alternativa. A verificação de marca do Google é independente do funcionamento da sincronização.
 5. **Piloto social privado.** A prévia local e as permissões do banco foram testadas. Consulte a [ADR-0007](adr/0007-supabase-privado.md) e o [guia de implantação e recuperação](../k8s/social/README.md). A fase 5.4 habilita a identidade social por convite. Começar com dois usuários convidados e uma coleção somente leitura. A autorização do Google para o social é separada da autorização do Drive. Não encaminhar tokens do Drive ao homelab. Manter chaves administrativas fora dos clientes.
-6. **Amizades e perfis (proposta).** Adicionar pedidos, aceite, remoção e bloqueio. Perfil privado por padrão. Nome de exibição e identificador público opcionais. Autorizar publicação pública separadamente para cada coleção. Liberar comentários apenas depois de implementar denúncia, moderação, limites de uso e exclusão de conta.
+6. **Amizades e perfis.** Pedidos, aceite, remoção e bloqueio estão disponíveis na área Social. Como proposta, liberar comentários apenas depois de implementar denúncia, moderação, limites de uso e exclusão de conta.
 
 Veja o [guia de sincronização e cópias manuais](google-drive.md).
 
-## Fase 5 em desenvolvimento
+## Histórico do compartilhamento
 
 Na extensão e na PWA locais, abra uma aba com links e escolha **Preparar compartilhamento**. O rascunho fica em memória. A seleção começa vazia, permite marcar a aba inteira e permite revisar uma cópia antes de copiar o texto. Ao fechar, o rascunho é descartado. Copiar não envia dados ao homelab nem concede permissões. Texto copiado não pode ser revogado.
 
@@ -31,7 +31,9 @@ A [migração 004](../social/004_many_shelves.sql) separa os convites das coleç
 
 A [fase 6](adr/0011-perfis-e-amizades.md) adiciona perfis privados, pedidos de amizade, bloqueio e convites por @usuário na extensão e na PWA.
 
-## Compartilhamento no piloto
+A [fase 6.1](adr/0012-cadastro-social.md) libera o cadastro Google sem convite, com cotas por conta, suspensão e pausa administrativa de novos cadastros.
+
+## Compartilhamento privado
 
 O dono escolhe uma coleção, marca itens, revisa os títulos e endereços e escolhe os destinatários. Sinalizar parâmetros de URL que possam conter dados pessoais. Permitir editar a URL publicada sem mudar a privada. Não enviar notas, progresso, capturas, ícones, outras abas ou o JSON completo. Mostrar uma prévia exata antes de publicar.
 
@@ -47,6 +49,6 @@ Criar uma cópia com identificadores sociais próprios. Novas leituras e ediçõ
 | `shelf_grants` | O dono concede e revoga leitura para pessoas específicas. Amizade não libera toda a estante. |
 | `comments` | Leitura e criação dependem de acesso à coleção e da configuração de comentários. |
 
-O [teste da API inicial](../scripts/test-social-cluster.mjs) se aplica antes da migração 003. Os testes de banco também cobrem as novas funções de acesso por sessão. Antes dos convites, revisar recuperação completa, remoção de publicações e tratamento de logs. Avaliar consumo do cluster e custo de operação antes de abrir cadastro público.
+O [teste da API inicial](../scripts/test-social-cluster.mjs) se aplica antes da migração 003. Os testes de banco também cobrem as novas funções de acesso por sessão. Revisar periodicamente a recuperação, o consumo do cluster e os limites por conta.
 
-O piloto privado está ativo e funciona independentemente do Drive. Uma queda do homelab interrompe o social e o primeiro acesso à página. A extensão deve continuar utilizável localmente.
+O cadastro social dispensa convite e funciona independentemente do Drive. Uma queda do homelab interrompe o social e o primeiro acesso à página. A extensão deve continuar utilizável localmente.

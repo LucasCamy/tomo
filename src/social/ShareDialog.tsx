@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { snapshot, subscribe } from './login';
+import { snapshot, subscribe, supportsSocialLogin } from './login';
+import { isChromeExtensionEnv } from '../lib/chromeBridge';
 import { Publication } from './Publication';
 import { AlertCircle, CircleCheck, Copy, Eye, LockKeyhole } from 'lucide-react';
 import { ModalDialog } from '../components/ModalDialog';
@@ -91,7 +92,10 @@ export function ShareDialog({ tab, items, close }: Props) {
         </div>
       </>}
       {preview && (sent ? <p role="status" className="share-success"><CircleCheck size={16}/> {sent}</p>
-        : email ? <Publication key={email} copy={reviewShare(name,draft)} busy={sending} setBusy={setSending} onSuccess={setSent}/> : <p className="field-hint">Para convidar um leitor, entre na área Social e volte à estante. A cópia em texto funciona sem conta.</p>)}
+        : email ? <Publication key={email} copy={reviewShare(name,draft)} busy={sending} setBusy={setSending} onSuccess={setSent}/>
+        : <p className="field-hint">{supportsSocialLogin(isChromeExtensionEnv())
+          ? 'Para convidar um leitor, entre na área Social e volte à estante.'
+          : 'Use a área Social no Tomo Web para compartilhar links da estante web.'} A cópia em texto funciona sem conta.</p>)}
       {error && <p className="field-error" role="alert"><AlertCircle size={16}/>{error}</p>}
       {copied && <p className="share-success" role="status"><CircleCheck size={16}/> Copiado para a área de transferência.</p>}
     </div>

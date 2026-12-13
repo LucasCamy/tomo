@@ -1,7 +1,75 @@
 import { afterEach, expect, test, vi } from 'vitest';
-import { challenge, exchange, readCode, signIn, signOut, snapshot } from '../../social/login';
+import {
+  challenge, deleteSocialAccount, exchange, readCode, signIn, signOut,
+  snapshot, socialRequest, supportsSocialLogin,
+} from '../../social/login';
 
 afterEach(() => { vi.unstubAllGlobals(); });
+
+test('orienta instalações antigas a usar a web sem iniciar OAuth com outro ID', async () => {
+  const launchWebAuthFlow = vi.fn();
+  vi.stubGlobal('chrome', { runtime: { id: 'antigo' }, identity: { launchWebAuthFlow } });
+  vi.stubGlobal('navigator', { onLine: true });
+  expect(supportsSocialLogin(false)).toBe(true);
+  expect(supportsSocialLogin(true)).toBe(false);
+  await signIn(true);
+  expect(snapshot().error).toContain('tomo.cloudlane.com.br');
+  expect(launchWebAuthFlow).not.toHaveBeenCalled();
+});
+
+async function mockSession() {
+  const id = 'dimiioaaioepjhilifencdkphicimkah';
+  const getRedirectURL = () => 'https://' + id + '.chromiumapp.org/social';
+  const getAuthToken = vi.fn();
+  vi.stubGlobal('chrome', { runtime: { id }, identity: {
+    getAuthToken, getRedirectURL, launchWebAuthFlow: async () => getRedirectURL() + '?code=' + 'a'.repeat(36),
+  } });
+  vi.stubGlobal('navigator', { onLine: true });
+  vi.stubGlobal('window', { setTimeout });
+  const fetch = vi.fn().mockResolvedValueOnce(Response.json({
+    user: { app_metadata: { provider: 'google' }, email: 'a@example.org', email_confirmed_at: 'today' },
+    access_token: 'session', expires_in: 3600,
+  }));
+  vi.stubGlobal('fetch', fetch);
+  await signIn(true);
+  expect(snapshot().email).toBe('a@example.org');
+  return { fetch, getAuthToken };
+}
+
+test('exclusão exige palavra exata e confirmação do servidor, sem usar o Drive', async () => {
+  const { fetch, getAuthToken } = await mockSession();
+  await expect(deleteSocialAccount('excluir')).rejects.toThrow('EXCLUIR');
+  expect(fetch).toHaveBeenCalledTimes(1);
+  fetch.mockResolvedValueOnce(Response.json(false));
+  await expect(deleteSocialAccount('EXCLUIR')).rejects.toThrow('não confirmou');
+  expect(snapshot().email).toBe('a@example.org');
+  fetch.mockResolvedValueOnce(Response.json(true));
+  await deleteSocialAccount('EXCLUIR');
+  expect(fetch).toHaveBeenLastCalledWith('https://tomo.cloudlane.com.br/social/v1/social_delete', expect.objectContaining({
+    method: 'POST', credentials: 'omit', body: JSON.stringify({ confirmation: 'EXCLUIR' }),
+  }));
+  expect(snapshot()).toEqual({ deleted: true });
+  await expect(socialRequest('social_state', {})).rejects.toThrow('Entre');
+  expect(fetch).toHaveBeenCalledTimes(3);
+  expect(getAuthToken).not.toHaveBeenCalled();
+});
+
+test('traduz os limites sem revelar erros internos e encerra a sessão revogada', async () => {
+  const { fetch } = await mockSession();
+  for (const [message, expected] of [
+    ['request_limit', '30 pedidos'], ['friend_limit', '200 amigos'], ['shelf_limit', '20 coleções'],
+    ['reader_limit', '50 leitores'], ['invite_limit', '100 convites'], ['interno', 'não confirmou'],
+  ]) {
+    fetch.mockResolvedValueOnce(Response.json({ code: 'P0001', message }, { status: 400 }));
+    await expect(socialRequest('social_action', {})).rejects.toThrow(expected);
+  }
+  fetch.mockResolvedValueOnce(new Response(null, { status: 429 }));
+  await expect(socialRequest('social_action', {})).rejects.toThrow('Muitas tentativas');
+  expect(snapshot().email).toBe('a@example.org');
+  fetch.mockResolvedValueOnce(new Response(null, { status: 403 }));
+  await expect(socialRequest('social_state', {})).rejects.toThrow('encerrada');
+  expect(snapshot().email).toBeUndefined();
+});
 test('PKCE S256 segue o vetor da RFC 7636', async () => {
   expect(await challenge('dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk'))
     .toBe('E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM');

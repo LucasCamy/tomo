@@ -4,7 +4,7 @@ Extensao para **Google Chrome**, **Microsoft Edge** e **Brave** (Manifest V3) cr
 
 A estante funciona sem conta. Seus dados ficam no navegador (IndexedDB). Exportar e importar JSON continua disponível com ou sem o Google. Para compartilhar mudanças entre dispositivos, ative o [Google Drive opcional](docs/google-drive.md) na extensão e na web com a mesma conta.
 
-> **Já usa o Tomo?** [Atualize na mesma pasta](#atualizar) ou [migre para o ID fixo com backup](docs/release-1.8.0.md#quero-migrar-para-o-id-fixo).
+> **Já usa o Tomo?** [Atualize na mesma pasta](#atualizar) ou [migre para o ID fixo com backup](docs/release-1.8.1.md#quero-migrar-para-o-id-fixo).
 >
 > **Primeira instalação** · [**Baixe o pacote instalar na última versão**](https://github.com/LucasCamy/tomo/releases/latest)
 
@@ -25,21 +25,27 @@ Cada origem (protocolo, endereço e porta) e perfil do navegador tem seu própri
 
 A web permite criar coleções, cadastrar links, atualizar capítulos, pesquisar e usar o mesmo JSON da extensão. Capas incorporadas aparecem normalmente. URLs de imagens externas ficam preservadas no arquivo, sem carregamento automático na web. O backup em arquivo fixo depende do suporte do navegador. Captura de abas, auditoria de sites, popup, atalhos globais e atualização da extensão continuam exclusivos da extensão.
 
-O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). A [fase 5](docs/plano-homelab.md) já tem [infraestrutura privada](k8s/social/README.md) no homelab. O login social está na PWA e na extensão 1.8.0 para contas convidadas. A versão 1.5.0 não inclui a aba Social.
+O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). A [fase 5](docs/plano-homelab.md) já tem [infraestrutura privada](k8s/social/README.md) no homelab. O login social está na PWA e na extensão 1.8.1 com cadastro automático pelo Google. A versão 1.5.0 não inclui a aba Social.
 
 ### Entrar no Tomo Social
 
-Na versão 1.8.0, crie um perfil com nome e @usuário. Em **Amigos**, digite o @usuário exato e envie um pedido. Em **Pedidos**, aceite, recuse ou cancele. Uma amizade não compartilha links automaticamente. Removê-la mantém os acessos já concedidos. Bloquear revoga todos os convites e acessos entre vocês. Desbloquear não os restaura. Consulte a [decisão sobre perfis e amizades](docs/adr/0011-perfis-e-amizades.md).
+Abra **Social** no menu da estante e clique em **Entrar com Google**. Na PWA também é possível abrir **Meu app** e escolher **Social**. Escolha uma conta Google com e-mail verificado. O primeiro acesso cria sua conta social. Não é necessário cadastrar o e-mail antes. A sessão é desta aba e dura até uma hora. **Sair do social** mantém o Drive conectado. Usar a estante e importar ou exportar JSON continuam disponíveis sem login. Consulte a [decisão sobre o login](docs/adr/0008-login-social.md).
 
-Abra **Social** no menu da estante e clique em **Entrar com Google**. Na PWA também é possível abrir **Meu app** e escolher **Social**. Use a conta convidada. A sessão é desta aba e dura até uma hora. **Sair do social** mantém o Drive conectado. Usar a estante e importar ou exportar JSON continuam disponíveis sem login. Consulte a [decisão sobre o login](docs/adr/0008-login-social.md).
+Crie um perfil com nome e @usuário. Em **Amigos**, digite o @usuário exato e envie um pedido. Em **Pedidos**, aceite, recuse ou cancele. Uma amizade não compartilha links automaticamente. Removê-la mantém os acessos já concedidos. Bloquear revoga todos os convites e acessos entre vocês. Desbloquear não os restaura. Consulte a [decisão sobre perfis e amizades](docs/adr/0011-perfis-e-amizades.md).
+
+O login direto na extensão usa o ID fixo ou o ID legado autorizado. Se o seu ID for diferente, entre pelo [Tomo Web](https://tomo.cloudlane.com.br/) ou [migre com backup](docs/release-1.8.1.md#quero-migrar-para-o-id-fixo).
+
+Cada conta pode ter 200 amigos, enviar 30 pedidos de amizade e 100 convites de leitura por dia UTC e publicar 20 estantes com até 50 leitores e 2 MiB cada. Esses limites não alteram sua estante local. Consulte a [decisão sobre cadastro e proteção](docs/adr/0012-cadastro-social.md).
+
+Para apagar sua conta, vá a **Social → Editar perfil → Excluir conta social**. Se ainda não criou o perfil, use **Meu perfil**. Confira a conta exibida e leia os efeitos da exclusão antes de confirmar.
 
 ### Compartilhar uma coleção privada
 
 Abra uma aba com links, use **Preparar compartilhamento** ao lado da engrenagem, marque os itens e edite os títulos ou endereços da cópia. A prévia remove credenciais, parâmetros e fragmentos. Confira se os endereços ainda funcionam e se o caminho tem informações pessoais. **Copiar texto** usa a área de transferência do dispositivo. A estante original permanece intacta.
 
-Na 1.8.0, entre em **Social** e prepare a cópia em uma aba. **Selecionar todos** inclui todos os links dessa aba, mesmo os ocultos pelo filtro. Revise os caminhos antes de publicar. O limite é 2 MiB por coleção.
+Entre em **Social** e prepare a cópia em uma aba. **Selecionar todos** inclui todos os links dessa aba, mesmo os ocultos pelo filtro. Revise os caminhos antes de publicar. O limite é 2 MiB por coleção.
 
-- Para criar uma publicação, escolha **Nova coleção privada** na prévia, use **Escolher amigos** ou informe @usuários de amigos e e-mails Google separados por vírgulas ou linhas e clique em **Convidar para leitura**. Os convites aparecem no Tomo para contas habilitadas. Não há envio externo nem confirmação de que o endereço existe.
+- Para criar uma publicação, escolha **Nova coleção privada** na prévia, use **Escolher amigos** ou informe @usuários de amigos e e-mails Google separados por vírgulas ou linhas e clique em **Convidar para leitura**. Os convites aparecem no Tomo na conta correspondente. Não há envio externo nem confirmação de que o endereço existe.
 - Para atualizar, prepare a seleção que vai substituir a anterior. Escolha **Atualizar** e o nome da publicação na prévia, confirme a substituição e clique em **Atualizar coleção**. Todos os leitores mantêm seus acessos.
 - Em **Social → Estantes → Gerenciar leitores**, adicione ou remova acessos individuais. **Excluir publicação para todos** remove a coleção e os convites.
 - Depois de **Aceitar convite**, use **Ver links** ou **Salvar uma cópia**. Escolha todos ou parte dos links e o nome da nova aba. Essa aba é independente, inclusive após uma revogação. O Drive e o JSON passam a incluir os links salvos de acordo com as suas configurações.
@@ -105,7 +111,7 @@ Funciona no **Google Chrome**, **Brave**, **Microsoft Edge**, **Opera** e **Viva
 
 ## Atualizar sem perder o acesso à estante
 
-**O ID define qual arquivo baixar.** [Confira a tabela com os dois downloads e o passo a passo da 1.8.0](docs/release-1.8.0.md).
+**O ID define qual arquivo baixar.** [Confira a tabela com os dois downloads e o passo a passo da 1.8.1](docs/release-1.8.1.md).
 
 1. No perfil em que usa o Tomo, abra a estante e **Exporte** o JSON. Guarde-o fora da pasta da extensão.
 2. Abra `chrome://extensions/`, consulte **Detalhes** do Tomo e confira a pasta da instalação. Anote o ID. Não clique em **Remover**.
@@ -117,7 +123,7 @@ Uma instalação pela loja ou em outra pasta pode receber outro ID. Trate-a como
 
 ## Sincronizar com o celular
 
-Na extensão 1.8.0, abra **Contas e backup → Drive → Conectar Google**. Confira a conta do perfil do Chrome e os totais, depois escolha **Ativar sincronização direta**. A extensão verifica alterações aproximadamente uma vez por minuto com o Chrome em execução. No celular, abra [Tomo Web](https://tomo.cloudlane.com.br/) e use **Contas e backup → Drive** com a mesma conta, sem código. A PWA precisa estar aberta e autorizada para atualizar a própria cópia.
+Na extensão 1.8.1, abra **Contas e backup → Drive → Conectar Google**. Confira a conta do perfil do Chrome e os totais, depois escolha **Ativar sincronização direta**. A extensão verifica alterações aproximadamente uma vez por minuto com o Chrome em execução. No celular, abra [Tomo Web](https://tomo.cloudlane.com.br/) e use **Contas e backup → Drive** com a mesma conta, sem código. A PWA precisa estar aberta e autorizada para atualizar a própria cópia.
 
 **Capas offline** ficam dentro da estante e do JSON. Para converter endereços de imagens antigas, use **Drive → Incorporar capas externas** no Chrome e confira os domínios pedidos. Se um site recusar o acesso, edite o cartão e escolha uma imagem do dispositivo.
 

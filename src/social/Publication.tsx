@@ -77,7 +77,7 @@ export function Publication({ copy, busy, setBusy, onSuccess }: {
       Substituir o conteúdo de “{current.title}” por esta prévia e manter os convites e acessos atuais.
     </label> : <>
       <Addresses value={addresses} change={setAddresses}/>
-      <p className="field-hint">O Tomo envia a cópia ao servidor e mostra o convite na aba Social de cada conta habilitada. Não enviamos e-mail. Os leitores podem guardar os links.</p>
+      <p className="field-hint">O Tomo envia a cópia ao servidor e mostra o convite na área Social de cada destinatário. Não enviamos e-mail. Os leitores podem guardar os links.</p>
     </>}
     {error && <p className="field-error" role="alert"><CircleAlert size={16}/>{error}</p>}
     <button className="btn btn-primary" disabled={busy || (current ? !confirmed : !addresses.trim())} onClick={()=>void send()}>

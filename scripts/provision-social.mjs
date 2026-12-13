@@ -6,14 +6,22 @@ function run(args, input) {
   if (result.status !== 0) throw new Error('Falha ao provisionar o Tomo. Verifique o Secret, o banco e as migrações do Auth.');
   return result.stdout;
 }
-const data = JSON.parse(run(['get','secret','tomo-social-secrets','-o','json'])).data;
-function password(key) {
-  const value = Buffer.from(data[key], 'base64').toString();
-  if (!/^[a-f0-9]{80}$/.test(value)) throw new Error('Formato de senha inesperado');
-  return value;
-}
 const sql = ['exec','-i','deploy/tomo-db','-c','db','--','psql','-X','-h','127.0.0.1','-U','supabase_admin','-d','postgres','-v','ON_ERROR_STOP=1'];
-if (process.argv[2] === 'roles') {
+const command = process.argv[2];
+function query(statement) {
+  return run([...sql, '-qAt'], statement).trim();
+}
+if (['login', 'sharing', 'collections', 'community'].includes(command) &&
+    query("select to_regclass('tomo_private.registration') is not null;") === 't') {
+  throw new Error('A fase 6.1 já está instalada. Aplicar uma etapa anterior pode desativar as proteções.');
+}
+if (command === 'roles') {
+  const data = JSON.parse(run(['get','secret','tomo-social-secrets','-o','json'])).data;
+  function password(key) {
+    const value = Buffer.from(data[key], 'base64').toString();
+    if (!/^[a-f0-9]{80}$/.test(value)) throw new Error('Formato de senha inesperado');
+    return value;
+  }
   run(sql, `begin;
     set local log_statement='none';
     set local log_min_error_statement='panic';
@@ -27,7 +35,7 @@ if (process.argv[2] === 'roles') {
     end $$;
     alter role tomo_backup password '${password('BACKUP_PASSWORD')}';
     commit;`);
-} else if (process.argv[2] === 'schema') {
+} else if (command === 'schema') {
   const migration = readFileSync(new URL('../social/001_private_pilot.sql', import.meta.url),'utf8');
   run(sql, String.raw`
 select to_regnamespace('tomo_social') is null as install \gset
@@ -39,11 +47,11 @@ grant usage on schema auth, tomo_social to tomo_backup;
 grant select on auth.users, auth.identities, tomo_social.participants, tomo_social.shared_shelves to tomo_backup;
 notify pgrst, 'reload schema';
 commit;`);
-} else if (process.argv[2] === 'login') {
+} else if (command === 'login') {
   run(sql, readFileSync(new URL('../social/002_social_login.sql', import.meta.url),'utf8'));
-} else if (process.argv[2] === 'sharing') {
+} else if (command === 'sharing') {
   run(sql, readFileSync(new URL('../social/003_private_sharing.sql', import.meta.url),'utf8'));
-} else if (process.argv[2] === 'collections') {
+} else if (command === 'collections') {
   const migration = readFileSync(new URL('../social/004_many_shelves.sql',import.meta.url),'utf8');
   run(sql, String.raw`
 select to_regclass('tomo_private.readers') is null as install \gset
@@ -52,8 +60,32 @@ ${migration}
 \endif
 grant usage on schema tomo_private to tomo_backup;
 grant select on tomo_private.readers to tomo_backup;`);
-} else if (process.argv[2] === 'community') {
+} else if (command === 'community') {
   run(sql, readFileSync(new URL('../social/005_friends.sql',import.meta.url),'utf8'));
   run(sql, 'grant select on tomo_private.profiles,tomo_private.friendships,tomo_private.blocks to tomo_backup;');
-} else throw new Error('Use roles, schema, login, sharing, collections ou community.');
-console.log('Etapa concluída', process.argv[2]);
+} else if (command === 'public') {
+  run(sql, readFileSync(new URL('../social/006_open.sql', import.meta.url), 'utf8'));
+  run(sql, 'grant select on tomo_private.registration, tomo_private.suspended, tomo_private.daily_usage to tomo_backup;');
+} else if (command === 'open' || command === 'pause') {
+  if (query(`select tomo_private.set_registration(${command === 'open'});`) !== 't') {
+    throw new Error('A alteração do cadastro não foi confirmada.');
+  }
+} else if (command === 'suspend' || command === 'resume') {
+  if (process.stdin.isTTY) throw new Error('Informe o UUID da conta pela entrada padrão.');
+  const id = readFileSync(0, 'utf8').trim();
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) throw new Error('UUID de conta inválido.');
+  if (query(`select tomo_private.set_suspended('${id}'::uuid, ${command === 'suspend'});`) !== 't') {
+    throw new Error('A alteração não foi confirmada. Confira a conta.');
+  }
+} else if (command !== 'status') {
+  throw new Error('Use roles, schema, login, sharing, collections, community, public, status, open, pause, suspend ou resume.');
+}
+if (['public', 'status', 'open', 'pause', 'suspend', 'resume'].includes(command)) {
+  console.log(query(`select json_build_object(
+    'cadastroAberto', coalesce((select enabled from tomo_private.registration where singleton), false),
+    'participantes', (select count(*) from tomo_social.participants),
+    'suspensos', (select count(*) from tomo_private.suspended),
+    'colecoes', (select count(*) from tomo_social.shared_shelves)
+  );`));
+}
+console.log('Etapa concluída', command);

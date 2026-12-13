@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ArrowLeft, Ban, Bell, BookOpen, Check, CircleAlert, CircleCheck, LockKeyhole,
-  LogIn, LogOut, Pencil, RefreshCw, Send, ShieldCheck, UserMinus, UserPlus, Users, X,
+  LogOut, Pencil, RefreshCw, Send, ShieldCheck, Trash2, UserMinus, UserPlus, Users, X,
 } from 'lucide-react';
 import { ModalDialog } from '../components/ModalDialog';
-import { signIn, signOut, snapshot, subscribe } from './login';
+import { deleteSocialAccount, signOut, snapshot, subscribe } from './login';
+import { SocialEntry } from './SocialEntry';
 import { Shelves } from './Shelves';
 import {
   changeFriendship, cleanHandle, getSocialState, saveProfile, validHandle,
@@ -45,24 +46,62 @@ function Avatar({ name }: { name: string }) {
 }
 
 function SignInPanel({ extension }: Pick<Props, 'extension'>) {
-  const { busy, error } = useSyncExternalStore(subscribe, snapshot);
+  const { error } = useSyncExternalStore(subscribe, snapshot);
   return <section className="social-card social-intro">
     <span className="social-avatar"><Users size={28} /></span>
     <h2>Compartilhe suas estantes com amigos</h2>
-    <p>Crie um perfil, adicione amigos pelo @usuário e escolha quais coleções compartilhar em privado. O piloto está aberto apenas a convidados.</p>
-    <button className="btn btn-primary" disabled={busy} onClick={() => void signIn(extension)}>
-      <LogIn size={18} />{busy ? 'Conectando…' : 'Entrar com Google'}
-    </button>
+    <p>Crie um perfil, adicione amigos pelo @usuário e escolha quais coleções compartilhar em privado.</p>
+    <SocialEntry extension={extension} />
     {error && <p className="field-error" role="alert"><CircleAlert size={16} />{error}</p>}
-    <p className="field-hint"><LockKeyhole size={15} /> Ao entrar, o Tomo recebe seu e-mail e perfil do Google. O login é opcional e independente da sincronização com o Drive.</p>
+    <p className="field-hint"><LockKeyhole size={15} /> Na primeira entrada, o Tomo cria sua conta social com seu e-mail verificado e perfil do Google. O login é opcional e independente da sincronização com o Drive.</p>
     <a href="https://tomo.cloudlane.com.br/privacidade.html" target="_blank" rel="noreferrer">Política de privacidade</a>
   </section>;
+}
+
+function DeleteAccountDialog({ email, close }: { email: string; close: () => void }) {
+  const [confirmation, setConfirmation] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function remove() {
+    if (busy || confirmation !== 'EXCLUIR') return;
+    setBusy(true);
+    setError('');
+    try {
+      await deleteSocialAccount(confirmation);
+    } catch {
+      setError('Não foi possível confirmar a exclusão. Atualize a área Social para conferir sua conta.');
+      setConfirmation('');
+      setBusy(false);
+    }
+  }
+
+  return <ModalDialog open title="Excluir conta social?" onClose={() => { if (!busy) close(); }}
+    footer={<>
+      <button type="button" className="btn btn-secondary" disabled={busy} onClick={close}>Cancelar</button>
+      <button type="button" className="btn btn-danger" disabled={busy || confirmation !== 'EXCLUIR'} onClick={() => void remove()}>
+        <Trash2 size={16} />{busy ? 'Excluindo…' : 'Excluir definitivamente'}
+      </button>
+    </>}>
+    <div className="social-delete">
+      <p className="field-error"><CircleAlert size={17} />A exclusão da conta social de {email} é permanente.</p>
+      <p>Você perderá seu perfil, amizades, bloqueios, convites e acesso às coleções recebidas. Suas publicações deixarão de aparecer para os leitores.</p>
+      <p>Sua estante local, arquivos JSON, conta Google e Drive serão mantidos. Outros leitores também manterão as cópias que já salvaram.</p>
+      <label className="field-group">
+        <span className="field-label">Digite EXCLUIR para confirmar</span>
+        <input className="text-input" value={confirmation} onChange={e => setConfirmation(e.target.value)}
+          autoComplete="off" autoCapitalize="characters" spellCheck={false} disabled={busy} />
+      </label>
+      {error && <p role="alert" className="field-error"><CircleAlert size={16} />{error}</p>}
+    </div>
+  </ModalDialog>;
 }
 
 function Community({ email }: { email: string }) {
   const [state, setState] = useState<SocialState>();
   const [tab, setTab] = useState<Tab>('friends');
   const [editing, setEditing] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [recipient, setRecipient] = useState('');
   const [confirmation, setConfirmation] = useState<Confirmation>();
   const [busy, setBusy] = useState(false);
@@ -227,7 +266,14 @@ function Community({ email }: { email: string }) {
         {editing && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => switchTab(tab)}>Cancelar</button>}
       </div>
     </form>}
-    {tab === 'shelves' && <div className="social-card"><Shelves /></div>}
+    {showForm && <section className="social-card social-row">
+      <p className="field-hint">Você pode excluir sua conta social e continuar usando sua estante local.</p>
+      <button type="button" className="btn btn-danger" disabled={busy || loading} onClick={() => setDeleting(true)}>
+        <Trash2 size={16} />Excluir conta social
+      </button>
+    </section>}
+    {deleting && <DeleteAccountDialog email={email} close={() => setDeleting(false)} />}
+    {tab === 'shelves' && !editing && <div className="social-card"><Shelves /></div>}
     {profile && state && !showForm && <>
       {(tab === 'friends' || blocking) && <form className="social-card" onSubmit={event => {
         event.preventDefault();

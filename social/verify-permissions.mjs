@@ -334,4 +334,146 @@ test('piloto privado em PostgreSQL descartável', async t => {
     await as(third);
     assert.deepEqual((await list())[0].items,entries);
   });
+  await db.exec(`
+    reset role;
+    create table auth.flow_state(user_id uuid);
+    alter table auth.sessions add foreign key (user_id) references auth.users(id) on delete cascade;
+    alter table auth.identities add foreign key (user_id) references auth.users(id) on delete cascade;
+    delete from tomo_private.invites;
+  `);
+  const open=await readFile(new URL('006_open.sql',import.meta.url),'utf8');
+  await db.exec(open);
+  const admin = async (sql,args=[])=>{
+    await db.exec('reset role');
+    return (await db.query(sql,args)).rows;
+  };
+  const registration = enabled=>admin('select tomo_private.set_registration($1)',[enabled]);
+  const suspend = enabled=>admin('select tomo_private.set_suspended($1,$2)',[third,enabled]);
+  const connect = id=>db.query('insert into auth.sessions values ($1,$1)',[id]);
+  const fresh = '00000000-0000-4000-8000-000000000005';
+  const enroll = () => db.query(`insert into auth.users(id,email,email_confirmed_at,raw_app_meta_data)
+      values($1,$2,now(),'{"provider":"google"}')`,[fresh,addr(fresh)]);
+  await t.test('pausa só impede novos cadastros e a reaplicação mantém o modo escolhido',async()=>{
+    await assert.rejects(enroll(),{code:'42501'});
+    await as(owner);
+    assert.deepEqual((await state()).profile,ana);
+    assert.ok((await list()).length>0);
+    await assert.rejects(db.query('select tomo_private.set_registration(true)'),{code:'42501'});
+    await assert.rejects(db.query('select tomo_private.set_suspended($1,true)',[owner]),{code:'42501'});
+    await registration(true);
+    await db.exec(open);
+    await assert.rejects(signup('email'),{code:'42501'});
+    await enroll();
+    await assert.rejects(connect(fresh),{code:'42501'});
+    await admin("insert into auth.identities values($1,'google',$2)",[fresh,{email:addr(fresh),email_verified:false}]);
+    await assert.rejects(connect(fresh),{code:'42501'});
+    await admin("update auth.identities set identity_data=$2 where user_id=$1",[fresh,{email:addr(fresh),email_verified:true}]);
+    await registration(false);
+    await connect(fresh);
+    await as(fresh);
+    assert.deepEqual(await state(),empty);
+    assert.equal(await profile('novo','Novo'),true);
+    assert.equal(await act('ana','request'),true);
+    await as(owner);
+    assert.equal(await act('novo','accept'),true);
+    assert.equal(await share('novo'),true);
+    await as(fresh);
+    assert.equal((await list())[0].pending,true);
+  });
+  await t.test('suspensão revoga a sessão e impede nova entrada até reativação',async()=>{
+    await suspend(true);
+    await suspend(true);
+    await assert.rejects(connect(third),{code:'42501'});
+    await as(third);
+    await assert.rejects(state(),{code:'42501'});
+    await as(fresh);
+    assert.equal(await act('cai','request'),false);
+    await suspend(false);
+    await suspend(false);
+    await as(third);
+    await assert.rejects(state(),{code:'42501'});
+    await admin('insert into auth.sessions values($1,$1)',[third]);
+    await as(third);
+    assert.deepEqual((await list())[0].items,entries);
+  });
+  const limit = message=>({code:'P0001',message});
+  await t.test('30 pedidos por dia UTC, sem devolver cota no cancelamento',async()=>{
+    await as(fresh);
+    for(let i=1;i<30;i++) {
+      assert.equal(await act('cai','request'),true);
+      assert.equal(await act('cai','cancel'),true);
+    }
+    await assert.rejects(act('cai','request'),limit('request_limit'));
+    assert.deepEqual((await state()).outgoing,[]);
+    await admin('update tomo_private.daily_usage set day=day-1 where id=$1',[fresh]);
+    await as(fresh);
+    assert.equal(await act('cai','request'),true);
+    assert.equal(await act('cai','cancel'),true);
+  });
+  const ids=Array.from({length:51},(_,i)=>'leitor'+i);
+  await t.test('máximo de 50 leitores, 100 convites diários e 2 MiB, com reversão integral',async()=>{
+    await as(fresh);
+    await assert.rejects(publish(null,null,entries,ids),limit('reader_limit'));
+    assert.equal(await publish(null,null,entries,ids.slice(0,50)),true);
+    const copy=(await list()).find(r=>r.mine);
+    assert.equal(copy.readers.length,50);
+    await assert.rejects(publish(copy.id,1,entries,[guest]),limit('reader_limit'));
+    assert.equal((await list()).find(r=>r.mine).revision,1);
+    assert.equal(await publish(null,null,entries,ids.slice(0,50)),true);
+    await assert.rejects(send(),limit('invite_limit'));
+    assert.equal((await list()).filter(r=>r.mine).length,2);
+    const large=Array(1200).fill({title:'Teste',url:'https://example.org/'+'a'.repeat(1950)});
+    assert.equal(await publish(copy.id,1,large),false);
+    assert.equal((await list()).find(r=>r.id===copy.id).revision,1);
+  });
+  await t.test('20 estantes por autor incluindo chamadas do cliente antigo',async()=>{
+    await admin('update tomo_private.daily_usage set day=day-1 where id=$1',[fresh]);
+    await as(fresh);
+    for(let i=2;i<20;i++) assert.equal(await send(),true);
+    await assert.rejects(send(),limit('shelf_limit'));
+    assert.equal((await list()).filter(r=>r.mine).length,20);
+  });
+  await t.test('limite de 200 amizades em ambos os lados, inclusive no aceite',async()=>{
+    await registration(true);
+    await as(owner);
+    assert.equal(await act('cai','request'),true);
+    await admin(`with accounts as (
+      insert into auth.users(id,email,raw_app_meta_data)
+        select gen_random_uuid(),'fake'||n||'@example.org','{"provider":"google"}' from generate_series(1,199) n
+        returning id
+    ), people as (
+      insert into tomo_social.participants select id from accounts returning id
+    ), profiles as (
+      insert into tomo_private.profiles select id,'fake'||row_number() over(),'Fake' from people returning id
+    )
+    insert into tomo_private.friendships select $1,id,true from profiles`,[owner]);
+    await as(owner);
+    assert.equal((await state()).friends.length,200);
+    await as(third);
+    await assert.rejects(act('ana','accept'),limit('friend_limit'));
+    await assert.rejects(act('ana','request'),limit('friend_limit'));
+    assert.deepEqual((await state()).friends,[]);
+  });
+  await t.test('exclusão limitada ao titular, com confirmação, cascatas e remoção de convites pendentes',async()=>{
+    const remove=msg=>rpc('social_delete($1)',[msg]);
+    await login(null);
+    await assert.rejects(remove('EXCLUIR'),{code:'42501'});
+    await as(third);
+    assert.equal(await send(fresh),true);
+    await as(fresh);
+    assert.equal(await remove(null),false);
+    assert.equal(await remove('cancelar'),false);
+    assert.equal((await list()).filter(r=>!r.mine).length,2);
+    assert.equal(await remove('EXCLUIR'),true);
+    await assert.rejects(state(),{code:'42501'});
+    await as(owner);
+    assert.equal((await state()).friends.length,199);
+    assert.deepEqual((await state()).profile,ana);
+    assert.ok((await list()).filter(r=>r.title==='Amigos').every(r=>!r.readers.length));
+    for (const [table,col] of [['auth.users','id'],['auth.sessions','user_id'],['auth.identities','user_id'],
+      ['tomo_private.daily_usage','id'],['tomo_social.shared_shelves','owner_id'],['tomo_private.profiles','id']]) {
+      assert.deepEqual(await admin('select 1 from '+table+' where '+col+'=$1',[fresh]),[]);
+    }
+    assert.deepEqual(await admin("select 1 from tomo_private.readers where target=decode($1,'hex')",[digest(fresh)]),[]);
+  });
 });

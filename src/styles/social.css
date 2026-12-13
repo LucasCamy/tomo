@@ -150,8 +150,16 @@
   gap: 18px;
 }
 .social-intro h2 { font-size: clamp(24px, 2.4vw, 30px); }
-.social-intro a { color: var(--action); font-size: 13px; text-underline-offset: 3px; }
+.social-intro a:not(.btn) { color: var(--action); font-size: 13px; text-underline-offset: 3px; }
 .social-intro .btn { width: 100%; }
+
+.social-delete {
+  display: grid;
+  gap: 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.social-delete p { margin: 0; }
 
 @media (max-width: 640px) {
   .social-area .shelf-content { gap: 12px; }

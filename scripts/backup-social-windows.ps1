@@ -1,0 +1,49 @@
+#requires -Version 7.4
+# Manual off-node snapshot. No plaintext archive is written to disk.
+param([string]$Verify)
+$ErrorActionPreference = 'Stop'
+if (!$IsWindows) { throw 'Requer DPAPI do Windows.' }
+$scope = [Security.Cryptography.DataProtectionScope]::CurrentUser
+$folder = Join-Path $env:LOCALAPPDATA 'Tomo\Backups'
+$tables = @('auth.users','auth.identities','tomo_social.participants','tomo_social.shared_shelves',
+  'tomo_private.readers','tomo_private.profiles','tomo_private.friendships','tomo_private.blocks',
+  'tomo_private.registration','tomo_private.suspended','tomo_private.daily_usage')
+function Invoke-TomoArchiveTool([string[]]$Arguments, [byte[]]$Bytes) {
+  $start = [Diagnostics.ProcessStartInfo]::new('kubectl')
+  $start.UseShellExecute = $false
+  $start.RedirectStandardInput = $true
+  $start.RedirectStandardOutput = $true
+  foreach ($part in @('-n','tomo','exec','-i','deploy/tomo-db','-c','db','--') + $Arguments) {
+    $start.ArgumentList.Add($part)
+  }
+  $stream = [IO.MemoryStream]::new()
+  $process = [Diagnostics.Process]::Start($start)
+  try {
+    $read = $process.StandardOutput.BaseStream.CopyToAsync($stream)
+    if ($Bytes) { $process.StandardInput.BaseStream.Write($Bytes,0,$Bytes.Length) }
+    $process.StandardInput.Close()
+    $read.GetAwaiter().GetResult() | Out-Null
+    $process.WaitForExit()
+    if ($process.ExitCode -ne 0) { throw 'Falha ao gerar ou validar a cópia.' }
+    return ,$stream.ToArray()
+  } finally {
+    $stream.Dispose()
+    $process.Dispose()
+  }
+}
+if (!$Verify) {
+  $options = @('pg_dump','-h','127.0.0.1','-U','supabase_admin','-d','postgres','--data-only','-Fc','--strict-names')
+  foreach ($table in $tables) { $options += @('-t',$table) }
+  $archive = Invoke-TomoArchiveTool $options
+  $sealed = [Security.Cryptography.ProtectedData]::Protect($archive,$null,$scope)
+  [void][IO.Directory]::CreateDirectory($folder)
+  $Verify = Join-Path $folder ("social-{0}.dump.dpapi" -f [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfffZ'))
+  [IO.File]::WriteAllBytes($Verify,$sealed)
+}
+$copy = [Security.Cryptography.ProtectedData]::Unprotect([IO.File]::ReadAllBytes($Verify),$null,$scope)
+$listing = [Text.Encoding]::UTF8.GetString((Invoke-TomoArchiveTool @('pg_restore','-l') $copy))
+foreach ($table in $tables) {
+  if (!$listing.Contains('TABLE DATA ' + $table.Replace('.',' ') + ' ')) { throw "Tabela ausente $table" }
+}
+[void](Invoke-TomoArchiveTool @('pg_restore','-f','/dev/null') $copy)
+Write-Output "Cópia validada em $Verify"

@@ -67,9 +67,10 @@ spec:
                   trap 'rm -rf -- "$dir"' EXIT
                   (
                     cd "$dir"
-                    pg_dump --data-only -Fc -t auth.users -t auth.identities \
+                    pg_dump --strict-names --data-only -Fc -t auth.users -t auth.identities \
                       -t tomo_social.participants -t tomo_social.shared_shelves -t tomo_private.readers \
-                      -t tomo_private.profiles -t tomo_private.friendships -t tomo_private.blocks -f pilot.dump
+                      -t tomo_private.profiles -t tomo_private.friendships -t tomo_private.blocks \
+                      -t tomo_private.registration -t tomo_private.suspended -t tomo_private.daily_usage -f pilot.dump
                     pg_restore -l pilot.dump | grep 'TABLE DATA'
                     pg_restore -f /dev/null pilot.dump
                     sha256sum pilot.dump > SHA256SUMS

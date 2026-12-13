@@ -1,6 +1,11 @@
 const site = 'https://tomo.cloudlane.com.br';
 const endpoint = site + '/auth/v1/';
 const supportedIds = ['dimiioaaioepjhilifencdkphicimkah', 'dbeeajlbgjoljicnnoekfbjoofiagfco'];
+const entryError = 'Entrada não concluída. Confira se o Google verificou seu e-mail e tente novamente mais tarde.';
+
+export function supportsSocialLogin(extension: boolean) {
+  return !extension || (typeof chrome !== 'undefined' && supportedIds.includes(chrome.runtime?.id));
+}
 
 function encode(bytes: Uint8Array) {
   return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
@@ -15,14 +20,14 @@ export function readCode(raw: string, expected: string) {
   if (url.origin + url.pathname !== expected || url.username || url.password) throw new Error('Retorno inválido.');
   const code = url.searchParams.get('code');
   if (!code || url.searchParams.has('error') || !/^[\w-]{16,256}$/.test(code)) {
-    throw new Error('Entrada não concluída. Use a conta convidada e tente novamente.');
+    throw new Error(entryError);
   }
   return code;
 }
 
 async function getCode(verifier: string, extension: boolean) {
   const target = extension ? chrome.runtime.id : 'web';
-  if (extension && !supportedIds.includes(target)) throw new Error('Use uma instalação compatível do Tomo.');
+  if (!supportsSocialLogin(extension)) throw new Error('Abra a área Social em tomo.cloudlane.com.br.');
   if (!extension && location.origin !== site) throw new Error('O login está disponível em tomo.cloudlane.com.br.');
   const start = endpoint + 'start?target=' + target + '&challenge=';
   if (extension) {
@@ -41,7 +46,7 @@ async function getCode(verifier: string, extension: boolean) {
         clearInterval(timer);
         window.removeEventListener('message', receive);
         if (code) resolve(code);
-        else reject(new Error('Entrada não concluída. Use a conta convidada e tente novamente.'));
+        else reject(new Error(entryError));
       };
       const receive = (event: MessageEvent) => {
         if (event.origin !== site || event.source !== popup || event.data?.type !== 'tomo-social') return;
@@ -64,7 +69,7 @@ export async function exchange(code: string, verifier: string) {
     headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000),
     body: JSON.stringify({ auth_code: code, code_verifier: verifier })
   });
-  if (!res.ok) throw new Error('Não foi possível confirmar a entrada. Confira o convite e tente novamente.');
+  if (!res.ok) throw new Error(entryError);
   const { user, access_token, expires_in } = await res.json();
   if (user?.app_metadata?.provider !== 'google' || !user.email_confirmed_at ||
       typeof user.email !== 'string' || !user.email || typeof access_token !== 'string' ||
@@ -72,7 +77,7 @@ export async function exchange(code: string, verifier: string) {
   return { email: user.email as string, token: access_token, duration: Math.min(expires_in, 3600) * 1000 };
 }
 
-type Status = { busy?: boolean; email?: string; error?: string };
+type Status = { busy?: boolean; email?: string; error?: string; deleted?: boolean };
 let state: Status = {};
 let token = '';
 let expiration: number | undefined;
@@ -87,7 +92,21 @@ export function subscribe(listener: () => void) {
 }
 export const snapshot = () => state;
 
-export async function socialRequest(operation: 'social_state' | 'social_action' | 'social_profile' | 'shelf_publish' | 'shelf_remove' | 'shelf_action' | 'shelf_list', body: object): Promise<unknown> {
+const limits = new Map([
+  ['friend_limit', 'O limite é de 200 amigos por conta. Uma das contas atingiu esse limite.'],
+  ['request_limit', 'Você atingiu o limite de 30 pedidos de amizade por dia. Tente novamente após 00h UTC.'],
+  ['shelf_limit', 'Você pode manter até 20 coleções publicadas. Atualize uma coleção existente ou remova uma publicação.'],
+  ['reader_limit', 'Cada coleção aceita até 50 leitores, incluindo convites pendentes. Revise os destinatários.'],
+  ['invite_limit', 'O limite é de 100 convites de leitura por dia. Reduza a lista ou tente novamente após 00h UTC.'],
+]);
+
+function endSession(next: Status) {
+  clearTimeout(expiration);
+  token = '';
+  update(next);
+}
+
+export async function socialRequest(operation: 'social_delete' | 'social_state' | 'social_action' | 'social_profile' | 'shelf_publish' | 'shelf_remove' | 'shelf_action' | 'shelf_list', body: object): Promise<unknown> {
   const active = token;
   if (!active) throw new Error('Entre no Tomo Social.');
   let res: Response;
@@ -100,11 +119,29 @@ export async function socialRequest(operation: 'social_state' | 'social_action' 
   } catch {
     throw new Error('Sem confirmação do servidor. Atualize a aba Social antes de tentar novamente.');
   }
-  if (res.status === 401 || res.status === 403 || token !== active) throw new Error('Sessão inválida. Entre novamente.');
-  if (!res.ok) throw new Error('O servidor não confirmou a operação. Atualize a aba Social.');
+  if (token !== active) throw new Error('Sessão encerrada.');
+  if (res.status === 401 || res.status === 403) {
+    const error = 'Sessão social encerrada ou acesso indisponível. Entre novamente.';
+    endSession({ error });
+    throw new Error(error);
+  }
+  if (res.status === 429) throw new Error('Muitas tentativas. Aguarde um pouco antes de tentar novamente.');
+  if (!res.ok) {
+    const failure = await res.json().catch(() => null);
+    const limit = failure?.code === 'P0001' && limits.get(failure.message);
+    throw new Error(limit || 'O servidor não confirmou a operação. Atualize a aba Social.');
+  }
   const data: unknown = await res.json();
   if (token !== active) throw new Error('Sessão encerrada.');
   return data;
+}
+
+export async function deleteSocialAccount(confirmation: string) {
+  if (confirmation !== 'EXCLUIR') throw new Error('Digite EXCLUIR para confirmar.');
+  const active = token;
+  const deleted = await socialRequest('social_delete', { confirmation });
+  if (token !== active || deleted !== true) throw new Error('O servidor não confirmou a exclusão.');
+  endSession({ deleted: true });
 }
 
 export async function signIn(extension: boolean) {
@@ -115,10 +152,7 @@ export async function signIn(extension: boolean) {
     const verifier = encode(crypto.getRandomValues(new Uint8Array(48)));
     const session = await exchange(await getCode(verifier, extension), verifier);
     token = session.token;
-    expiration = window.setTimeout(() => {
-      token = '';
-      update({ error: 'Sessão encerrada. Entre novamente para usar o social.' });
-    }, session.duration);
+    expiration = window.setTimeout(() => endSession({ error: 'Sessão encerrada. Entre novamente para usar o social.' }), session.duration);
     update({ email: session.email });
   } catch (error) {
     update({ error: error instanceof Error && !(error instanceof TypeError) && !(error instanceof DOMException)
@@ -129,9 +163,7 @@ export async function signIn(extension: boolean) {
 export async function signOut() {
   if (!token) return;
   const authorization = 'Bearer ' + token;
-  token = '';
-  clearTimeout(expiration);
-  update({ busy: true });
+  endSession({ busy: true });
   try {
     const res = await fetch(endpoint + 'logout', {
       method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store',
