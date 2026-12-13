@@ -231,16 +231,20 @@ function normalizeForMatch(text: string): string {
     .trim();
 }
 
+function seriesPathSegments(u: URL): string[] {
+  const cleanedPath = u.pathname
+    .toLowerCase()
+    .replace(/\/(?:cap(?:itulo)?|chapter|chap|ch|ep(?:isodio)?|c)[-_./]?\d+(?:[.,]\d+)?.*$/i, '')
+    .replace(/[-_](?:cap(?:itulo)?|chapter|chap|ch|ep)[-_]?\d+(?:[.,]\d+)?.*$/i, '')
+    .replace(/\/+$/, '');
+
+  return cleanedPath.split('/').filter(Boolean);
+}
+
 function extractSeriesBasePath(rawUrl: string): string | null {
   try {
     const u = new URL(rawUrl);
-    const cleanedPath = u.pathname
-      .toLowerCase()
-      .replace(/\/(?:cap(?:itulo)?|chapter|chap|ch|ep(?:isodio)?|c)[-_./]?\d+(?:[.,]\d+)?.*$/i, '')
-      .replace(/[-_](?:cap(?:itulo)?|chapter|chap|ch|ep)[-_]?\d+(?:[.,]\d+)?.*$/i, '')
-      .replace(/\/+$/, '');
-
-    const segments = cleanedPath.split('/').filter(Boolean);
+    const segments = seriesPathSegments(u);
     if (segments.length === 0) return null;
     if (segments.length === 1 && segments[0].length < 4) return null;
     return `${u.hostname.replace(/^www\./, '')}/${segments.join('/')}`;
@@ -277,13 +281,7 @@ const ROUTING_PREFIXES = new Set([
 export function extractSeriesSlug(rawUrl: string): string | null {
   try {
     const u = new URL(rawUrl);
-    const cleanedPath = u.pathname
-      .toLowerCase()
-      .replace(/\/(?:cap(?:itulo)?|chapter|chap|ch|ep(?:isodio)?|c)[-_./]?\d+(?:[.,]\d+)?.*$/i, '')
-      .replace(/[-_](?:cap(?:itulo)?|chapter|chap|ch|ep)[-_]?\d+(?:[.,]\d+)?.*$/i, '')
-      .replace(/\/+$/, '');
-
-    const segments = cleanedPath.split('/').filter(Boolean);
+    const segments = seriesPathSegments(u);
     if (segments.length === 0) return null;
 
     const meaningful = segments.filter((s) => !ROUTING_PREFIXES.has(s));

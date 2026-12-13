@@ -160,3 +160,8 @@ export function StatusBadge({
     </span>
   );
 }
+
+export const STATUS_DROPDOWN_OPTIONS = STATUS_OPTIONS.map(option => ({
+  ...option,
+  icon: <StatusIcon status={option.value} size={15} />,
+}));

@@ -19,8 +19,7 @@ import {
   type DropdownOption,
 } from '../components/SelectDropdown';
 import {
-  STATUS_OPTIONS,
-  StatusIcon,
+  STATUS_DROPDOWN_OPTIONS,
   TabCollectionIcon,
 } from '../components/ShelfIcons';
 import {
@@ -152,17 +151,6 @@ export function PopupApp() {
         icon: <TabCollectionIcon name={tab.icon} size={15} />,
       })),
     [tabs]
-  );
-
-  const statusOptions = useMemo<DropdownOption<ReadingStatus>[]>(
-    () =>
-      STATUS_OPTIONS.map((opt) => ({
-        value: opt.value,
-        label: opt.label,
-        tone: opt.tone,
-        icon: <StatusIcon status={opt.value} size={15} />,
-      })),
-    []
   );
 
   const handleToggleTheme = () => {
@@ -840,7 +828,7 @@ export function PopupApp() {
                 size="compact"
                 align="right"
                 value={status}
-                options={statusOptions}
+                options={STATUS_DROPDOWN_OPTIONS}
                 onChange={setStatus}
               />
             </div>

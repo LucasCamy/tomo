@@ -50,7 +50,7 @@ import {
 } from '../components/SelectDropdown';
 import {
   STATUS_OPTIONS,
-  StatusIcon,
+  STATUS_DROPDOWN_OPTIONS,
   TAB_ICON_OPTIONS,
   TabCollectionIcon,
   getNextReadingStatus,
@@ -422,17 +422,6 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
         icon: <TabCollectionIcon name={tab.icon} size={15} />,
       })),
     [tabs]
-  );
-
-  const statusDropdownOptions = useMemo<DropdownOption<ReadingStatus>[]>(
-    () =>
-      STATUS_OPTIONS.map((opt) => ({
-        value: opt.value,
-        label: opt.label,
-        tone: opt.tone,
-        icon: <StatusIcon status={opt.value} size={15} />,
-      })),
-    []
   );
 
   const deleteTabMoveOptions = useMemo<DropdownOption<string>[]>(() => {
@@ -1575,7 +1564,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
                 ariaLabel="Status de leitura"
                 align="right"
                 value={formStatus}
-                options={statusDropdownOptions}
+                options={STATUS_DROPDOWN_OPTIONS}
                 onChange={setFormStatus}
               />
             </div>

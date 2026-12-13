@@ -340,17 +340,13 @@ export interface SaveLinkInput {
   notes?: string;
 }
 
-export async function createSavedLink(input: SaveLinkInput): Promise<SavedLinkItem> {
+function prepareLink(input: SaveLinkInput, now: string): SavedLinkItem | null {
   const safeUrl = sanitizeHttpUrl(input.url);
-  if (!safeUrl) {
-    throw new Error('Informe um endereco http:// ou https:// valido.');
-  }
-
+  if (!safeUrl) return null;
   const domain = extractDomain(safeUrl);
   const cleanTitle = input.title.trim().slice(0, 180) || domain;
-  const now = new Date().toISOString();
 
-  const item: SavedLinkItem = {
+  return {
     id: createId('link'),
     tabId: input.tabId,
     title: cleanTitle,
@@ -365,17 +361,32 @@ export async function createSavedLink(input: SaveLinkInput): Promise<SavedLinkIt
     createdAt: now,
     updatedAt: now,
   };
+}
 
+async function storeLinks(items: SavedLinkItem[]) {
   const db = await openShelfDb();
   await new Promise<void>((resolve, reject) => {
     const tx = db.transaction(STORE_ITEMS, 'readwrite');
-    tx.objectStore(STORE_ITEMS).put(item);
+    const store = tx.objectStore(STORE_ITEMS);
+    for (const item of items) store.put(item);
     tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
   });
-
   broadcastShelfUpdate();
+}
+
+export async function createSavedLink(input: SaveLinkInput): Promise<SavedLinkItem> {
+  const item = prepareLink(input, new Date().toISOString());
+  if (!item) throw new Error('Informe um endereco http:// ou https:// valido.');
+  await storeLinks([item]);
   return item;
+}
+
+export async function createManySavedLinks(inputs: SaveLinkInput[]): Promise<number> {
+  const now = new Date().toISOString();
+  const items = inputs.map(input => prepareLink(input, now)).filter((item): item is SavedLinkItem => item !== null);
+  if (items.length) await storeLinks(items);
+  return items.length;
 }
 
 // Uma transação para a aba e todos os cartões. Nenhum identificador social é persistido.
@@ -404,49 +415,6 @@ export async function savePrivateCopy(title: string, links: { title: string; url
     tx.onabort = () => reject(new Error('Não foi possível salvar a cópia. Nenhum link foi gravado.'));
   });
   broadcastShelfUpdate();
-}
-
-export async function createManySavedLinks(inputs: SaveLinkInput[]): Promise<number> {
-  if (inputs.length === 0) return 0;
-  const db = await openShelfDb();
-  const now = new Date().toISOString();
-  const validItems: SavedLinkItem[] = [];
-
-  inputs.forEach((input) => {
-    const safeUrl = sanitizeHttpUrl(input.url);
-    if (!safeUrl) return;
-    const domain = extractDomain(safeUrl);
-    validItems.push({
-      id: createId('link'),
-      tabId: input.tabId,
-      title: input.title.trim().slice(0, 180) || domain,
-      url: safeUrl,
-      domain,
-      faviconUrl: sanitizeCoverSource(input.faviconUrl),
-      coverImage: sanitizeCoverSource(input.coverImage),
-      progressLabel: input.progressLabel?.trim().slice(0, 40) || undefined,
-      status: input.status ?? 'reading',
-      pinned: Boolean(input.pinned),
-      notes: input.notes?.trim().slice(0, 400) || undefined,
-      createdAt: now,
-      updatedAt: now,
-    });
-  });
-
-  if (validItems.length === 0) return 0;
-
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_ITEMS, 'readwrite');
-    const store = tx.objectStore(STORE_ITEMS);
-    for (const item of validItems) {
-      store.put(item);
-    }
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-
-  broadcastShelfUpdate();
-  return validItems.length;
 }
 
 export async function updateSavedLink(
