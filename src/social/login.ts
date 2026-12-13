@@ -87,6 +87,26 @@ export function subscribe(listener: () => void) {
 }
 export const snapshot = () => state;
 
+export async function socialRequest(operation: 'shelf_invite' | 'shelf_action' | 'shelf_list', body: object): Promise<unknown> {
+  const active = token;
+  if (!active) throw new Error('Entre no Tomo Social.');
+  let res: Response;
+  try {
+    res = await fetch(site + '/social/v1/' + operation, {
+      method:'POST', credentials:'omit', cache:'no-store', redirect:'error',
+      headers: { Authorization: 'Bearer ' + active, 'Content-Type':'application/json' },
+      body: JSON.stringify(body), signal: AbortSignal.timeout(10000)
+    });
+  } catch {
+    throw new Error('Sem confirmação do servidor. Atualize a aba Social antes de tentar novamente.');
+  }
+  if (res.status === 401 || res.status === 403 || token !== active) throw new Error('Sessão inválida. Entre novamente.');
+  if (!res.ok) throw new Error('O servidor não confirmou a operação. Atualize a aba Social.');
+  const data: unknown = await res.json();
+  if (token !== active) throw new Error('Sessão encerrada.');
+  return data;
+}
+
 export async function signIn(extension: boolean) {
   if (state.busy || token) return;
   if (!navigator.onLine) return update({ error: 'Conecte-se à internet para entrar. Sua estante funciona offline.' });

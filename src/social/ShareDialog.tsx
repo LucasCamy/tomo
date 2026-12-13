@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { snapshot, subscribe } from './login';
+import { invite } from './sharing';
 import { AlertCircle, CircleCheck, Copy, Eye, LockKeyhole } from 'lucide-react';
 import { ModalDialog } from '../components/ModalDialog';
 import type { CollectionTab, SavedLinkItem } from '../types/shelf';
@@ -12,6 +14,10 @@ export function ShareDialog({ tab, items, close }: Props) {
   const [preview, setPreview] = useState('');
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
+  const {email} = useSyncExternalStore(subscribe,snapshot);
+  const [recipient,setRecipient] = useState('');
+  const [sending,setSending] = useState(false);
+  const [sent,setSent] = useState(false);
   const textRef = useRef<HTMLPreElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   const previousStep = useRef(false);
@@ -41,9 +47,20 @@ export function ShareDialog({ tab, items, close }: Props) {
     catch { setError('Não foi possível copiar. Selecione o texto da prévia para copiar manualmente.'); }
   }
 
+  async function send() {
+    setError('');
+    setSending(true);
+    try {
+      await invite(recipient,reviewShare(name,draft));
+      setSent(true);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Não foi possível confirmar o convite.');
+    } finally { setSending(false); }
+  }
+
   return <ModalDialog open title={preview ? 'Prévia da coleção' : 'Preparar compartilhamento'}
-    onClose={close} footer={<>
-      <button className="btn btn-secondary" onClick={() => {
+    onClose={() => { if (!sending) close(); }} footer={sent ? <button className="btn btn-primary" onClick={close}>Concluir</button> : <>
+      <button className="btn btn-secondary" disabled={sending} onClick={() => {
         if (!preview) return close();
         setPreview(''); setCopied(false); setError('');
       }}>{preview ? 'Voltar' : 'Cancelar'}</button>
@@ -81,6 +98,17 @@ export function ShareDialog({ tab, items, close }: Props) {
           </div>)}
         </div>
       </>}
+      {preview && (sent ? <p role="status" className="share-success"><CircleCheck size={16}/> Convite criado para {recipient.trim()}. Acompanhe ou revogue em Social.</p>
+        : email ? <form className="private-shelf" onSubmit={event => { event.preventDefault(); if (!sending) void send(); }}>
+          <label className="field-group"><span className="field-label">E-mail Google do convidado</span>
+            <input className="text-input" type="email" required maxLength={254} value={recipient} disabled={sending}
+              onChange={e => { setRecipient(e.target.value); setError(''); }}/>
+          </label>
+          <p className="field-hint">Ao convidar, esta cópia vai para o servidor do Tomo. O convite aparece na aba Social da conta habilitada no piloto. Não enviamos e-mail. O leitor pode guardar os links.</p>
+          <button type="submit" className="btn btn-primary" disabled={sending || !recipient.trim()}>
+            <LockKeyhole size={15}/> {sending ? 'Enviando…' : 'Convidar para leitura'}
+          </button>
+        </form> : <p className="field-hint">Para convidar um leitor, entre em Contas e backup e escolha Social. A cópia em texto funciona sem conta.</p>)}
       {error && <p className="field-error" role="alert"><AlertCircle size={16}/>{error}</p>}
       {copied && <p className="share-success" role="status"><CircleCheck size={16}/> Copiado para a área de transferência.</p>}
     </div>

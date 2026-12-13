@@ -41,5 +41,7 @@ notify pgrst, 'reload schema';
 commit;`);
 } else if (process.argv[2] === 'login') {
   run(sql, readFileSync(new URL('../social/002_social_login.sql', import.meta.url),'utf8'));
-} else throw new Error('Use roles, schema ou login.');
+} else if (process.argv[2] === 'sharing') {
+  run(sql, readFileSync(new URL('../social/003_private_sharing.sql', import.meta.url),'utf8'));
+} else throw new Error('Use roles, schema, login ou sharing.');
 console.log('Etapa concluída', process.argv[2]);

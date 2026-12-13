@@ -2151,3 +2151,20 @@ textarea {
 .share-warning { color: var(--warning); margin-bottom: 10px; }
 .share-success { color: var(--success); margin: 0; font-size: 13px; }
 .share-draft svg { vertical-align: middle; }
+.private-shelf {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+}
+.private-shelf .field-group, .private-shelf .field-hint { margin: 0; }
+.private-shelf svg, .share-success svg { vertical-align: middle; }
+.private-shelf summary { cursor: pointer; font-weight: 600; }
+.private-shelf ul { padding-inline-start: 18px; margin-bottom: 0; }
+.private-shelf li { margin-block: 8px; }
+.private-shelf a { color: var(--action); text-underline-offset: .2em; }
+.share-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.share-actions h3 { margin: 0; }

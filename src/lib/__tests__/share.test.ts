@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { draftFor, reviewShare, shareText } from '../../social/preview';
+import { parseShelf, recipientHash } from '../../social/sharing';
+import { createHash } from 'node:crypto';
 import type { CollectionTab, SavedLinkItem } from '../../types/shelf';
 
 const tab: CollectionTab = {id:'private-tab',name:'Livros',icon:'folder',order:0,createdAt:'',updatedAt:''};
@@ -8,6 +10,19 @@ const item: SavedLinkItem = {
   url:'https://user:password@example.org/a?token=secret#person', coverImage:'private-image',
   faviconUrl:'private-icon',notes:'private-note',progressLabel:'12',createdAt:'',updatedAt:'',
 };
+
+describe('convites privados', () => {
+  it('normaliza o e-mail como no banco antes de criar o convite', async () => {
+    expect(await recipientHash(' Pilot@Example.ORG ')).toBe(createHash('sha256').update('pilot@example.org').digest('hex'));
+    await expect(recipientHash('invalido')).rejects.toThrow();
+  });
+  it('não mostra endereços antes do aceite e rejeita URLs executáveis', () => {
+    const row = {id:'a'.repeat(36), mine:false, pending:true, title:'Exemplo', count:1,
+      items:[{title:'Link',url:'javascript:alert(1)'}]};
+    expect(parseShelf(row).items).toEqual([]);
+    expect(() => parseShelf({...row,pending:false})).toThrow();
+  });
+});
 
 describe('prévia local de compartilhamento', () => {
   it('isola a aba e começa sem seleção', () => {

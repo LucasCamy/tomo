@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { PGlite } from '@electric-sql/pglite';
+import { createHash } from 'node:crypto';
 
 const [owner, guest, third, outside] = [1,2,3,4].map(n => '00000000-0000-4000-8000-00000000000' + n);
 const shelf = 'tomo_social.shared_shelves';
@@ -102,5 +103,59 @@ test('piloto privado em PostgreSQL descartável', async t => {
     assert.equal((await db.query('select id from tomo_social.participants where id=$1',[id])).rows.length,1);
     await db.exec('delete from tomo_private.invites');
     await assert.rejects(connect(),{code:'42501'});
+  });
+  await db.exec('alter table auth.sessions add column id uuid default gen_random_uuid()');
+  await db.exec(await readFile(new URL('003_private_sharing.sql',import.meta.url),'utf8'));
+  const addr = id => id+'@example.org';
+  const digest = id => createHash('sha256').update(addr(id)).digest('hex');
+  for (const id of [owner,guest,third]) {
+    await db.query('update auth.users set email=$2,email_confirmed_at=now() where id=$1',[id,addr(id)]);
+    await db.query("insert into tomo_private.invites values(decode($1,'hex'))",[digest(id)]);
+    await db.query("insert into auth.identities values($1,'google',$2)",[id,{email:addr(id),email_verified:true}]);
+    await db.query('insert into auth.sessions values($1,$1)',[id]);
+  }
+  const as = async id => {
+    await login(id);
+    await db.query("select set_config('request.jwt.claims',$1,false)",[JSON.stringify({session_id:id})]);
+  };
+  const rpc = async (query,params=[]) => (await db.query('select tomo_social.'+query+' as result',params)).rows[0].result;
+  const list = () => rpc('shelf_list()');
+  const send = (to=guest,data=entries) => rpc('shelf_invite($1,$2,$3)',[digest(to),'Teste',JSON.stringify(data)]);
+  const action = (id,op) => rpc('shelf_action($1,$2)',[id,op]);
+  await t.test('convite privado, aceite, leitura e revogação',async()=>{
+    await as(owner);
+    assert.equal(await send(owner),false);
+    assert.equal(await send(guest,[{...entries[0],notes:'private'}]),false);
+    assert.equal(await send(),true);
+    assert.equal(await send(third),false);
+    const [{id}] = await list();
+    await as(third);
+    assert.deepEqual(await list(),[]);
+    assert.equal(await action(id,'accept'),false);
+    await as(guest);
+    await assert.rejects(read(id),{code:'42501'});
+    assert.deepEqual(await list(),[{id,title:'Teste',count:1,pending:true,mine:false,items:[]}]);
+    assert.equal(await action(id,'accept'),true);
+    assert.deepEqual((await list())[0].items,entries);
+    assert.equal(await action(id,'revoke'),false);
+    assert.equal(await action(id,'decline'),false);
+    await as(owner);
+    assert.equal(await action(id,'revoke'),true);
+    await as(guest);
+    assert.deepEqual(await list(),[]);
+    assert.equal(await action(id,'accept'),false);
+  });
+  await t.test('recusa elimina a cópia e uma sessão encerrada perde acesso',async()=>{
+    await as(owner);
+    assert.equal(await send(),true);
+    const [{id}] = await list();
+    await as(guest);
+    assert.equal(await action(id,'decline'),true);
+    await as(owner);
+    assert.deepEqual(await list(),[]);
+    await db.exec("select set_config('request.jwt.claims','{}',false)");
+    await assert.rejects(list(),{code:'42501'});
+    await login(null);
+    await assert.rejects(list(),{code:'42501'});
   });
 });
