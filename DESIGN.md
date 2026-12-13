@@ -17,6 +17,8 @@ Em vez de uma lista cinza de favoritos ou dezenas de abas abertas consumindo mem
 
 ---
 
+Na PWA, o acesso à instalação fica sob a marca Tomo. O painel App mostra a disponibilidade offline com ícone, cor e texto. A barra inferior respeita a área segura do dispositivo. A cor inicial do manifesto e do HTML acompanha o token escuro `--bg` antes do carregamento do tema.
+
 ## 2. Sistema de Tokens (`src/styles/tokens.css`) e Contraste WCAG AA
 
 Todos os valores de cor vivem exclusivamente em `src/styles/tokens.css`. Nenhum componente usa hex solto.

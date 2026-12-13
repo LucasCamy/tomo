@@ -10,7 +10,12 @@ Tudo fica salvo **100% no seu proprio computador** (`IndexedDB` local), sem cont
 
 ## Estante web local
 
-Acesse [Tomo Web](https://tomo.cloudlane.com.br/) sem login. Para rodar localmente, siga as instruções abaixo.
+Acesse [Tomo Web](https://tomo.cloudlane.com.br/) sem login. Com internet, toque em **Instalar app** sob o nome Tomo. Aguarde **Pronto para uso offline** e confirme a instalação.
+
+- **Android** — Se o botão de instalação não aparecer no painel, abra o menu do Chrome e escolha **Adicionar à tela inicial** ou **Instalar aplicativo**.
+- **iPhone e iPad** — No Safari, use **Compartilhar → Adicionar à Tela de Início**. Se aparecer a opção de abrir como app da web, mantenha-a ativa e toque em **Adicionar**.
+
+Abra o ícone uma vez com internet e confira o estado pelo painel **App**. Sem rede, a estante, as capas incorporadas, a busca, o progresso e o JSON continuam disponíveis. Abrir os sites salvos requer conexão. Para receber uma atualização já baixada, feche todas as janelas do Tomo e abra novamente. O navegador pode remover o cache e os dados locais ao liberar espaço. Mantenha uma cópia do JSON fora do aplicativo.
 
 Após instalar as dependências com `npm ci`, rode `npm run dev` e abra a raiz do endereço exibido pelo Vite. Para testar o build de produção, rode `npm run build:web` e depois `npm run preview:web`. Abra [a prévia local](http://localhost:4174/). Sirva a pasta `dist-web/` via HTTP ou HTTPS.
 
@@ -18,7 +23,7 @@ Cada origem (protocolo, endereço e porta) e perfil do navegador tem seu própri
 
 A web permite criar coleções, cadastrar links, atualizar capítulos, pesquisar e usar o mesmo JSON da extensão. Capas incorporadas aparecem normalmente. URLs de imagens externas ficam preservadas no arquivo, sem carregamento automático na web. O backup em arquivo fixo depende do suporte do navegador. Captura de abas, auditoria de sites, popup, atalhos globais e atualização da extensão continuam exclusivos da extensão.
 
-O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. Instalação como PWA, Drive e recursos sociais estão no [plano de evolução](docs/plano-homelab.md).
+O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. A integração manual com o [Google Drive](docs/google-drive.md) está em teste, desativada por padrão. A sincronização automática e os recursos sociais continuam no [plano de evolução](docs/plano-homelab.md).
 
 ### Publicação da web
 
