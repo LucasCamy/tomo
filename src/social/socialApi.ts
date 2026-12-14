@@ -11,6 +11,7 @@ export type SocialState = {
   blocked: SocialProfile[];
 };
 
+export const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 export const validHandle = /^[a-z0-9_]{3,24}$/;
 export const cleanHandle = (value: string) => value.trim().replace(/^@/, '').toLowerCase();
 

@@ -1,3 +1,4 @@
+import { InteractionBar, InteractionList } from './Interactions';
 import { type Ref, useCallback, useEffect, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck, Clock, ExternalLink, Eye, RefreshCw, ShieldOff, Star } from 'lucide-react';
 import { loadShelves, respond, type Action, type Shelf } from './sharing';
@@ -68,10 +69,12 @@ export function Shelves({ focusShelf, focusItem }: { focusShelf?: string; focusI
     {rows?.length === 0 && <p className="field-hint">Nenhum convite ou coleção por enquanto.</p>}
     {focusShelf && rows && !rows.some(row => row.id === focusShelf) &&
       <p role="status" className="share-warning"><CircleAlert size={16}/> Esta estante não está mais disponível.</p>}
-    {rows?.map(row => <ShelfCard key={row.id + '-' + row.revision} row={row} reload={() => void refresh()}
-      onNotice={setNotice}
-      cardRef={focusShelf === row.id ? focused : undefined}
-      initialItem={!located && focusShelf === row.id ? focusItem : undefined} />)}
+    <InteractionList rows={rows}>
+      {rows?.map(row => <ShelfCard key={row.id + '-' + row.revision} row={row} reload={() => void refresh()}
+        onNotice={setNotice}
+        cardRef={focusShelf === row.id ? focused : undefined}
+        initialItem={!located && focusShelf === row.id ? focusItem : undefined} />)}
+    </InteractionList>
   </section>;
 }
 
@@ -117,6 +120,7 @@ export function ShelfCard({row, preview, reload, onNotice, cardRef, initialItem,
       {row.mine && !preview ? 'Minha publicação · '+row.id.slice(0,6) : row.pending ? 'Convite recebido' : 'Somente leitura'}
       {' · '}{row.count} {row.count === 1 ? 'link' : 'links'}
     </span>
+    {row.visibility === 'public' && <InteractionBar id={row.id} title={row.title}/>}
     {row.items.length > 0 && <details open={expandLinks || undefined}>
       <summary>Ver links</summary>
       <ul>{row.items.map(({title,url},index) => <li key={index}>

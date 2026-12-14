@@ -34,6 +34,14 @@ describe('Feed', () => {
     expect(request).toHaveBeenCalledWith('social_feed', { section: 'recommended', page: 0 });
   });
 
+  it.each(['following', 'favorites'] as const)('aceita apenas estantes públicas em %s', async section => {
+    request.mockResolvedValueOnce({items:[item], more:false});
+    expect(await loadFeed(section, 1)).toEqual({items:[item], more:false});
+    expect(request).toHaveBeenCalledWith('social_feed', {section, page:1});
+    request.mockResolvedValueOnce({items:[{...item, visibility:'friends'}], more:false});
+    await expect(loadFeed(section, 0)).rejects.toThrow();
+  });
+
   it('recusa estantes privadas ou por convite e recomendações exclusivas de amigos', async () => {
     for (const visibility of ['private', 'specific', 'friends', undefined]) {
       request.mockResolvedValueOnce({items: [{ ...item, visibility }], more: false});
@@ -89,6 +97,8 @@ describe('Feed', () => {
     expect(renderToStaticMarkup(<Feed active={false} openProfile={vi.fn()}/>)).toBe('');
     const html = renderToStaticMarkup(<Feed active openProfile={vi.fn()}/>);
     expect(html).toContain('Atividades');
+    expect(html).toContain('Seguindo');
+    expect(html).toContain('Favoritas');
     expect(html).toContain('Recomendações');
     expect(html).toContain('Carregando feed');
   });

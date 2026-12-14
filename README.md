@@ -4,7 +4,7 @@ Extensao para **Google Chrome**, **Microsoft Edge** e **Brave** (Manifest V3) cr
 
 A estante funciona sem conta. Seus dados ficam no navegador (IndexedDB). Exportar e importar JSON continua disponível com ou sem o Google. Para compartilhar mudanças entre dispositivos, ative o [Google Drive opcional](docs/google-drive.md) na extensão e na web com a mesma conta.
 
-> **Já usa o Tomo?** [Atualize na mesma pasta](#atualizar) ou [migre para o ID fixo com backup](docs/release-2.3.0.md#quero-migrar-para-o-id-fixo).
+> **Já usa o Tomo?** [Atualize na mesma pasta](#atualizar) ou [migre para o ID fixo com backup](docs/instalacao.md#quero-migrar-para-o-id-fixo).
 >
 > **Primeira instalação** · [**Baixe o pacote instalar na última versão**](https://github.com/LucasCamy/tomo/releases/latest)
 
@@ -25,7 +25,7 @@ Cada origem (protocolo, endereço e porta) e perfil do navegador tem seu própri
 
 A web permite criar coleções, cadastrar links, atualizar capítulos, pesquisar e usar o mesmo JSON da extensão. Capas incorporadas aparecem normalmente. URLs de imagens externas ficam preservadas no arquivo, sem carregamento automático na web. O backup em arquivo fixo depende do suporte do navegador. Captura de abas, auditoria de sites, popup, atalhos globais e atualização da extensão continuam exclusivos da extensão.
 
-O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). A [fase 5](docs/plano-homelab.md) já tem [infraestrutura privada](k8s/social/README.md) no homelab. O login social está na PWA e na extensão 2.3.0 com cadastro automático pelo Google. A versão 1.5.0 não inclui a aba Social.
+O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). A [fase 5](docs/plano-homelab.md) já tem [infraestrutura privada](k8s/social/README.md) no homelab. O login social está na PWA e na extensão com cadastro automático pelo Google. A versão 1.5.0 não inclui a aba Social.
 
 ### Entrar no Tomo Social
 
@@ -33,11 +33,17 @@ Abra **Social** no menu da estante e clique em **Entrar com Google**. Na PWA tam
 
 Crie um perfil com nome e @usuário. Em **Amigos**, digite o @usuário exato e envie um pedido. Em **Pedidos**, aceite, recuse ou cancele. Amigos atuais e futuros podem ler publicações para amigos. Remover a amizade encerra esse acesso e mantém os convites diretos. Bloquear revoga todos os convites e acessos entre vocês. Desbloquear não os restaura. Consulte a [decisão sobre perfis e amizades](docs/adr/0011-perfis-e-amizades.md).
 
-O login direto na extensão usa o ID fixo ou o ID legado autorizado. Se o seu ID for diferente, entre pelo [Tomo Web](https://tomo.cloudlane.com.br/) ou [migre com backup](docs/release-2.3.0.md#quero-migrar-para-o-id-fixo).
+O login direto na extensão usa o ID fixo ou o ID legado autorizado. Se o seu ID for diferente, entre pelo [Tomo Web](https://tomo.cloudlane.com.br/) ou [migre com backup](docs/instalacao.md#quero-migrar-para-o-id-fixo).
 
 Cada conta pode ter 200 amigos, enviar 30 pedidos de amizade e 100 convites de leitura por dia UTC e publicar 20 estantes com até 50 convites diretos e 2 MiB cada. Esses limites não alteram sua estante local. Consulte a [decisão sobre cadastro e proteção](docs/adr/0012-cadastro-social.md).
 
 Para apagar sua conta, vá a **Social → Editar perfil → Excluir conta social**. Se ainda não criou o perfil, use **Meu perfil**. Confira a conta exibida e leia os efeitos da exclusão antes de confirmar.
+
+## O que mudou na 2.4.0
+
+- No Social, abra uma estante pública para curtir, guardar nos favoritos ou seguir. Os totais de curtidas e seguidores ficam visíveis. Favoritos são privados.
+- No Feed, filtre as estantes seguidas e as favoritas. Seguir permite receber avisos de novas obras sem precisar adicionar o autor como amigo.
+- Recomendações passam a considerar sua interação com autores. A biblioteca local, a navegação e o progresso de leitura continuam privados.
 
 ## O que mudou na 2.3.0
 
@@ -152,9 +158,9 @@ Funciona no **Google Chrome**, **Brave**, **Microsoft Edge**, **Opera** e **Viva
 
 ## Atualizar sem perder o acesso à estante
 
-**O ID define qual arquivo baixar.** [Confira a tabela com os dois downloads e o passo a passo da 2.3.0](docs/release-2.3.0.md).
+**O ID define qual arquivo baixar.** [Confira a tabela com os dois downloads e o passo a passo](docs/instalacao.md).
 
-No painel da 2.3.0, escolha **Verificar nova versão**. Se houver uma versão mais recente e um ZIP compatível, o painel oferece o download. A extração é manual. Depois de substituir os arquivos na mesma pasta, marque **Já substituí os arquivos na pasta original** e use **Recarregar extensão**. Isso encerra a sessão social. Compare a versão e os totais ao reabrir. Na 2.2.0, após substituir os arquivos, clique em **Aplicar e recarregar extensao**. Se o painel fechar, use a seta de recarga no cartão do Tomo. Confira o [guia de atualização pelo painel](docs/release-2.3.0.md).
+A partir da 2.3.0, escolha **Verificar nova versão**. Se houver uma versão mais recente e um ZIP compatível, o painel oferece o download. A extração é manual. Depois de substituir os arquivos na mesma pasta, marque **Já substituí os arquivos na pasta original** e use **Recarregar extensão**. Isso encerra a sessão social. Compare a versão e os totais ao reabrir. Na 2.2.0, após substituir os arquivos, clique em **Aplicar e recarregar extensao**. Se o painel fechar, use a seta de recarga no cartão do Tomo. Confira o [guia de atualização pelo painel](docs/instalacao.md).
 
 1. No perfil em que usa o Tomo, abra a estante e **Exporte** o JSON. Guarde-o fora da pasta da extensão.
 2. Abra `chrome://extensions/`, consulte **Detalhes** do Tomo e confira a pasta da instalação. Anote o ID. Não clique em **Remover**.
@@ -166,7 +172,7 @@ Uma instalação pela loja ou em outra pasta pode receber outro ID. Trate-a como
 
 ## Sincronizar com o celular
 
-Na extensão 2.3.0, abra **Contas e backup → Drive → Conectar Google**. Confira a conta do perfil do Chrome e os totais, depois escolha **Ativar sincronização direta**. A extensão verifica alterações aproximadamente uma vez por minuto com o Chrome em execução. No celular, abra [Tomo Web](https://tomo.cloudlane.com.br/) e use **Contas e backup → Drive** com a mesma conta, sem código. A PWA precisa estar aberta e autorizada para atualizar a própria cópia.
+Na extensão, abra **Contas e backup → Drive → Conectar Google**. Confira a conta do perfil do Chrome e os totais, depois escolha **Ativar sincronização direta**. A extensão verifica alterações aproximadamente uma vez por minuto com o Chrome em execução. No celular, abra [Tomo Web](https://tomo.cloudlane.com.br/) e use **Contas e backup → Drive** com a mesma conta, sem código. A PWA precisa estar aberta e autorizada para atualizar a própria cópia.
 
 **Capas offline** ficam dentro da estante e do JSON. Para converter endereços de imagens antigas, use **Drive → Incorporar capas externas** no Chrome e confira os domínios pedidos. Se um site recusar o acesso, edite o cartão e escolha uma imagem do dispositivo.
 

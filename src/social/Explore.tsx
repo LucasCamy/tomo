@@ -1,3 +1,4 @@
+import { InteractionBar, InteractionList } from './Interactions';
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, BookOpen, CircleAlert, CircleUserRound, Globe, Library,
@@ -9,7 +10,7 @@ import type { SocialProfile } from './socialApi';
 import '../styles/explore.css';
 
 type OpenProfile = (handle: string, shelf?: string) => void;
-type Props = { active: boolean; openProfile: OpenProfile };
+type Props = { active: boolean; canInteract?: boolean; openProfile: OpenProfile };
 type Result = PublicShelf | SocialProfile;
 const firstPage = { term: '', page: 0 };
 
@@ -32,10 +33,11 @@ function ResultCard({ item, openProfile }: { item: Result; openProfile: OpenProf
     </button>
     {shelf && <button type="button" className="btn btn-secondary" aria-label={'Abrir estante ' + shelf.title}
       onClick={() => openProfile(author.handle, shelf.id)}><BookOpen size={16}/>Abrir estante</button>}
+    {shelf && <InteractionBar id={shelf.id} title={shelf.title}/>}
   </article>;
 }
 
-export function Explore({ active, openProfile }: Props) {
+export function Explore({ active, openProfile, canInteract }: Props) {
   const [section, setSection] = useState<ExploreSection>('shelves');
   const [queries, setQueries] = useState({ shelves: firstPage, people: firstPage });
   const [draft, setDraft] = useState('');
@@ -162,7 +164,9 @@ export function Explore({ active, openProfile }: Props) {
             : 'Ainda não há estantes públicas de outras pessoas.'}</>)}
     </p>
     {result && result.items.length > 0 && <div className="explore-grid">
-      {result.items.map(item => <ResultCard key={'id' in item ? item.id : item.handle} item={item} openProfile={openProfile}/>)}
+      <InteractionList rows={result.items} canInteract={canInteract}>
+        {result.items.map(item => <ResultCard key={'id' in item ? item.id : item.handle} item={item} openProfile={openProfile}/>)}
+      </InteractionList>
     </div>}
     {result && (query.page > 0 || result.more) && <nav className="explore-pages" aria-label="Páginas dos resultados">
       <button type="button" className="btn btn-secondary" disabled={!query.page} onClick={() => paginate(query.page - 1)}>

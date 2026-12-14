@@ -1,0 +1,30 @@
+.shelf-interactions { container-type: inline-size; width: 100%; min-width: 0; }
+.shelf-totals, .shelf-totals span, .shelf-toggles {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.shelf-totals {
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.shelf-toggles { margin-top: 8px; }
+.shelf-toggles .btn { padding-inline: 12px; font-size: 13px; flex: 0 1 auto; min-width: 0; }
+.shelf-toggles .btn[aria-pressed="true"] {
+  color: var(--action);
+  background: var(--action-soft);
+  border-color: var(--action);
+}
+@container (max-width: 360px) {
+  .shelf-toggles .btn {
+    flex: 1 1 0;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 12px;
+    padding-inline: 2px;
+    overflow-wrap: anywhere;
+  }
+}

@@ -1,14 +1,16 @@
+import { InteractionBar, InteractionList } from './Interactions';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowLeft, ArrowRight, BookOpen, CircleAlert, Globe, Library, LibraryBig, PencilLine,
+  ArrowLeft, ArrowRight, Bell, Bookmark, BookOpen, CircleAlert, Globe, Library, LibraryBig, PencilLine,
   RefreshCw, Sparkles, Star, Users, UsersRound,
 } from 'lucide-react';
-import { loadFeed, type FeedItem, type FeedPage, type FeedSection } from './feedApi';
+import { feedSections, loadFeed, type FeedItem, type FeedPage, type FeedSection } from './feedApi';
 import { ProfileAvatar } from './ProfileView';
 import '../styles/feed.css';
 
 type Props = {
   active: boolean;
+  canInteract?: boolean;
   openProfile: (handle: string, shelf?: string, visibility?: FeedItem['visibility']) => void;
 };
 const date = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
@@ -45,12 +47,24 @@ export function FeedCard({ item, visit }: { item: FeedItem; visit: (shelf: boole
         <BookOpen size={16}/>Abrir estante
       </button>
     </div>
+    {visibility === 'public' && <InteractionBar id={item.id} title={item.title}/>}
   </article>;
 }
 
-export function Feed({ active, openProfile }: Props) {
+const sections = {
+  friends: [Users, 'Amigos', 'Atividades dos seus amigos. Cada estante aparece uma vez, com a atualização mais recente.',
+    'Ainda não há publicações de amigos. Encontre pessoas em Explorar ou veja as recomendações.'],
+  following: [Bell, 'Seguindo', 'Siga uma estante pública para receber avisos quando o autor adicionar obras.',
+    'Você ainda não segue estantes públicas disponíveis. Toque em Seguir em uma publicação.'],
+  favorites: [Bookmark, 'Favoritas', 'Seu atalho para estantes públicas. Só você vê esta lista. Para guardar os links, salve uma cópia.',
+    'Nenhuma favorita disponível. Toque em Favoritar em uma estante pública.'],
+  recommended: [Sparkles, 'Recomendações', 'Estantes públicas sugeridas com base em interações sociais, destaques e novidades. Sua biblioteca local fica de fora.',
+    'Ainda não há estantes públicas de outras pessoas.'],
+} as const;
+
+export function Feed({ active, openProfile, canInteract }: Props) {
   const [section, setSection] = useState<FeedSection>('friends');
-  const [pages, setPages] = useState({ friends: 0, recommended: 0 });
+  const [pages, setPages] = useState({ friends: 0, following: 0, favorites: 0, recommended: 0 });
   const [result, setResult] = useState<FeedPage>();
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
@@ -58,7 +72,7 @@ export function Feed({ active, openProfile }: Props) {
   const heading = useRef<HTMLHeadingElement>(null);
   const feed = useRef<HTMLElement>(null);
   const page = pages[section];
-  const friends = section === 'friends';
+  const [, , description, empty] = sections[section];
   const loading = !result && !error;
 
   useEffect(() => {
@@ -126,30 +140,34 @@ export function Feed({ active, openProfile }: Props) {
         <button type="button" className="btn btn-ghost" disabled={loading}
           onClick={() => setRevision(previous => previous + 1)}><RefreshCw size={16}/>Atualizar</button>
       </div>
-      <nav className="social-tabs" aria-label="Conteúdo do feed">
-        <button type="button" className="btn" aria-pressed={friends} onClick={() => navigate('friends', pages.friends)}>
-          <Users size={16}/>Atividades
-        </button>
-        <button type="button" className="btn" aria-pressed={!friends} onClick={() => navigate('recommended', pages.recommended)}>
-          <Sparkles size={16}/>Recomendações
-        </button>
+      <nav className="social-tabs feed-tabs" aria-label="Conteúdo do feed">
+        {feedSections.map(key => {
+          const [Icon, label] = sections[key];
+          return <button key={key} type="button" className="btn" aria-pressed={key === section}
+            onClick={() => navigate(key, pages[key])}>
+            <Icon size={16}/>{label}
+          </button>;
+        })}
       </nav>
-      <p className="social-empty">{friends
-        ? 'Veja o que seus amigos publicaram ou atualizaram. Cada estante aparece uma vez, com a atividade mais recente.'
-        : 'Estantes públicas de autores variados, com prioridade para destaques e novidades. Sua biblioteca e seu histórico de leitura ficam de fora.'}</p>
+      <p className="social-empty">{!canInteract && (section === 'following' || section === 'favorites')
+        ? 'Crie seu perfil na área Social para seguir e favoritar estantes.' : description}</p>
     </div>
     {error && <p className="field-error" role="alert"><CircleAlert size={16}/> {error}</p>}
     {loading && <p role="status" className="feed-message"><RefreshCw size={16}/>Carregando feed…</p>}
     {result && !result.items.length && <p role="status" className="feed-message">
-      <BookOpen size={20}/>{page ? 'Não há mais estantes nesta página.' : friends
-        ? 'Ainda não há publicações de amigos. Encontre pessoas em Explorar ou veja as recomendações.'
-        : 'Ainda não há estantes públicas de outras pessoas.'}
+      <BookOpen size={20}/>{page ? 'Não há mais estantes nesta página.' : empty}
     </p>}
-    {result?.items.map(item => <FeedCard key={item.id} item={item} visit={shelf => {
-      location.current = { id: item.id, link: shelf ? 'shelf' : 'profile' };
-      if (shelf) openProfile(item.owner.handle, item.id, item.visibility);
-      else openProfile(item.owner.handle);
-    }}/>)}
+    <InteractionList rows={result?.items} canInteract={canInteract} onChange={row => {
+      if ((section === 'following' && !row.following) || (section === 'favorites' && !row.favorited)) {
+        setRevision(previous => previous + 1);
+      }
+    }}>
+      {result?.items.map(item => <FeedCard key={item.id} item={item} visit={shelf => {
+        location.current = { id: item.id, link: shelf ? 'shelf' : 'profile' };
+        if (shelf) openProfile(item.owner.handle, item.id, item.visibility);
+        else openProfile(item.owner.handle);
+      }}/>)}
+    </InteractionList>
     {(page > 0 || result?.more) && <nav className="feed-pages" aria-label="Páginas do feed">
       <button type="button" className="btn btn-secondary" disabled={!page || loading} onClick={() => navigate(section, page - 1)}>
         <ArrowLeft size={16}/>Anterior

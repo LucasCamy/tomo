@@ -258,6 +258,10 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
           disabled={busy} aria-expanded={editing}
           onClick={() => { switchTab(tab); setEditing(!editing); }}/>}
         <NotificationCenter inbox={inbox} disabled={busy || editing} visit={item => {
+          if (item.public && item.handle && item.shelf) {
+            openProfile(item.handle, item.shelf, 'public');
+            return;
+          }
           switchTab(item.kind === 'friend' ? 'requests' : 'shelves');
           setDestination(item);
           void refresh(true);
@@ -357,8 +361,8 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
         onClick={() => setReport('')}><Flag size={16} />Denunciar por @usuário</button>}
     </>}
     </>}
-    {tab === 'feed' && <Feed active={!viewing && !showForm} openProfile={openProfile}/>}
-    {tab === 'explore' && <Explore active={!viewing && !showForm} openProfile={openProfile}/>}
+    {tab === 'feed' && <Feed active={!viewing && !showForm} canInteract={!!profile} openProfile={openProfile}/>}
+    {tab === 'explore' && <Explore active={!viewing && !showForm} canInteract={!!profile} openProfile={openProfile}/>}
     {profile && report !== undefined && <Suspense fallback={<p role="status">Carregando…</p>}>
       <ReportDialog handle={report} self={profile.handle} close={sent => {
         setReport(undefined);

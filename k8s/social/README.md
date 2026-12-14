@@ -1,5 +1,9 @@
 # Operação do Supabase do Tomo
 
+## 2.4.0
+
+Após a 012 e o backup, execute `node scripts/provision-social.mjs interactions`. A 013 acrescenta tomo_private.shelf_interactions. Atualize o CronJob com `kubectl apply -f k8s/social/backup.yaml`, verifique as 19 tabelas e repita a cópia local antes de publicar.
+
 ## Atualização de 2.2.0 para 2.3.0
 
 Após a 011, faça o backup das 18 tabelas. Aplique `node scripts/provision-social.mjs feed` e confirme um novo backup. A 012 inclui dois campos em shared_shelves, o gatilho de atividade e a função social_feed. Use o mesmo CronJob. Em recuperação instale o esquema até a 012 antes de restaurar o dump da 2.3.0. Publique a web e o proxy antes da extensão.

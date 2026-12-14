@@ -1,6 +1,6 @@
 import { socialRequest } from './login';
 import { avatarPresets } from './profileApi';
-import { validHandle, type SocialProfile } from './socialApi';
+import { uuid, validHandle, type SocialProfile } from './socialApi';
 
 export type ExploreSection = 'people' | 'shelves';
 export type ExplorePage<T> = { items: T[]; more: boolean };
@@ -14,7 +14,6 @@ export type PublicShelf = {
 
 export const pageSize = 12;
 export const lastPage = 99;
-const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 const controls = /[\x00-\x1f\x7f]/;
 const invalidResponse = 'Não foi possível ler os resultados. Atualize e tente novamente.';
 

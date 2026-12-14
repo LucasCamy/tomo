@@ -43,6 +43,8 @@ A [fase 8](adr/0016-descoberta.md) permite pesquisar perfis e explorar estantes 
 
 A [fase 9](adr/0017-feed.md) mostra atividades de amigos e recomendações de publicações públicas.
 
+**Fase 10 · 2.4.0**. Interações com estantes públicas. Consulte as [notas](release-2.4.0.md).
+
 ## Compartilhamento privado
 
 O dono escolhe uma coleção, marca itens, revisa os títulos e endereços e escolhe os destinatários. Sinalizar parâmetros de URL que possam conter dados pessoais. Permitir editar a URL publicada sem mudar a privada. Não enviar notas, progresso, capturas, ícones, outras abas ou o JSON completo. Mostrar uma prévia exata antes de publicar.

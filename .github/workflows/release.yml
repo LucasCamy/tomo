@@ -52,6 +52,12 @@ jobs:
           test -f "release/tomo-chrome-instalar-$TAG.zip"
           if [ -f "docs/release-${TAG#v}.md" ]; then
             cp "docs/release-${TAG#v}.md" release/notas.md
+            if [ -f docs/instalacao.md ]; then
+              printf '\n\n' >> release/notas.md
+              grep -q "atualizar-$TAG.zip" docs/instalacao.md
+              grep -q "instalar-$TAG.zip" docs/instalacao.md
+              sed "s|/blob/main/|/blob/$TAG/|g" docs/instalacao.md >> release/notas.md
+            fi
           else
             echo '[Como instalar ou atualizar o Tomo sem perder seus links](https://github.com/LucasCamy/tomo#atualizar)' > release/notas.md
           fi

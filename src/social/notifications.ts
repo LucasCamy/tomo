@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { snapshot, socialRequest, subscribe } from './login';
-import { validHandle } from './socialApi';
+import { uuid, validHandle } from './socialApi';
 
 export const labels = {
   friend: 'enviou um pedido de amizade',
@@ -15,13 +15,13 @@ export type NotificationItem = {
   kind: keyof typeof labels;
   handle: string | null;
   shelf: string | null;
+  public?: boolean;
   item: number | null;
   read: boolean;
   createdAt: string;
 };
 
 const empty: NotificationItem[] = [];
-const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 
 function isNotification(value: unknown): value is NotificationItem {
   if (!value || typeof value !== 'object') return false;
@@ -30,6 +30,7 @@ function isNotification(value: unknown): value is NotificationItem {
     typeof n.kind === 'string' && Object.hasOwn(labels, n.kind) &&
     (n.handle === null || (typeof n.handle === 'string' && validHandle.test(n.handle))) &&
     (n.kind === 'friend' ? n.shelf === null : typeof n.shelf === 'string' && uuid.test(n.shelf)) &&
+    (n.public === undefined || n.public === false || (n.public === true && n.kind === 'update' && !!n.handle)) &&
     (n.item === null || (['comment', 'reply', 'reaction'].includes(n.kind) &&
       typeof n.item === 'number' && Number.isSafeInteger(n.item) && n.item >= 0)) &&
     typeof n.read === 'boolean' && typeof n.createdAt === 'string' && Number.isFinite(Date.parse(n.createdAt));

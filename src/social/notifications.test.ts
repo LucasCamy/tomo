@@ -21,6 +21,14 @@ describe('caixa de notificações do Tomo Social', () => {
     expect(readNotifications({ items: [], unread: 0 })).toEqual([]);
   });
 
+  it('distingue atualizações públicas de convites privados', () => {
+    const update = { ...notification, kind: 'update', public: true, item: null };
+    expect(readNotifications({items:[update], unread:1})).toEqual([update]);
+    for (const patch of [{handle:null}, {kind:'invite'}, {public:1}]) {
+      expect(() => readNotifications({items:[{...update, ...patch}], unread:1})).toThrow();
+    }
+  });
+
   it('confere o limite, a unicidade dos IDs e o total de pendências', () => {
     const items = Array.from({ length: 100 }, (_, i) => ({ ...notification, id: id(i) }));
     expect(readNotifications({ items, unread: 100 })).toHaveLength(100);

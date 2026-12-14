@@ -115,6 +115,7 @@ type SocialOperation =
   | 'social_delete' | 'social_state' | 'social_action' | 'social_profile' | 'social_report'
   | 'shelf_publish' | 'shelf_remove' | 'shelf_action' | 'shelf_list'
   | 'discussion_list' | 'discussion_action' | 'social_notifications' | 'social_mark_read'
+  | 'social_interactions' | 'social_set_interaction'
   | 'social_feed' | 'social_explore' | 'profile_view' | 'profile_edit' | 'shelf_visibility' | 'shelf_create' | 'shelf_update'
   | 'admin_dashboard' | 'admin_action';
 

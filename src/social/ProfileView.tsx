@@ -8,6 +8,7 @@ import {
   avatarPresets, editProfile, loadProfile, prepareAvatar, profileShelves, validPhoto,
   type ProfileData, type ProfileTab,
 } from './profileApi';
+import { InteractionList } from './Interactions';
 import { ShelfCard } from './Shelves';
 import type { SocialAction } from './socialApi';
 import '../styles/profile.css';
@@ -193,9 +194,11 @@ function ProfileContent(props: Props & { data: ProfileData; reload: () => void }
       {notice && <p className="social-success" role="status"><CircleCheck size={16}/> {notice}</p>}
       {missing && <p className="share-warning" role="status"><CircleAlert size={16}/> Esta estante mudou de visibilidade ou não está mais disponível. Volte à lista para atualizar os resultados.</p>}
       {!missing && !rows.length && <p className="social-empty">{empty}</p>}
-      {rows.map(row => <ShelfCard key={row.id + '-' + row.revision + '-' + preview} row={row}
-        cardRef={row.id === requested ? target : undefined} expandLinks={row.id === requested}
-        reload={reload} preview={preview} onNotice={setNotice}/>)}
+      <InteractionList rows={shelves} canInteract={!mine && !!props.self}>
+        {rows.map(row => <ShelfCard key={row.id + '-' + row.revision + '-' + preview} row={row}
+          cardRef={row.id === requested ? target : undefined} expandLinks={row.id === requested}
+          reload={reload} preview={preview} onNotice={setNotice}/>)}
+      </InteractionList>
     </section>
   </>;
 }

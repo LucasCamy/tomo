@@ -1,7 +1,8 @@
 import { lastPage, pageSize, readShelf, type ExplorePage, type PublicShelf } from './exploreApi';
 import { socialRequest } from './login';
 
-export type FeedSection = 'friends' | 'recommended';
+export const feedSections = ['friends', 'following', 'favorites', 'recommended'] as const;
+export type FeedSection = typeof feedSections[number];
 export type FeedItem = PublicShelf & {
   visibility: 'public' | 'friends';
   activity: 'published' | 'updated';
@@ -23,7 +24,7 @@ function readActivity(value: unknown, section: FeedSection): FeedItem {
 }
 
 export async function loadFeed(section: FeedSection, page: number): Promise<FeedPage> {
-  if ((section !== 'friends' && section !== 'recommended') || !Number.isInteger(page) ||
+  if (!feedSections.includes(section) || !Number.isInteger(page) ||
       page < 0 || page > lastPage) throw new Error('Página do feed inválida.');
   const data = await socialRequest('social_feed', { section, page }) as Partial<FeedPage> | null;
   if (!data || !Array.isArray(data.items) || data.items.length > pageSize ||
