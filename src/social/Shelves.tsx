@@ -1,3 +1,4 @@
+import { Collaboration } from './Collaboration';
 import { InteractionBar, InteractionList } from './Interactions';
 import { type Ref, useCallback, useEffect, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck, Clock, ExternalLink, Eye, RefreshCw, ShieldOff, Star } from 'lucide-react';
@@ -70,7 +71,7 @@ export function Shelves({ focusShelf, focusItem }: { focusShelf?: string; focusI
     {focusShelf && rows && !rows.some(row => row.id === focusShelf) &&
       <p role="status" className="share-warning"><CircleAlert size={16}/> Esta estante não está mais disponível.</p>}
     <InteractionList rows={rows}>
-      {rows?.map(row => <ShelfCard key={row.id + '-' + row.revision} row={row} reload={() => void refresh()}
+      {rows?.map(row => <ShelfCard key={row.id} row={row} reload={() => void refresh()}
         onNotice={setNotice}
         cardRef={focusShelf === row.id ? focused : undefined}
         initialItem={!located && focusShelf === row.id ? focusItem : undefined} />)}
@@ -89,14 +90,15 @@ type ShelfCardProps = {
 };
 
 export function ShelfCard({row, preview, reload, onNotice, cardRef, initialItem, expandLinks}: ShelfCardProps) {
-  const [confirm, setConfirm] = useState(false);
+  const [confirmRevision, setConfirm] = useState<number>();
+  const confirm = confirmRevision === row.revision;
   const [busy, setBusy] = useState(false);
   const [error,setError] = useState('');
 
   async function act(action: Action) {
     if (busy) return;
     setBusy(true);
-    setConfirm(false);
+    setConfirm(undefined);
     setError('');
     onNotice?.('');
     try {
@@ -117,7 +119,7 @@ export function ShelfCard({row, preview, reload, onNotice, cardRef, initialItem,
     {!row.mine && row.owner && <span className="field-hint">De {row.owner.name} (@{row.owner.handle})</span>}
     <span className={row.pending ? 'share-warning' : 'share-success'}>
       {row.pending ? <Clock size={14}/> : <Eye size={14}/>} {' '}
-      {row.mine && !preview ? 'Minha publicação · '+row.id.slice(0,6) : row.pending ? 'Convite recebido' : 'Somente leitura'}
+      {row.mine && !preview ? 'Minha publicação · '+row.id.slice(0,6) : row.pending ? 'Convite recebido' : row.visibility === 'specific' ? 'Estante recebida' : 'Somente leitura'}
       {' · '}{row.count} {row.count === 1 ? 'link' : 'links'}
     </span>
     {row.visibility === 'public' && <InteractionBar id={row.id} title={row.title}/>}
@@ -129,19 +131,22 @@ export function ShelfCard({row, preview, reload, onNotice, cardRef, initialItem,
       </li>)}</ul>
     </details>}
     {!preview && <>
-      {row.mine && <VisibilityControls row={row} reload={reload} onNotice={onNotice}/>}
-      {!row.pending && (!row.visibility || row.visibility === 'specific') &&
-        <Discussion row={row} initialItem={initialItem} />}
-      {!row.pending && <ShelfTools row={row} reload={reload}/>}
+      {!row.pending && <div className="shelf-controls">
+        {row.visibility === 'specific' && <Collaboration row={row} reload={reload}/>}
+        {(!row.visibility || row.visibility === 'specific') &&
+          <Discussion key={'discussion-' + row.revision} row={row} initialItem={initialItem}/>}
+        {row.mine && <VisibilityControls key={'visibility-' + row.revision} row={row} reload={reload} onNotice={onNotice}/>}
+        <ShelfTools key={'tools-' + row.revision} row={row} reload={reload}/>
+      </div>}
       {row.mine && confirm && <>
-        <p className="field-hint">A cópia e as conversas serão apagadas do Tomo. Quem já salvou links poderá mantê-los.</p>
+        <p className="field-hint">A publicação, o histórico e as conversas serão excluídos para todos. As cópias locais serão mantidas.</p>
         <div className="share-actions">
-          <button className="btn btn-secondary" onClick={() => setConfirm(false)}>Cancelar</button>
-          <button className="btn btn-primary" disabled={busy} onClick={() => void act('revoke')}>Confirmar revogação</button>
+          <button className="btn btn-secondary" onClick={() => setConfirm(undefined)}>Cancelar</button>
+          <button className="btn btn-danger" disabled={busy} onClick={() => void act('revoke')}><ShieldOff size={14}/>Excluir para todos</button>
         </div>
       </>}
-      {row.mine && !confirm && <button className="btn btn-secondary" disabled={busy} onClick={() => setConfirm(true)}>
-        <ShieldOff size={14}/> Excluir publicação para todos
+      {row.mine && !confirm && <button className="btn btn-secondary" disabled={busy} onClick={() => setConfirm(row.revision)}>
+        <ShieldOff size={14}/> Excluir publicação
       </button>}
       {!row.mine && row.pending && <div className="share-actions">
         <button disabled={busy} className="btn btn-secondary" onClick={() => void act('decline')}>Recusar</button>

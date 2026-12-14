@@ -51,6 +51,8 @@ A [fase 9](adr/0017-feed.md) mostra atividades de amigos e recomendações de pu
 
 **Fase 13 · 2.7.0**. Avisos em segundo plano. Consulte as [notas](release-2.7.0.md).
 
+**Fase 14 · 2.8.0**. Estantes colaborativas. Consulte as [notas](release-2.8.0.md).
+
 ## Compartilhamento privado
 
 O dono escolhe uma coleção, marca itens, revisa os títulos e endereços e escolhe os destinatários. Sinalizar parâmetros de URL que possam conter dados pessoais. Permitir editar a URL publicada sem mudar a privada. Não enviar notas, progresso, capturas, ícones, outras abas ou o JSON completo. Mostrar uma prévia exata antes de publicar.

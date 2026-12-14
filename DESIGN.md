@@ -84,3 +84,7 @@ Os atalhos de perfil, edição, notificações e administração usam ícones co
 ## Cores do perfil
 
 O perfil usa laranja padrão, verde, azul ou roxo. O destaque é local ao perfil e respeita o tema claro ou escuro de quem visita. A seleção inclui nome e indicador de estado. Contraste e fundos são conferidos diretamente nos tokens de ambos os temas por `npm run verify:contrast`. As cores de avisos, erros e ações globais permanecem independentes.
+
+## Ações sociais em telas pequenas
+
+Organize os comandos das estantes por largura de conteúdo, com quebra de linha e alvos de pelo menos 44 × 44 px. Preserve o nome da ação com o ícone. Em telas muito estreitas, o ícone pode ficar acima do nome. O painel aberto e os campos de edição usam a largura disponível. Abas de navegação mantêm colunas de tamanho uniforme.

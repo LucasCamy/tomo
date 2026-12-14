@@ -36,7 +36,6 @@
 @media (max-width: 640px) {
   .social-feed { gap: 12px; }
   .feed-shelf { padding: 12px; }
-  .feed-shelf .btn { width: 100%; }
   .feed-meta { gap: 6px 10px; }
   .feed-pages { gap: 8px; font-size: 12px; }
   .feed-pages .btn { padding-inline: 8px; font-size: 13px; gap: 4px; }
@@ -48,8 +47,4 @@
 }
 @container (max-width: 420px) {
   .social-feed .feed-tabs .btn { flex-direction: column; font-size: 12px; padding-inline: 2px; }
-}
-@container (max-width: 268px) {
-  .social-feed .feed-tabs { grid-template-columns: minmax(0, 1fr); }
-  .social-feed .feed-tabs .btn { flex-direction: row; }
 }

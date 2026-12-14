@@ -44,3 +44,17 @@ export function reviewShare(name: string, draft: ShareDraft[]): SharePreview {
 export function shareText(preview: SharePreview) {
   return [preview.title, ...preview.items.map(item => item.title + '\n' + item.url)].join('\n\n');
 }
+
+// Compare por conteúdo e multiplicidade. Uma simples reordenação não remove obras.
+export function replacedEntries(current: ShareEntry[], replacement: ShareEntry[]) {
+  const counts = new Map<string, number>();
+  const key = (item: ShareEntry) => JSON.stringify([item.url, item.title]);
+  for (const item of replacement) counts.set(key(item), (counts.get(key(item)) ?? 0) + 1);
+  return current.filter(item => {
+    const id = key(item);
+    const left = counts.get(id) ?? 0;
+    if (!left) return true;
+    counts.set(id, left - 1);
+    return false;
+  });
+}

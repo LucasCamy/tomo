@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { draftFor, reviewShare, shareText } from '../../social/preview';
+import { draftFor, replacedEntries, reviewShare, shareText } from '../../social/preview';
 import { parseShelf, recipientHash, recipients } from '../../social/sharing';
 import { createHash } from 'node:crypto';
 import type { CollectionTab, SavedLinkItem } from '../../types/shelf';
@@ -13,6 +13,12 @@ const item: SavedLinkItem = {
 };
 
 describe('convites privados', () => {
+  it('avisa o proprietário sobre contribuições removidas ou renomeadas na substituição', () => {
+    const a = {title:'Um', url:'https://example.org/1'};
+    const b = {title:'Dois', url:'https://example.org/2'};
+    expect(replacedEntries([a,b], [b,a])).toEqual([]);
+    expect(replacedEntries([a,a,b], [a,{...b,title:'Novo'}])).toEqual([a,b]);
+  });
   it('mistura amigos e e-mails, normaliza nomes e rejeita identificadores inválidos', async () => {
     const result = await recipients('@Ana_1, @ana_1; teste@example.org', 'eu@example.org');
     expect(result).toHaveLength(2);

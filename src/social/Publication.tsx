@@ -3,7 +3,7 @@ import { Check, CircleAlert, Globe, LockKeyhole, UserCheck, UsersRound } from 'l
 import { SelectDropdown } from '../components/SelectDropdown';
 import { loadShelves, publish, visibilityOptions, type Shelf, type Visibility } from './sharing';
 import { cleanHandle, getSocialState, validHandle, type SocialProfile } from './socialApi';
-import type { SharePreview } from './preview';
+import { replacedEntries, type SharePreview } from './preview';
 
 export function Addresses({ value, change }: { value:string; change:(next:string)=>void }) {
   const [friends, setFriends] = useState<SocialProfile[]>();
@@ -79,6 +79,7 @@ export function Publication({ copy, busy, setBusy, onSuccess, recipient }: {
   const invalid = direct && !validHandle.test(handle);
   const current = direct ? undefined : owned.find(row=>row.id===id);
   const audience = direct ? 'specific' : current ? current.visibility ?? 'specific' : visibility;
+  const changes = current && audience === 'specific' ? replacedEntries(current.items, copy.items) : [];
   const Icon = audienceIcons[audience];
   const disabled = busy || invalid || !confirmed || (!direct && !current && audience === 'specific' && !addresses.trim());
   useEffect(()=>{
@@ -106,6 +107,13 @@ export function Publication({ copy, busy, setBusy, onSuccess, recipient }: {
       }))]} onChange={value=>{if(!busy){setId(value);setConfirmed(false);setError('');}}}/>}
     {current ? <>
       <Audience visibility={audience}/>
+      {changes.length > 0 && <div role="status" className="field-hint">
+        <CircleAlert size={16}/> A prévia altera ou remove obras da publicação, inclusive possíveis contribuições de editores.
+        <details>
+          <summary>Revisar obras afetadas ({changes.length})</summary>
+          <ul>{changes.map(({title, url}, index) => <li key={index}>{title} · {url}</li>)}</ul>
+        </details>
+      </div>}
       <label className="share-choice">
       <input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/>
       Substituir o conteúdo de “{current.title}” por esta prévia e manter a visibilidade atual.

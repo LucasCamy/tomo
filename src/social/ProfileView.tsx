@@ -133,7 +133,7 @@ function ProfileContent(props: Props & { data: ProfileData; reload: () => void }
       {missing && <p className="share-warning" role="status"><CircleAlert size={16}/> Esta estante mudou de visibilidade ou não está mais disponível. Volte à lista para atualizar os resultados.</p>}
       {!missing && !rows.length && <p className="social-empty">{empty}</p>}
       <InteractionList rows={shelves} canInteract={!mine && !!props.self}>
-        {rows.map(row => <ShelfCard key={row.id + '-' + row.revision + '-' + preview} row={row}
+        {rows.map(row => <ShelfCard key={row.id + '-' + preview} row={row}
           cardRef={row.id === requested ? target : undefined} expandLinks={row.id === requested}
           reload={reload} preview={preview} onNotice={setNotice}/>)}
       </InteractionList>

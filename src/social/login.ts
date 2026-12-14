@@ -114,6 +114,7 @@ function endSession(next: Status) {
 
 type SocialOperation =
   | 'social_delete' | 'social_state' | 'social_action' | 'social_profile' | 'social_report'
+  | 'shelf_team' | 'shelf_change' | 'shelf_editor'
   | 'shelf_publish' | 'shelf_remove' | 'shelf_action' | 'shelf_list'
   | 'discussion_list' | 'discussion_action' | 'social_notifications' | 'social_mark_read'
   | 'social_push_settings' | 'social_push_save' | 'social_push_remove'

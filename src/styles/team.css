@@ -1,0 +1,84 @@
+.team-section {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 12px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.team-section p { margin: 0; line-height: 1.5; }
+.team-section > .btn { justify-self: start; }
+.team-section .btn { white-space: normal; min-width: 0; max-width: 100%; }
+.team-section .btn svg { flex: none; }
+.team-section summary { padding-block: 10px; }
+.team-list, .team-preview {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.team-list { max-height: min(48vh, 440px); overflow: auto; }
+.team-list:empty { display: none; }
+.team-row, .team-preview { padding: 12px; }
+.team-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.team-row > div:first-child { min-width: 0; flex: 1 1 190px; }
+.team-row + .team-row { border-top: 1px solid var(--line); }
+.team-section small { display: block; color: var(--muted); font-size: 12px; user-select: text; }
+.team-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.team-tools .btn { width: 44px; height: 44px; }
+.team-preview { user-select: text; }
+
+.shelf-controls { display: contents; }
+
+@media (max-width: 1023px) {
+  .social-area .private-shelf > .btn,
+  .shelf-controls > .discussion > .btn { justify-self: start; }
+  .social-area .private-shelf { container: publication / inline-size; }
+  .shelf-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .shelf-controls > * { min-width: 0; max-width: 100%; }
+  .shelf-controls > :is(details[open], div:has(> button[aria-expanded="true"]), p) {
+    flex: 0 0 100%;
+  }
+  .shelf-controls > div > .btn[aria-expanded="true"] {
+    border-color: var(--action);
+    background: var(--action-soft);
+    color: var(--action);
+  }
+  .social-area .private-shelf summary {
+    width: fit-content;
+    max-width: 100%;
+    font-size: 13px;
+    min-height: 44px;
+    padding-block: 12px;
+  }
+  .team-row > div:first-child { flex-basis: 110px; }
+  .team-section .reader-line, .team-section .share-actions { gap: 6px; }
+}
+
+@container publication (max-width: 292px) {
+  .social-area .shelf-controls > div > .btn[aria-expanded] {
+    padding-inline: 5px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .shelf-controls > div > .btn[aria-expanded] svg:last-child { display: none; }
+}
+
+@container publication (max-width: 232px) {
+  .social-area .shelf-controls > div > .btn[aria-expanded] {
+    flex-direction: column;
+    gap: 2px;
+  }
+}

@@ -1,5 +1,9 @@
 # Operação do Supabase do Tomo
 
+## 2.8.0
+
+Após o backup da 015 execute `node scripts/provision-social.mjs collaboration`. A migração 016 mantém os convites existentes como leitores e acrescenta atribuição, histórico e contadores de edição. Atualize o CronJob com `kubectl apply -f k8s/social/backup.yaml` e verifique as 22 tabelas e a sequência de ordenação do histórico no banco e na cópia protegida. Aplique o esquema completo antes de restaurar os dados. O serviço de avisos continua usando a imagem da 2.7.0.
+
 ## 2.7.0
 
 1. Faça o backup da 014. Execute `node scripts/provision-social.mjs push` e depois `node scripts/provision-push.mjs`. A configuração da assinatura e as inscrições dos navegadores são efêmeras e ficam fora das 19 tabelas do backup. Após restauração repita o provisionamento. Não registre senhas, inscrições ou chaves em logs.

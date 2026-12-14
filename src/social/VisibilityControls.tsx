@@ -59,7 +59,7 @@ export function VisibilityControls({ row, reload, onNotice }: Props) {
           ? 'Qualquer pessoa com login no Tomo poderá encontrar esta estante em Explorar e nas recomendações, ver e copiar os links.'
           : visibility === 'friends' ? 'Seus amigos atuais e futuros poderão ver a estante no feed e copiar os links.'
           : 'Somente você poderá consultar esta publicação.'}
-        {original === 'specific' && ' Os convites serão removidos e as conversas privadas ficarão inacessíveis. Para voltar a convidar, crie outra publicação.'}
+        {original === 'specific' && ' Os convites, as atribuições e o histórico de colaboração serão apagados. Você perderá a opção de restaurar links e as conversas privadas ficarão inacessíveis. Para voltar a convidar, crie outra publicação.'}
         {' '}Cópias já salvas serão mantidas.
       </div>}
       {error && <p className="field-error" role="alert"><CircleAlert size={16}/> {error}</p>}

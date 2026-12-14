@@ -168,9 +168,36 @@
   .social-card { padding: 16px; }
   .social-tabs { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .social-tabs .btn { font-size: 13px; gap: 5px; }
-  .social-target { flex-direction: column; align-items: stretch; gap: 8px; }
-  .social-controls { width: 100%; }
-  .social-controls .btn { flex: 1 0 auto; padding-inline: 10px; }
+  .social-target { gap: 6px; }
+  .social-area .btn:not(:where(.btn-icon, .account-action, .account-exit, .social-tabs .btn, .shelf-toggles .btn)) {
+    padding-inline: 9px;
+    font-size: 13px;
+    gap: 5px;
+  }
+  .social-area .btn, .social-area .private-shelf .btn {
+    min-width: 44px;
+    max-width: 100%;
+    min-height: 44px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .social-area .btn-icon { width: 44px; }
+  .social-area .social-target .btn { flex: 0 1 auto; }
+  .social-area .social-intro .btn { width: fit-content; }
+  .social-area .shelf-content > .btn,
+  .social-card:not(.social-row, .social-intro) > .btn { align-self: flex-start; }
+  .push-settings > .btn { justify-self: start; }
+  .social-area .modal-footer { gap: 6px; }
+  .social-area .social-tabs:has(> :nth-child(3):last-child) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .social-area .social-tabs:has(> :nth-child(3):last-child) .btn {
+    flex-direction: column;
+    font-size: 12px;
+    padding-inline: 1px;
+    gap: 4px;
+    position: relative;
+  }
   .social-intro { margin-top: 8px; padding-block: 28px; }
 }
 
@@ -190,7 +217,7 @@
 .social-target { flex-wrap: wrap; }
 .social-target .text-input { flex: 1 1 180px; }
 @media (max-width: 640px) {
-  .social-target .text-input { flex: none; }
+  .social-target .text-input { flex: 0 0 100%; }
 }
 
 

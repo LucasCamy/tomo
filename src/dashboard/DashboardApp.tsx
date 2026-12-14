@@ -117,6 +117,14 @@ type DensityMode = 'gallery' | 'compact';
 
 const VIEW_DENSITY_KEY = 'tomo_view_density';
 
+function SocialLabel({ unread }: { unread: number }) {
+  return <span>Social{unread > 0 && (
+    <span className="inbox-count" aria-label={unread + (unread === 1 ? ' notificação não lida' : ' notificações não lidas')}>
+      {unread > 99 ? '99+' : unread}
+    </span>
+  )}</span>;
+}
+
 const inExtension = isChromeExtensionEnv();
 const SocialArea = lazy(() => import('../social/SocialArea')
   .then(module => ({ default: module.SocialArea }))
@@ -952,7 +960,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
         <button type="button" className={socialOpen ? 'nav-tab is-active' : 'nav-tab'}
           aria-current={socialOpen ? 'page' : undefined} onClick={() => setSocialOpen(true)}>
           <UsersRound size={16} className="nav-tab-icon" aria-hidden="true" />
-          <span>Social{inbox.unread > 0 && <span className="inbox-count" aria-label={inbox.unread + " notificações não lidas"}>{inbox.unread}</span>}</span>
+          <SocialLabel unread={inbox.unread}/>
         </button>
         {tabs.map((tab) => (
           <button
@@ -1024,7 +1032,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
                   onClick={() => setSocialOpen(true)}>
                   <span className="nav-tab-main">
                     <UsersRound size={17} className="nav-tab-icon" aria-hidden="true" />
-                    <span>Social{inbox.unread > 0 && <span className="inbox-count" aria-label={inbox.unread + " notificações não lidas"}>{inbox.unread}</span>}</span>
+                    <SocialLabel unread={inbox.unread}/>
                   </span>
                 </button>
               </div>

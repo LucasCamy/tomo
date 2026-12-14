@@ -62,7 +62,7 @@
 @media (max-width: 640px) {
   .explore { gap: 12px; }
   .explore-search { flex-wrap: wrap; }
-  .explore-search .btn { flex: 1 1 auto; }
+  .explore-search .btn { flex: 0 1 auto; }
   .explore .social-tabs .btn { overflow-wrap: anywhere; }
   .explore-pages { gap: 8px; font-size: 12px; }
   .explore-pages .btn { padding-inline: 8px; font-size: 13px; gap: 4px; }

@@ -80,20 +80,6 @@
 .profile-list .private-shelf { margin: 0; scroll-margin-top: 120px; }
 .profile-list .private-shelf:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
 
-@media (max-width: 640px) {
-  .profile-card .social-controls .btn,
-  .profile-fields .social-controls .btn {
-    min-width: 0;
-    max-width: 100%;
-    flex: 1 1 auto;
-    font-size: 13px;
-    gap: 5px;
-    padding-inline: 8px;
-  }
-  .profile-tabs .btn { overflow-wrap: anywhere; }
-  .profile-tabs .btn:first-child:nth-last-child(3) { grid-column: 1 / -1; }
-}
-
 [data-accent="default"] { --profile-accent: var(--action); }
 [data-accent="green"] { --profile-accent: var(--success); }
 [data-accent="blue"] { --profile-accent: var(--profile-blue); }

@@ -59,6 +59,11 @@
   .admin-metrics > div { padding: 12px; }
   .admin-metrics dt { min-height: 34px; font-size: 12px; gap: 6px; }
   .admin-metrics dd { font-size: 22px; margin-top: 4px; }
-  .admin-tabs .btn:last-child { grid-column: 1 / -1; }
+  .admin-tabs .social-count {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    padding: 1px 4px;
+  }
   .admin-body nav .field-hint { order: -1; width: 100%; text-align: center; }
 }

@@ -39,6 +39,14 @@ Cada conta pode ter 200 amigos, enviar 30 pedidos de amizade e 100 convites de l
 
 Para apagar sua conta, vá a **Social → Editar perfil → Excluir conta social**. Se ainda não criou o perfil, use **Meu perfil**. Confira a conta exibida e leia os efeitos da exclusão antes de confirmar.
 
+## O que mudou na 2.8.0
+
+- No celular, os botões do Social ocupam o espaço do conteúdo. Ações próximas ficam lado a lado quando há espaço. Os painéis se expandem ao abrir.
+- Em **Social → Estantes**, abra **Colaboração** em uma publicação para **Pessoas específicas**. Depois que o convite for aceito, o proprietário pode tornar o leitor um editor e voltar atrás quando quiser.
+- Proprietários e editores podem adicionar, alterar e remover links da publicação. Confira os endereços antes de confirmar. Se a versão tiver mudado, atualize a estante antes de repetir a edição.
+- Consulte a autoria e o histórico recente. O proprietário pode recuperar itens removidos enquanto estiverem disponíveis. O histórico guarda até 50 eventos. A restauração inclui o título, o endereço e a autoria. Conversas removidas não são recuperadas.
+- Os convites existentes continuam com acesso de leitura. As alterações ficam na publicação social. Sua estante local, o JSON e o Google Drive continuam independentes.
+
 ## O que mudou na 2.7.0
 
 - No sino do Social, consulte o histórico e configure os avisos deste dispositivo. Escolha os tipos de atividade e a frequência. Autorize o navegador apenas se quiser receber alertas mesmo com a aba fechada.
@@ -112,7 +120,7 @@ Entre em **Social** e prepare a cópia em uma aba. **Selecionar todos** inclui t
 
 - Para criar uma publicação, escolha **Nova coleção privada** na prévia, use **Escolher amigos** ou informe @usuários de amigos e e-mails Google separados por vírgulas ou linhas e clique em **Convidar para leitura**. Os convites aparecem no Tomo na conta correspondente. Não há envio externo nem confirmação de que o endereço existe.
 - Para atualizar, prepare a seleção que vai substituir a anterior. Escolha **Atualizar** e o nome da publicação na prévia, confirme a substituição e clique em **Atualizar coleção**. Todos os leitores mantêm seus acessos.
-- Em **Social → Estantes → Gerenciar leitores**, adicione ou remova acessos individuais. **Excluir publicação para todos** remove a coleção e os convites.
+- Em **Social → Estantes → Gerenciar leitores**, adicione ou remova acessos individuais. **Excluir publicação → Excluir para todos** remove a coleção e os convites.
 - Depois de **Aceitar convite**, use **Ver links** ou **Salvar uma cópia**. Escolha todos ou parte dos links e o nome da nova aba. Essa aba é independente, inclusive após uma revogação. O Drive e o JSON passam a incluir os links salvos de acordo com as suas configurações.
 
 Consulte a [decisão sobre coleções e leitores](docs/adr/0010-colecoes-e-leitores.md).
@@ -215,7 +223,7 @@ Na extensão, abra **Contas e backup → Drive → Conectar Google**. Confira a 
     - *Usar esta imagem como capa no Tomo*
 - **Estante visual organizada por abas:**
   - Crie, renomeie, escolha icones e reordene quantas abas/colecoes quiser (`Mangas`, `Leituras & Estudos`, `Para ver depois`, etc.).
-  - **Controles no card:** alterne status de leitura (`Lendo -> Em dia -> Pausado -> Concluido`) em 1 clique sobre o emblema do card e use os botoes `-1` e `+1` na pilula de capitulo.
+  - **Controles no card:** alterne status de leitura (`Quero ler, Lendo, Em dia, Pausado, Concluído e Abandonado`) em 1 clique sobre o emblema do card e use os botoes `-1` e `+1` na pilula de capitulo.
   - **Guardar abas abertas:** importa varias abas abertas da janela do Chrome de uma so vez e fecha todas automaticamente.
   - Busca instantanea, filtros por status, ordenacao, modo Galeria ou Compacto e alternancia entre **Tema Escuro** e **Tema Claro**.
 - **Troca de dominio em massa ("Trocar Dominio"):**
