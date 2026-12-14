@@ -35,6 +35,11 @@ jobs:
           npm run verify:contrast
           npm test
 
+      - name: Validar migrações e permissões sociais
+        run: |
+          npm ci --prefix social
+          npm --prefix social test
+
       - name: Gerar pacote .zip pronto para Chrome
         run: npm run pack
 

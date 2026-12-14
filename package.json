@@ -11,7 +11,7 @@
     "build": "tsc -b && vite build",
     "pack": "npm run build && node scripts/pack-release.mjs",
     "preview": "vite preview --port 4173 --strictPort",
-    "test": "vitest run --exclude social/**",
+    "test": "vitest run src",
     "verify:contrast": "node scripts/verify-contrast.mjs",
     "generate:icons": "node scripts/generate-icons.mjs"
   },
