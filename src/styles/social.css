@@ -202,7 +202,7 @@
   align-items: center;
   gap: 8px;
 }
-.account-actions .account-action {
+.btn.account-action {
   position: relative;
   padding: 0;
   width: 44px;

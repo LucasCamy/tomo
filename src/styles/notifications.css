@@ -7,7 +7,7 @@
   color: var(--on-action);
   font: 700 12px/1.4 var(--font-data);
 }
-.inbox-list { display: grid; gap: 12px; min-width: 0; }
+.inbox-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; min-width: 0; }
 .inbox-row {
   display: flex;
   align-items: center;
@@ -37,3 +37,16 @@
 .inbox-open svg { flex: none; }
 .inbox-open small { display: block; color: var(--muted); font-weight: 500; }
 .inbox-error { color: var(--destructive); }
+
+.push-settings, .push-settings fieldset {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 10px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.push-settings p { margin: 0; line-height: 1.55; }
+.push-kinds { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%, 152px),1fr)); }
+.push-settings .btn, .inbox-list .btn { max-width: 100%; white-space: normal; min-height: 44px; height: auto; }

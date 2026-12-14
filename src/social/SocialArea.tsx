@@ -18,7 +18,6 @@ import {
   changeFriendship, cleanHandle, getSocialState, saveProfile, validHandle,
   type SocialAction, type SocialProfile, type SocialState,
 } from './socialApi';
-import '../styles/social.css';
 
 type Props = { onShare: (handle: string, reload?: () => void) => void; inbox: Inbox; extension: boolean; onBack: () => void };
 const AdminPanel = lazy(() => import('./AdminPanel'));

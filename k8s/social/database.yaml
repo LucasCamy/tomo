@@ -26,7 +26,7 @@ spec:
     - from:
         - podSelector:
             matchExpressions:
-              - {key: app, operator: In, values: [tomo-auth, tomo-rest, tomo-backup]}
+              - {key: app, operator: In, values: [tomo-auth, tomo-rest, tomo-backup, tomo-push]}
       ports: [{protocol: TCP, port: 5432}]
 ---
 apiVersion: apps/v1

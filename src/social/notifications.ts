@@ -53,11 +53,9 @@ export function useInbox(extension: boolean) {
   const session = useSyncExternalStore(subscribe, snapshot);
   const [items, setItems] = useState(empty);
   const [error, setError] = useState('');
-  const [desktop, setDesktop] = useState(false);
   const [saving, setSaving] = useState(false);
   const sequence = useRef(0);
   const port = useRef<chrome.runtime.Port | null>(null);
-  const seen = useRef<Set<string> | null>(null);
   const load = useCallback(async () => {
     if (!session.email || snapshot() !== session) return;
     const request = ++sequence.current;
@@ -73,10 +71,8 @@ export function useInbox(extension: boolean) {
 
   useEffect(() => {
     setItems(empty);
-    setDesktop(false);
     setError('');
     setSaving(false);
-    seen.current = null;
     if (!session.email) return;
     const check = () => {
       if (navigator.onLine && (extension || !document.hidden)) void load();
@@ -98,9 +94,6 @@ export function useInbox(extension: boolean) {
   const unread = items.filter(n => !n.read).length;
   useEffect(() => {
     if (!extension || !session.email || items === empty) return;
-    const previous = seen.current;
-    const notify = desktop && previous && items.some(n => !n.read && !previous.has(n.id));
-    seen.current = new Set(items.map(n => n.id));
     try {
       if (!port.current) {
         const channel = chrome.runtime.connect({ name: 'tomo-notifications' });
@@ -109,11 +102,11 @@ export function useInbox(extension: boolean) {
           if (port.current === channel) port.current = null;
         });
       }
-      port.current.postMessage({ unread, notify: !!notify });
+      port.current.postMessage({ unread });
     } catch {
       port.current = null;
     }
-  }, [items, unread, desktop, extension, session]);
+  }, [items, unread, extension, session]);
 
   async function mark(id: string | null) {
     if (saving || !session.email || session !== snapshot()) return false;
@@ -134,17 +127,5 @@ export function useInbox(extension: boolean) {
     }
   }
 
-  async function toggleDesktop() {
-    if (desktop) return setDesktop(false);
-    try {
-      const granted = await chrome.permissions.request({permissions: ['notifications']});
-      if (granted && session === snapshot()) {
-        setDesktop(true);
-        setError('');
-        return;
-      }
-    } catch { /* O navegador pode não oferecer alertas do sistema. */ }
-    if (session === snapshot()) setError('Os avisos do Chrome não foram autorizados.');
-  }
-  return { items, unread, error, load, mark, saving, desktop, toggleDesktop, extension };
+  return { items, unread, error, load, mark, saving, extension };
 }

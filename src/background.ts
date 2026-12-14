@@ -1,3 +1,4 @@
+import { handlePushCommand } from './social/pushDevice';
 import { extractOpenGraphFromTab } from './lib/pageMetadata';
 import { listenForWeb } from './sync/bridge';
 import { listenNative } from './sync/native';
@@ -180,20 +181,38 @@ chrome.runtime.onConnect.addListener(port => {
   }
 
   port.onDisconnect.addListener(() => update());
-  port.onMessage.addListener(({ unread, notify }) => {
-    if (!Number.isInteger(unread) || unread < 0 || unread > 100) return;
-    update(unread);
-    if (notify && unread) {
-      chrome.notifications?.create('tomo-social', {
-        type: 'basic', iconUrl: chrome.runtime.getURL('icons/icon-128.png'),
-        title: 'Tomo Social', message: 'Você tem novas notificações. Abra Social para consultar.',
-      }, () => { void chrome.runtime.lastError; });
-    }
+  port.onMessage.addListener(({ unread }) => {
+    if (Number.isInteger(unread) && unread >= 0 && unread <= 100) update(unread);
   });
 });
 
-chrome.notifications?.onClicked.addListener(id => {
-  if (id === 'tomo-social') void openOrFocusDashboard();
+const worker = self as unknown as {
+  registration: ServiceWorkerRegistration;
+  addEventListener(type:'push', handler:(event:{waitUntil(task:Promise<unknown>):void})=>void):void;
+  addEventListener(type:'notificationclick', handler:(event:{
+    notification:Notification; waitUntil(task:Promise<unknown>):void;
+  })=>void):void;
+};
+
+chrome.runtime.onMessage.addListener((message, sender, respond) => {
+  if (message?.type !== 'tomo-push' || sender.id !== chrome.runtime.id ||
+      sender.url?.split(/[?#]/)[0] !== chrome.runtime.getURL('dashboard.html')) return;
+  void handlePushCommand(worker.registration.pushManager, message.command)
+    .then(device => respond({ok:true, device}), () => respond({ok:false}));
+  return true;
+});
+
+worker.addEventListener('push', event => {
+  event.waitUntil(worker.registration.showNotification('Tomo Social', {
+    body:'Você tem novidades. Abra o Tomo para consultar.',
+    icon:chrome.runtime.getURL('icons/icon-128.png'), tag:'tomo-social',
+  }));
+});
+
+worker.addEventListener('notificationclick', event => {
+  if (event.notification.tag !== 'tomo-social') return;
+  event.notification.close();
+  event.waitUntil(openOrFocusDashboard(false, true));
 });
 
 async function syncTabActionBadge(tabId: number): Promise<void> {
@@ -394,18 +413,19 @@ async function showOnPageToast(
   }
 }
 
-async function openOrFocusDashboard(refreshExisting = false): Promise<void> {
+async function openOrFocusDashboard(refreshExisting = false, social = false): Promise<void> {
   const dashboardUrl = chrome.runtime.getURL('dashboard.html');
+  const target = dashboardUrl + (social ? '#social' : '');
   const existing = await chrome.tabs.query({ url: `${dashboardUrl}*` });
   if (existing.length > 0 && existing[0].id !== undefined) {
     if (refreshExisting) await chrome.tabs.reload(existing[0].id);
-    await chrome.tabs.update(existing[0].id, { active: true });
+    await chrome.tabs.update(existing[0].id, { active: true, ...(social ? {url:target} : {}) });
     if (existing[0].windowId !== undefined) {
       await chrome.windows.update(existing[0].windowId, { focused: true });
     }
     return;
   }
-  await chrome.tabs.create({ url: dashboardUrl });
+  await chrome.tabs.create({ url: target });
 }
 
 async function handleQuickSaveShortcut(closeAfter: boolean): Promise<void> {

@@ -39,6 +39,12 @@ Cada conta pode ter 200 amigos, enviar 30 pedidos de amizade e 100 convites de l
 
 Para apagar sua conta, vá a **Social → Editar perfil → Excluir conta social**. Se ainda não criou o perfil, use **Meu perfil**. Confira a conta exibida e leia os efeitos da exclusão antes de confirmar.
 
+## O que mudou na 2.7.0
+
+- No sino do Social, consulte o histórico e configure os avisos deste dispositivo. Escolha os tipos de atividade e a frequência. Autorize o navegador apenas se quiser receber alertas mesmo com a aba fechada.
+- Os alertas exibem uma mensagem genérica. Clique para abrir o Social e entre novamente quando necessário. A entrega depende de conexão, suporte do navegador e permissões do sistema.
+- A extensão mantém a permissão opcional. A PWA e o Chrome continuam funcionando sem alertas e sem conta.
+
 ## O que mudou na 2.6.0
 
 - Abra **Social → Meu perfil** para personalizar a capa e a cor, editar a foto e a biografia e conferir a prévia.
@@ -86,7 +92,7 @@ Consulte os [critérios de descoberta e privacidade](docs/adr/0016-descoberta.md
 
 - **Social → Estantes → Comentários** abre uma conversa para toda a estante ou para uma obra. Você pode responder, reagir, editar e excluir seus comentários, esconder spoilers e denunciar abusos. O dono pode desativar as conversas da publicação.
 - **Social → Notificações** reúne pedidos de amizade, convites, atualizações de estantes, comentários, respostas e reações. Abra um aviso para ir ao destino ou marque as notificações como lidas.
-- **Na extensão**, ative os avisos do Chrome se quiser recebê-los enquanto a aba do Tomo estiver aberta e a sessão social ativa. A permissão é opcional e a preferência vale só para a sessão. Em páginas salvas, o indicador de capítulo tem prioridade sobre o contador social.
+- **Na extensão e na PWA**, o sino do Social permite configurar mensagens em segundo plano por dispositivo. O contador na interface é atualizado durante a sessão. Em páginas salvas, o indicador de capítulo tem prioridade sobre o contador social.
 
 O login continua opcional. A estante local, o backup JSON e o Google Drive continuam independentes do Social.
 

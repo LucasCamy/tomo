@@ -15,4 +15,5 @@
 !web-public/
 !web-public/**
 !scripts/web-worker.js
+!scripts/verify-web.mjs
 !nginx.conf

@@ -1,11 +1,13 @@
 import { useInbox } from '../social/notifications';
-import { SocialArea } from '../social/SocialArea';
+import '../styles/social.css';
 import { SettingsDialog, useDashboardSettings } from './SettingsDialog';
 import { ReadingFields, ReadingFilters } from './ReadingFields';
 import { ReadingPanel } from './ReadingPanel';
 import { sanitizeTags } from '../lib/reading';
 import { filterShelf, itemsInTab, listTags, unsavedUrls, type ShelfSort } from './shelfSelectors';
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -116,6 +118,14 @@ type DensityMode = 'gallery' | 'compact';
 const VIEW_DENSITY_KEY = 'tomo_view_density';
 
 const inExtension = isChromeExtensionEnv();
+const SocialArea = lazy(() => import('../social/SocialArea')
+  .then(module => ({ default: module.SocialArea }))
+  .catch(() => ({ default: () => <main className="shelf-main">
+    <p role="alert" className="field-error"><AlertCircle size={16}/> O Social não carregou. Reabra o Tomo com internet.</p>
+    <button className="btn btn-secondary" onClick={() => window.location.reload()}>
+      <RefreshCw size={16}/> Recarregar
+    </button>
+  </main> })));
 
 interface DashboardProps {
   driveAttention?: boolean;
@@ -140,7 +150,25 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
   const [loading, setLoading] = useState(true);
   const [tabs, setTabs] = useState<CollectionTab[]>([]);
   const [items, setItems] = useState<SavedLinkItem[]>([]);
-  const [socialOpen, setSocialOpen] = useState(false);
+  const [socialOpen, setSocialOpen] = useState(() => window.location.hash === '#social');
+  useEffect(() => {
+    function openFromAlert() {
+      if (window.location.hash !== '#social') return;
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+      setSocialOpen(true);
+    }
+    function receive(event: MessageEvent) {
+      if (event.data?.type === 'tomo-open-social') setSocialOpen(true);
+    }
+    openFromAlert();
+    window.addEventListener('hashchange', openFromAlert);
+    const worker = inExtension ? undefined : navigator.serviceWorker;
+    worker?.addEventListener('message', receive);
+    return () => {
+      window.removeEventListener('hashchange', openFromAlert);
+      worker?.removeEventListener('message', receive);
+    };
+  }, []);
   function goToTab(id: string) {
     setSocialOpen(false);
     setActiveTabId(id);
@@ -1147,7 +1175,12 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
       </aside>
 
       {/* Area Principal da Estante */}
-      {socialOpen ? <SocialArea onShare={(handle, reload) => setShareTarget({handle, reload})} inbox={inbox} extension={inExtension} onBack={() => setSocialOpen(false)} /> : (
+      {socialOpen ? (
+        <Suspense fallback={<main className="shelf-main" role="status">Carregando o Social…</main>}>
+          <SocialArea onShare={(handle, reload) => setShareTarget({handle, reload})}
+            inbox={inbox} extension={inExtension} onBack={() => setSocialOpen(false)} />
+        </Suspense>
+      ) : (
       <main className="shelf-main">
         <div className="shelf-top-sticky">
           {bannerMsg ? (

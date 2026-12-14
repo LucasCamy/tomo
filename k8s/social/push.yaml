@@ -1,0 +1,39 @@
+# Substituir REVISION pelos primeiros sete caracteres do commit publicado no GHCR.
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: tomo-push, namespace: tomo}
+spec:
+  replicas: 1
+  revisionHistoryLimit: 2
+  minReadySeconds: 10
+  strategy: {type: Recreate}
+  selector:
+    matchLabels: {app: tomo-push}
+  template:
+    metadata:
+      labels: {app: tomo-push}
+    spec:
+      automountServiceAccountToken: false
+      imagePullSecrets: [{name: keel}]
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: push
+          image: ghcr.io/lucascamy/tomo-push:sha-REVISION
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 10m, memory: 40Mi}
+            limits: {cpu: 150m, memory: 128Mi}
+          env:
+            - {name: PGHOST, value: db}
+            - {name: PGUSER, value: tomo_push}
+            - {name: PGDATABASE, value: postgres}
+          envFrom:
+            - secretRef: {name: tomo-push}

@@ -1,3 +1,4 @@
+import { stopPush } from './pushDevice';
 import { stableId, legacyId } from '../lib/extensionIds';
 
 const site = 'https://tomo.cloudlane.com.br';
@@ -115,6 +116,7 @@ type SocialOperation =
   | 'social_delete' | 'social_state' | 'social_action' | 'social_profile' | 'social_report'
   | 'shelf_publish' | 'shelf_remove' | 'shelf_action' | 'shelf_list'
   | 'discussion_list' | 'discussion_action' | 'social_notifications' | 'social_mark_read'
+  | 'social_push_settings' | 'social_push_save' | 'social_push_remove'
   | 'social_interactions' | 'social_set_interaction'
   | 'social_feed' | 'social_explore' | 'profile_view' | 'profile_showcase' | 'shelf_visibility' | 'shelf_create' | 'shelf_update'
   | 'admin_dashboard' | 'admin_action';
@@ -155,6 +157,8 @@ export async function deleteSocialAccount(confirmation: string) {
   const deleted = await socialRequest('social_delete', { confirmation });
   if (token !== active || deleted !== true) throw new Error('O servidor não confirmou a exclusão.');
   endSession({ deleted: true });
+  // A exclusão já removeu o registro no servidor.
+  await stopPush(inExtension(), async () => true).catch(() => {});
 }
 
 export async function signIn(extension: boolean) {
@@ -173,9 +177,17 @@ export async function signIn(extension: boolean) {
   }
 }
 
+function inExtension() {
+  return typeof location !== 'undefined' && location.protocol === 'chrome-extension:';
+}
+
 export async function signOut() {
-  if (!token) return;
+  if (!token || state.busy) return;
   const authorization = 'Bearer ' + token;
+  update({ busy:true });
+  const warning = await stopPush(inExtension(), async endpoint =>
+    await socialRequest('social_push_remove', { endpoint }) === true
+  ).then(() => '', () => 'Saída concluída. Confira a permissão de avisos neste dispositivo.');
   endSession({ busy: true });
   try {
     const res = await fetch(endpoint + 'logout', {
@@ -183,7 +195,7 @@ export async function signOut() {
       headers: { Authorization: authorization }, signal: AbortSignal.timeout(8000)
     });
     if (!res.ok && res.status !== 401) throw new Error();
-    update({});
+    update(warning ? {error:warning} : {});
   } catch {
     update({ error: 'Você saiu nesta aba. O servidor não confirmou a saída. A sessão expira em até uma hora.' });
   }

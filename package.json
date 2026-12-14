@@ -1,12 +1,12 @@
 {
   "name": "tomo-extension",
   "private": true,
-  "version": "2.6.0",
+  "version": "2.7.0",
   "description": "Extensao Chrome local para organizar links e leituras por abas com capa automatica, progresso de capitulo e backup JSON.",
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build:web": "tsc -b && vite build --mode web",
+    "build:web": "tsc -b && vite build --mode web && node scripts/verify-web.mjs",
     "preview:web": "vite preview --mode web --port 4174 --strictPort",
     "build": "tsc -b && vite build",
     "pack": "npm run build && node scripts/pack-release.mjs",

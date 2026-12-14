@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test verify-permissions.mjs discussion.test.mjs notifications.test.mjs profiles.test.mjs discovery.test.mjs feed.test.mjs interactions.test.mjs showcase.test.mjs"
+    "test": "node --test verify-permissions.mjs discussion.test.mjs notifications.test.mjs profiles.test.mjs discovery.test.mjs feed.test.mjs interactions.test.mjs showcase.test.mjs push.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.3"

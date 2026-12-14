@@ -39,3 +39,26 @@ self.addEventListener('fetch', event => {
   if (!shell.has(path)) return;
   event.respondWith(caches.match(path, { cacheName }).then(hit => hit || fetch(request)));
 });
+
+// Os avisos não exibem dados privados e nunca abrem um destino recebido por push.
+self.addEventListener('push', event => {
+  event.waitUntil(self.registration.showNotification('Tomo Social', {
+    body: 'Você tem novidades. Abra o Tomo para consultar.',
+    icon: '/icons/icon-192.png', tag: 'tomo-social',
+  }));
+});
+
+self.addEventListener('notificationclick', event => {
+  if (event.notification.tag !== 'tomo-social') return;
+  event.notification.close();
+  event.waitUntil((async () => {
+    const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const app = windows.find(client => {
+      const url = new URL(client.url);
+      return url.origin === self.location.origin && ['/', '/index.html'].includes(url.pathname);
+    });
+    if (!app) return self.clients.openWindow('/#social');
+    app.postMessage({ type: 'tomo-open-social' });
+    return app.focus();
+  })());
+});
