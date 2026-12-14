@@ -71,7 +71,9 @@ spec:
                       -t tomo_social.participants -t tomo_social.shared_shelves -t tomo_private.readers \
                       -t tomo_private.profiles -t tomo_private.friendships -t tomo_private.blocks \
                       -t tomo_private.registration -t tomo_private.suspended -t tomo_private.daily_usage \
-                      -t tomo_private.admin_owner -t tomo_private.reports -t tomo_private.admin_audit -f pilot.dump
+                      -t tomo_private.admin_owner -t tomo_private.reports -t tomo_private.admin_audit \
+                      -t tomo_private.comments -t tomo_private.comment_reactions \
+                      -t tomo_private.discussion_usage -t tomo_private.notifications -f pilot.dump
                     pg_restore -l pilot.dump | grep 'TABLE DATA'
                     pg_restore -f /dev/null pilot.dump
                     sha256sum pilot.dump > SHA256SUMS

@@ -8,7 +8,7 @@ export const reasons = {
 } as const;
 
 export type ReportReason = keyof typeof reasons;
-export type AdminAction = 'suspend' | 'resume' | 'resolve';
+export type AdminAction = 'suspend' | 'resume' | 'resolve' | 'remove_comment';
 
 export type Account = {
   id: string;
@@ -20,6 +20,9 @@ export type Account = {
   shelves: number;
 };
 type Report = {
+  commentId?: string | null;
+  commentBody?: string | null;
+  commentSpoiler?: boolean;
   id: string;
   target: string;
   reporter: string;

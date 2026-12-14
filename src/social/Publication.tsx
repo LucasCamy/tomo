@@ -74,7 +74,7 @@ export function Publication({ copy, busy, setBusy, onSuccess }: {
       }))]} onChange={value=>{if(!busy){setId(value);setConfirmed(false);setError('');}}}/>}
     {current ? <label className="share-choice">
       <input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/>
-      Substituir o conteúdo de “{current.title}” por esta prévia e manter os convites e acessos atuais.
+      Substituir o conteúdo de “{current.title}” por esta prévia e manter os convites e acessos atuais. Obras removidas ou com endereço alterado ou repetido perdem suas conversas.
     </label> : <>
       <Addresses value={addresses} change={setAddresses}/>
       <p className="field-hint">O Tomo envia a cópia ao servidor e mostra o convite na área Social de cada destinatário. Não enviamos e-mail. Os leitores podem guardar os links.</p>

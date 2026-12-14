@@ -5,9 +5,11 @@ import { cleanHandle, validHandle } from './socialApi';
 import { reasons, reportProfile, type ReportReason } from './adminApi';
 import '../styles/admin.css';
 
-type Props = { handle: string; self: string; close: (sent: boolean) => void };
+type Props = { handle: string; close: (sent: boolean) => void } & (
+  { self: string; reportComment?: never } | { self?: never; reportComment: (reason: ReportReason) => Promise<void> }
+);
 
-export default function ReportDialog({ handle, self, close }: Props) {
+export default function ReportDialog({ handle, self, close, reportComment }: Props) {
   const [value, setValue] = useState(handle);
   const [reason, setReason] = useState<ReportReason>();
   const [error, setError] = useState('');
@@ -20,7 +22,8 @@ export default function ReportDialog({ handle, self, close }: Props) {
     setBusy(true);
     setError('');
     try {
-      await reportProfile(target, reason);
+      if (reportComment) await reportComment(reason);
+      else await reportProfile(target, reason);
       close(true);
     } catch (err) {
       setError((err as Error).message);
@@ -28,7 +31,7 @@ export default function ReportDialog({ handle, self, close }: Props) {
     }
   }
 
-  return <ModalDialog open title={handle ? 'Denunciar @' + handle : 'Denunciar usuário'}
+  return <ModalDialog open title={reportComment ? 'Denunciar comentário de @' + handle : handle ? 'Denunciar @' + handle : 'Denunciar usuário'}
     onClose={() => { if (!busy) close(false); }}
     footer={<>
       <button className="btn btn-secondary" disabled={busy} onClick={() => close(false)}>Cancelar</button>
@@ -49,7 +52,9 @@ export default function ReportDialog({ handle, self, close }: Props) {
             onChange={() => setReason(code as ReportReason)} />{label}
         </label>)}
       </fieldset>
-      <p className="field-hint">O administrador verá seu @usuário, a pessoa denunciada e o motivo. Para impedir o contato, use também a opção Bloquear.</p>
+      <p className="field-hint">{reportComment
+        ? 'O administrador verá o comentário denunciado, os dois @usuários e o motivo.'
+        : 'O administrador verá seu @usuário, a pessoa denunciada e o motivo. Para impedir o contato, use também a opção Bloquear.'}</p>
       {error && <p role="alert" className="field-error"><CircleAlert size={16} />{error}</p>}
     </div>
   </ModalDialog>;

@@ -35,6 +35,8 @@ A [fase 6.1](adr/0012-cadastro-social.md) libera o cadastro Google sem convite, 
 
 A [fase 6.2](adr/0013-administracao.md) inclui o painel na PWA e na extensão 1.9.0 com uma conta administradora e denúncias por motivo.
 
+As [fases 6.3 e 6.4](adr/0014-conversas.md) acrescentam conversas privadas por publicação e obra, moderação e notificações na extensão e na PWA 2.0.0.
+
 ## Compartilhamento privado
 
 O dono escolhe uma coleção, marca itens, revisa os títulos e endereços e escolhe os destinatários. Sinalizar parâmetros de URL que possam conter dados pessoais. Permitir editar a URL publicada sem mudar a privada. Não enviar notas, progresso, capturas, ícones, outras abas ou o JSON completo. Mostrar uma prévia exata antes de publicar.

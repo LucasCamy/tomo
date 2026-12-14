@@ -162,12 +162,46 @@ async function captureImageUrlInTabAsWebp(
   }
 }
 
+const inboxPorts = new Map<chrome.runtime.Port, number>();
+
+function socialBadge() {
+  return String(Math.max(0, ...inboxPorts.values()) || '');
+}
+
+chrome.runtime.onConnect.addListener(port => {
+  if (port.name !== 'tomo-notifications' || port.sender?.id !== chrome.runtime.id ||
+    port.sender.url?.split(/[?#]/)[0] !== chrome.runtime.getURL('dashboard.html')) return;
+
+  function update(count?: number) {
+    const before = socialBadge();
+    if (count === undefined) inboxPorts.delete(port);
+    else inboxPorts.set(port, count);
+    if (before !== socialBadge()) void syncActiveWindowBadges();
+  }
+
+  port.onDisconnect.addListener(() => update());
+  port.onMessage.addListener(({ unread, notify }) => {
+    if (!Number.isInteger(unread) || unread < 0 || unread > 100) return;
+    update(unread);
+    if (notify && unread) {
+      chrome.notifications?.create('tomo-social', {
+        type: 'basic', iconUrl: chrome.runtime.getURL('icons/icon-128.png'),
+        title: 'Tomo Social', message: 'Você tem novas notificações. Abra Social para consultar.',
+      }, () => { void chrome.runtime.lastError; });
+    }
+  });
+});
+
+chrome.notifications?.onClicked.addListener(id => {
+  if (id === 'tomo-social') void openOrFocusDashboard();
+});
+
 async function syncTabActionBadge(tabId: number): Promise<void> {
   try {
     const tab = await chrome.tabs.get(tabId);
     const safeUrl = tab.url ? sanitizeHttpUrl(tab.url) : null;
     if (!safeUrl) {
-      await chrome.action.setBadgeText({ text: '', tabId });
+      await chrome.action.setBadgeText({ text: socialBadge(), tabId });
       await chrome.action.setTitle({ title: DEFAULT_ACTION_TITLE, tabId });
       return;
     }
@@ -177,7 +211,7 @@ async function syncTabActionBadge(tabId: number): Promise<void> {
     const matched = findMatchingSavedItem({ title: rawTitle, url: safeUrl }, items);
 
     if (!matched) {
-      await chrome.action.setBadgeText({ text: '', tabId });
+      await chrome.action.setBadgeText({ text: socialBadge(), tabId });
       await chrome.action.setTitle({ title: DEFAULT_ACTION_TITLE, tabId });
       return;
     }
@@ -243,7 +277,7 @@ async function flashActionBadge(
       if (tabId !== undefined) {
         syncTabActionBadge(tabId).catch(() => {});
       } else {
-        chrome.action.setBadgeText({ text: '', tabId }).catch(() => {});
+        chrome.action.setBadgeText({ text: socialBadge(), tabId }).catch(() => {});
       }
     }, 2200);
   } catch {

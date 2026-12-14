@@ -1,0 +1,33 @@
+.discussion, .discussion-panel, .discussion-composer, .discussion-message, .discussion-thread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  min-width: 0;
+}
+.discussion-panel { margin: 0; padding: 0; border: 0; }
+.discussion-composer {
+  padding: 12px;
+  background: var(--subtle);
+  border-radius: var(--radius-md);
+}
+.discussion-composer textarea { width: 100%; }
+.discussion-check, .discussion-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.discussion-check { cursor: pointer; min-height: 36px; }
+.discussion-check input { accent-color: var(--action); }
+.discussion-actions .btn.btn-sm { padding-inline: 10px; }
+.discussion-actions .btn[aria-pressed="true"] {
+  background: var(--action-soft);
+  color: var(--action);
+  border-color: var(--action);
+}
+.discussion-actions .btn[aria-pressed="true"] svg { fill: currentColor; }
+.discussion-message { padding-block: 12px; border-top: 1px solid var(--line); }
+.discussion-message header { color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+.discussion-message strong { color: var(--ink); font-size: 14px; }
+.discussion-body { margin: 0; overflow-wrap: anywhere; line-height: 1.5; white-space: pre-wrap; }
+.discussion-replies { padding-inline-start: 12px; border-inline-start: 2px solid var(--line-strong); }

@@ -2,8 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck, Clock, ExternalLink, Eye, RefreshCw, ShieldOff } from 'lucide-react';
 import { loadShelves, respond, type Action, type Shelf } from './sharing';
 import { ShelfTools } from './ShelfTools';
+import { Discussion } from './Discussion';
 
-export function Shelves() {
+export function Shelves({ focusShelf, focusItem }: { focusShelf?: string; focusItem?: number | null }) {
+  const focused = useRef<HTMLElement>(null);
+  const [located, setLocated] = useState(false);
   const [rows,setRows] = useState<Shelf[]>();
   const [confirm,setConfirm] = useState('');
   const [busy,setBusy] = useState(false);
@@ -49,6 +52,12 @@ export function Shelves() {
       window.removeEventListener('online',reload);
     };
   },[busy,refresh]);
+  useEffect(() => {
+    if (!focusShelf || !rows || located) return;
+    setLocated(true);
+    focused.current?.focus({ preventScroll: true });
+    focused.current?.scrollIntoView({ block: 'start' });
+  }, [focusShelf, rows, located]);
   return <section className="sync-section" aria-label="Estantes privadas">
     <div className="share-actions">
       <h3 className="shortcuts-section-title">Estantes privadas</h3>
@@ -62,7 +71,10 @@ export function Shelves() {
       Para convidar alguém, abra uma aba da estante, escolha Preparar compartilhamento e revise os links.
     </p>}
     {rows?.length === 0 && <p className="field-hint">Nenhum convite ou coleção por enquanto.</p>}
-    {rows?.map(row => <article className="private-shelf" key={row.id}>
+    {focusShelf && rows && !rows.some(row => row.id === focusShelf) &&
+      <p role="status" className="share-warning"><CircleAlert size={16}/> Esta estante não está mais disponível.</p>}
+    {rows?.map(row => <article className="private-shelf" key={row.id}
+      ref={focusShelf === row.id ? focused : undefined} tabIndex={-1}>
       <strong>{row.title} · v{row.revision}</strong>
       {!row.mine && row.owner && <span className="field-hint">De {row.owner.name} (@{row.owner.handle})</span>}
       <span className={row.pending ? 'share-warning' : 'share-success'}>
@@ -77,9 +89,11 @@ export function Shelves() {
           <div className="field-hint">{url}</div>
         </li>)}</ul>
       </details>}
+      {!row.pending && <Discussion key={'conversation-' + row.revision} row={row}
+        initialItem={!located && focusShelf === row.id ? focusItem : undefined} />}
       {!row.pending && <ShelfTools key={row.revision} row={row} reload={()=>void refresh()}/>}
       {row.mine ? confirm === row.id ? <>
-        <p className="field-hint">A cópia será apagada do Tomo. Quem já salvou links poderá mantê-los.</p>
+        <p className="field-hint">A cópia e as conversas serão apagadas do Tomo. Quem já salvou links poderá mantê-los.</p>
         <div className="share-actions">
           <button className="btn btn-secondary" onClick={() => setConfirm('')}>Cancelar</button>
           <button className="btn btn-primary" disabled={busy} onClick={() => void refresh(row.id,'revoke')}>Confirmar revogação</button>

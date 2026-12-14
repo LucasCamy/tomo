@@ -17,6 +17,9 @@ function readAccountId() {
 function query(statement) {
   return run([...sql, '-qAt'], statement).trim();
 }
+if (command === 'admin' && query("select to_regclass('tomo_private.comments') is not null;") === 't') {
+  throw new Error('Não reaplique a migração 007 depois da 008.');
+}
 if (command === 'public' && query("select to_regclass('tomo_private.admin_owner') is not null;") === 't') {
   throw new Error('A fase 6.2 já está instalada. Não reaplique a migração 006.');
 }
@@ -78,6 +81,11 @@ grant select on tomo_private.readers to tomo_backup;`);
 } else if (command === 'admin') {
   run(sql, readFileSync(new URL('../social/007_admin.sql', import.meta.url), 'utf8'));
   run(sql, 'grant select on tomo_private.admin_owner, tomo_private.reports, tomo_private.admin_audit to tomo_backup;');
+} else if (command === 'discussions') {
+  for (const migration of ['008_discussion.sql', '009_notifications.sql']) {
+    run(sql, readFileSync(new URL('../social/' + migration, import.meta.url), 'utf8'));
+  }
+  run(sql, 'grant select on tomo_private.comments, tomo_private.comment_reactions, tomo_private.discussion_usage, tomo_private.notifications to tomo_backup;');
 } else if (command === 'owner') {
   const id = readAccountId();
   const confirmed = query(`insert into tomo_private.admin_owner(id)
@@ -95,7 +103,7 @@ grant select on tomo_private.readers to tomo_backup;`);
     throw new Error('A alteração não foi confirmada. Confira a conta.');
   }
 } else if (command !== 'status') {
-  throw new Error('Use roles, schema, login, sharing, collections, community, public, admin, owner, status, open, pause, suspend ou resume.');
+  throw new Error('Use roles, schema, login, sharing, collections, community, public, admin, discussions, owner, status, open, pause, suspend ou resume.');
 }
 if (['public', 'status', 'open', 'pause', 'suspend', 'resume'].includes(command)) {
   console.log(query(`select json_build_object(

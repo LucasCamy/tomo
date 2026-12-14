@@ -6,6 +6,8 @@ import {
 import { ModalDialog } from '../components/ModalDialog';
 import { deleteSocialAccount, signOut, snapshot, subscribe } from './login';
 import { SocialEntry } from './SocialEntry';
+import { NotificationCenter } from './NotificationCenter';
+import type { Inbox, NotificationItem } from './notifications';
 import { Shelves } from './Shelves';
 import {
   changeFriendship, cleanHandle, getSocialState, saveProfile, validHandle,
@@ -13,7 +15,7 @@ import {
 } from './socialApi';
 import '../styles/social.css';
 
-type Props = { extension: boolean; onBack: () => void };
+type Props = { inbox: Inbox; extension: boolean; onBack: () => void };
 const AdminPanel = lazy(() => import('./AdminPanel'));
 const ReportDialog = lazy(() => import('./AdminReportDialog'));
 const tabs = [
@@ -99,7 +101,8 @@ function DeleteAccountDialog({ email, close }: { email: string; close: () => voi
   </ModalDialog>;
 }
 
-function Community({ email }: { email: string }) {
+function Community({ email, inbox }: { email: string; inbox: Inbox }) {
+  const [destination, setDestination] = useState<NotificationItem>();
   const [state, setState] = useState<SocialState>();
   const [managing, setManaging] = useState(false);
   const [report, setReport] = useState<string>();
@@ -147,6 +150,7 @@ function Community({ email }: { email: string }) {
   }, [!!profile, tab, busy, loading, showForm, confirmation, error, report, managing]);
 
   function switchTab(next: Tab) {
+    setDestination(undefined);
     setTab(next);
     setEditing(false);
     setRecipient('');
@@ -226,6 +230,11 @@ function Community({ email }: { email: string }) {
         </div>
       </div>
       <div className="social-controls">
+        <NotificationCenter inbox={inbox} disabled={busy || editing} visit={item => {
+          switchTab(item.kind === 'friend' ? 'requests' : 'shelves');
+          setDestination(item);
+          void refresh(true);
+        }} />
         {canManage && <button className="btn btn-secondary" disabled={busy || loading}
           onClick={() => { switchTab('friends'); setManaging(true); }}>
           <ShieldCheck size={16} />Administração
@@ -292,7 +301,8 @@ function Community({ email }: { email: string }) {
       </button>
     </section>}
     {deleting && <DeleteAccountDialog email={email} close={() => setDeleting(false)} />}
-    {tab === 'shelves' && !editing && <div className="social-card"><Shelves /></div>}
+    {tab === 'shelves' && !editing && <div className="social-card"><Shelves key={destination?.id} focusShelf={destination?.shelf ?? undefined}
+      focusItem={destination && ['comment','reply','reaction'].includes(destination.kind) ? destination.item : undefined} /></div>}
     {profile && state && !showForm && <>
       {(tab === 'friends' || blocking) && <form className="social-card" onSubmit={event => {
         event.preventDefault();
@@ -341,7 +351,7 @@ function Community({ email }: { email: string }) {
   </>;
 }
 
-export function SocialArea({ extension, onBack }: Props) {
+export function SocialArea({ inbox, extension, onBack }: Props) {
   const { email } = useSyncExternalStore(subscribe, snapshot);
   return <main className="shelf-main social-area">
     <header className="shelf-top-sticky">
@@ -351,7 +361,7 @@ export function SocialArea({ extension, onBack }: Props) {
       </div>
     </header>
     <div className="shelf-content">
-      {email ? <Community key={email} email={email} /> : <SignInPanel extension={extension} />}
+      {email ? <Community inbox={inbox} key={email} email={email} /> : <SignInPanel extension={extension} />}
     </div>
   </main>;
 }

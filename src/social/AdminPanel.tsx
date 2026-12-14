@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   Activity, ArrowLeft, Ban, BookOpen, Check, ChevronLeft, ChevronRight, CircleAlert,
-  CircleCheck, Database, Flag, History, RefreshCw, Search, ShieldCheck, Users,
+  CircleCheck, Database, Flag, History, RefreshCw, Search, ShieldCheck, Trash2, Users,
 } from 'lucide-react';
 import { ModalDialog } from '../components/ModalDialog';
+import { DiscussionBody } from './DiscussionBody';
 import { cleanHandle } from './socialApi';
 import { getDashboard, moderate, pageSize, reasons, type AdminAction, type Dashboard } from './adminApi';
 import '../styles/admin.css';
@@ -14,6 +15,10 @@ const sections = [
   ['history', 'Histórico', History],
 ] as const;
 const actions = {
+  remove_comment: {
+    title: 'Remover comentário', event: 'Comentário removido', Icon: Trash2,
+    detail: 'A denúncia será resolvida e o comentário será apagado para todos. As respostas serão preservadas.',
+  },
   suspend: {
     title: 'Suspender', event: 'Conta suspensa', Icon: Ban,
     detail: 'As sessões sociais da conta serão encerradas. O acesso ao Social ficará suspenso até a reativação. A estante local e o Drive serão preservados.',
@@ -117,10 +122,14 @@ function Reports({ reports, decide }: Pick<Dashboard, 'reports'> & { decide: (de
       return <article className="social-row" key={report.id}>
         <div>
           <strong>{subject}</strong> · {reasons[report.reason]}
+          {report.commentBody && <DiscussionBody key={report.commentBody} body={report.commentBody} spoiler={report.commentSpoiler} />}
           <p className="field-hint">Enviada por @{report.reporter} em {dates.format(new Date(report.createdAt))}</p>
         </div>
         <div className="social-controls">
           <AccessButton id={report.target} subject={subject} suspended={report.suspended} self={report.self} decide={decide} />
+          {report.commentId && report.commentBody && <button className="btn btn-danger" onClick={() => decide({
+            action: 'remove_comment', target: report.id, subject: 'de ' + subject,
+          })}><Trash2 size={16} />Remover comentário</button>}
           <button className="btn btn-secondary" onClick={() => decide({
             action: 'resolve', target: report.id, subject: 'denúncia sobre ' + subject,
           })}><Check size={16} />Resolver</button>
@@ -216,7 +225,7 @@ export default function AdminPanel({ onClose }: { onClose: () => void }) {
     {decision && <ModalDialog open title={actions[decision.action].title + ' ' + decision.subject + '?'}
       onClose={() => setDecision(undefined)} footer={<>
         <button className="btn btn-secondary" onClick={() => setDecision(undefined)}>Cancelar</button>
-        <button className={decision.action === 'suspend' ? 'btn btn-danger' : 'btn btn-primary'}
+        <button className={decision.action === 'suspend' || decision.action === 'remove_comment' ? 'btn btn-danger' : 'btn btn-primary'}
           onClick={() => void load(query, decision)}>{actions[decision.action].title}</button>
       </>}>
       <p>{actions[decision.action].detail}</p>

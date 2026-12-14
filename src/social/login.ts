@@ -93,6 +93,8 @@ export function subscribe(listener: () => void) {
 export const snapshot = () => state;
 
 const limits = new Map([
+  ['discussion_limit', 'Limite de comentários ou reações atingido. Tente novamente após 00h UTC.'],
+  ['discussion_unavailable', 'Conversa indisponível. Atualize a estante e confira seu acesso.'],
   ['report_limit', 'Cada conta pode enviar até 5 denúncias em 24 horas. Tente novamente mais tarde.'],
   ['friend_limit', 'O limite é de 200 amigos por conta. Uma das contas atingiu esse limite.'],
   ['request_limit', 'Você atingiu o limite de 30 pedidos de amizade por dia. Tente novamente após 00h UTC.'],
@@ -110,6 +112,7 @@ function endSession(next: Status) {
 type SocialOperation =
   | 'social_delete' | 'social_state' | 'social_action' | 'social_profile' | 'social_report'
   | 'shelf_publish' | 'shelf_remove' | 'shelf_action' | 'shelf_list'
+  | 'discussion_list' | 'discussion_action' | 'social_notifications' | 'social_mark_read'
   | 'admin_dashboard' | 'admin_action';
 
 export async function socialRequest(operation: SocialOperation, body: object): Promise<unknown> {

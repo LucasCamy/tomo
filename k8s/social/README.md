@@ -1,5 +1,10 @@
 # Operação do Supabase do Tomo
 
+## Atualização de 1.9.0 para 2.0.0
+
+Com a 007 instalada, faça um backup antes de migrar. Rode `node scripts/provision-social.mjs discussions` para aplicar 008 e 009 e liberar leitura das quatro novas tabelas para backup. Atualize o CronJob com `kubectl apply -f k8s/social/backup.yaml` e valide novo dump com 18 tabelas, incluindo comments, comment_reactions, discussion_usage e notifications. Na recuperação instale o esquema da versão do dump antes de restaurar os dados. Publique o proxy e a web antes da extensão. Em caso de regressão, volte a imagem web mantendo as tabelas. Não reaplique a 007.
+
+
 ## Fase 6.2 · Administração no Tomo Web e na extensão
 
 1. Com a fase 6.1 ativa, valide um dump antes da alteração. Execute `node scripts/provision-social.mjs admin` para aplicar a 007 e conceder leitura ao papel de backup.
@@ -11,7 +16,7 @@ Na fase 5.3 usamos o namespace `tomo` do K3s. Os serviços são ClusterIP. A pol
 
 ## Cadastro pelo Google na fase 6.1
 
-Para atualizar a partir da 1.8.0, confira o contexto do K3s e faça um backup **com o CronJob anterior**. O CronJob atual exige também a migração 007. Aplique a 007 antes de atualizar o CronJob ou use a versão do CronJob correspondente à 006. O comando `public` instala a migração com o cadastro inicialmente pausado. Reaplicá-la preserva o estado escolhido. Não reaplique as fases antigas a um banco migrado.
+Para atualizar a partir da 1.8.0, confira o contexto do K3s e faça um backup **com o CronJob anterior**. O CronJob 2.0.0 exige migrações até a 009. Aplique a 007 antes de atualizar o CronJob ou use a versão do CronJob correspondente à 006. O comando `public` instala a migração com o cadastro inicialmente pausado. Reaplicá-la preserva o estado escolhido. Não reaplique as fases antigas a um banco migrado.
 
 ```powershell
 kubectl config current-context

@@ -1,3 +1,4 @@
+import { useInbox } from '../social/notifications';
 import { SocialArea } from '../social/SocialArea';
 import { SettingsDialog, useDashboardSettings } from './SettingsDialog';
 import { itemsInTab, unsavedUrls } from './shelfSelectors';
@@ -121,6 +122,7 @@ interface DashboardProps {
 }
 
 export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }: DashboardProps) {
+  const inbox = useInbox(inExtension);
   const [theme, setTheme] = useState<ThemeMode>(() => getInitialTheme());
   const [density, setDensity] = useState<DensityMode>(() => {
     try {
@@ -913,7 +915,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
         <button type="button" className={socialOpen ? 'nav-tab is-active' : 'nav-tab'}
           aria-current={socialOpen ? 'page' : undefined} onClick={() => setSocialOpen(true)}>
           <UsersRound size={16} className="nav-tab-icon" aria-hidden="true" />
-          <span>Social</span>
+          <span>Social{inbox.unread > 0 && <span className="inbox-count" aria-label={inbox.unread + " notificações não lidas"}>{inbox.unread}</span>}</span>
         </button>
         {tabs.map((tab) => (
           <button
@@ -985,7 +987,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
                   onClick={() => setSocialOpen(true)}>
                   <span className="nav-tab-main">
                     <UsersRound size={17} className="nav-tab-icon" aria-hidden="true" />
-                    <span>Social</span>
+                    <span>Social{inbox.unread > 0 && <span className="inbox-count" aria-label={inbox.unread + " notificações não lidas"}>{inbox.unread}</span>}</span>
                   </span>
                 </button>
               </div>
@@ -1136,7 +1138,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
       </aside>
 
       {/* Area Principal da Estante */}
-      {socialOpen ? <SocialArea extension={inExtension} onBack={() => setSocialOpen(false)} /> : (
+      {socialOpen ? <SocialArea inbox={inbox} extension={inExtension} onBack={() => setSocialOpen(false)} /> : (
       <main className="shelf-main">
         <div className="shelf-top-sticky">
           {bannerMsg ? (
