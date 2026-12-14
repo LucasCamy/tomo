@@ -39,7 +39,9 @@ As [fases 6.3 e 6.4](adr/0014-conversas.md) acrescentam conversas privadas por p
 
 As [fases 6.5 e 7](adr/0015-perfis-e-visibilidade.md) trazem navegação social sem recarregar listas a cada clique, perfis consultáveis por @usuário, convites entre duas pessoas e controle de audiência por publicação.
 
-A [fase 8](adr/0016-descoberta.md) permite pesquisar perfis e explorar estantes públicas com login. O feed continua como proposta.
+A [fase 8](adr/0016-descoberta.md) permite pesquisar perfis e explorar estantes públicas com login.
+
+A [fase 9](adr/0017-feed.md) mostra atividades de amigos e recomendações de publicações públicas.
 
 ## Compartilhamento privado
 

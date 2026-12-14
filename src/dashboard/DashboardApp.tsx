@@ -2403,7 +2403,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
         </div>
       </ModalDialog>
 
-      <SettingsDialog {...dialog} tabName={activeTabObj?.name} onOpenSocial={() => setSocialOpen(true)} />
+      <SettingsDialog {...dialog} exportBackup={handleExportBackup} tabName={activeTabObj?.name} onOpenSocial={() => setSocialOpen(true)} />
     </div>
   );
 }

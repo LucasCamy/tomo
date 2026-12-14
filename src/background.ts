@@ -394,10 +394,11 @@ async function showOnPageToast(
   }
 }
 
-async function openOrFocusDashboard(): Promise<void> {
+async function openOrFocusDashboard(refreshExisting = false): Promise<void> {
   const dashboardUrl = chrome.runtime.getURL('dashboard.html');
   const existing = await chrome.tabs.query({ url: `${dashboardUrl}*` });
   if (existing.length > 0 && existing[0].id !== undefined) {
+    if (refreshExisting) await chrome.tabs.reload(existing[0].id);
     await chrome.tabs.update(existing[0].id, { active: true });
     if (existing[0].windowId !== undefined) {
       await chrome.windows.update(existing[0].windowId, { focused: true });
@@ -697,7 +698,7 @@ async function consumePendingDashboardReopen(): Promise<void> {
     const ts = stored?.[REOPEN_DASHBOARD_STORAGE_KEY];
     if (typeof ts === 'number' && Date.now() - ts < 30_000) {
       await chrome.storage.local.remove(REOPEN_DASHBOARD_STORAGE_KEY);
-      await openOrFocusDashboard();
+      await openOrFocusDashboard(true);
     }
   } catch {
     // ignora falha de storage

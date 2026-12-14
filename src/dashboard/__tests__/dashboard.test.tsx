@@ -59,6 +59,6 @@ describe('navegação do painel', () => {
 
   it('exibe as ações exclusivas da extensão nos respectivos painéis', () => {
     expect(renderToStaticMarkup(<Dialog platform="extension" tab="audit" />)).toContain('Iniciar auditoria');
-    expect(renderToStaticMarkup(<Dialog platform="extension" tab="version" />)).toContain('Verificar nova versao');
+    expect(renderToStaticMarkup(<Dialog platform="extension" tab="version" />)).toContain('Verificar nova versão');
   });
 });

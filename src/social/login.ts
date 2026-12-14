@@ -1,6 +1,8 @@
+import { stableId, legacyId } from '../lib/extensionIds';
+
 const site = 'https://tomo.cloudlane.com.br';
 const endpoint = site + '/auth/v1/';
-const supportedIds = ['dimiioaaioepjhilifencdkphicimkah', 'dbeeajlbgjoljicnnoekfbjoofiagfco'];
+const supportedIds = [stableId, legacyId];
 const entryError = 'Entrada não concluída. Confira se o Google verificou seu e-mail e tente novamente mais tarde.';
 
 export function supportsSocialLogin(extension: boolean) {
@@ -113,7 +115,7 @@ type SocialOperation =
   | 'social_delete' | 'social_state' | 'social_action' | 'social_profile' | 'social_report'
   | 'shelf_publish' | 'shelf_remove' | 'shelf_action' | 'shelf_list'
   | 'discussion_list' | 'discussion_action' | 'social_notifications' | 'social_mark_read'
-  | 'social_explore' | 'profile_view' | 'profile_edit' | 'shelf_visibility' | 'shelf_create' | 'shelf_update'
+  | 'social_feed' | 'social_explore' | 'profile_view' | 'profile_edit' | 'shelf_visibility' | 'shelf_create' | 'shelf_update'
   | 'admin_dashboard' | 'admin_action';
 
 export async function socialRequest(operation: SocialOperation, body: object): Promise<unknown> {

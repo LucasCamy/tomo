@@ -12,8 +12,8 @@ export type PublicShelf = {
   owner: SocialProfile;
 };
 
-const pageSize = 12;
-const lastPage = 99;
+export const pageSize = 12;
+export const lastPage = 99;
 const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 const controls = /[\x00-\x1f\x7f]/;
 const invalidResponse = 'Não foi possível ler os resultados. Atualize e tente novamente.';
@@ -41,7 +41,7 @@ function readPerson(value: unknown): SocialProfile {
   return { handle: person.handle, name: person.name, avatar: person.avatar };
 }
 
-function readShelf(value: unknown): PublicShelf {
+export function readShelf(value: unknown): PublicShelf {
   const row = value as Partial<PublicShelf> | null;
   if (!row || typeof row.id !== 'string' || !uuid.test(row.id) || !validLabel(row.title, 80) ||
       typeof row.count !== 'number' || !Number.isSafeInteger(row.count) || row.count < 1 ||

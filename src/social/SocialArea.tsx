@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ArrowLeft, Ban, Bell, BookOpen, Check, CircleAlert, CircleCheck, Flag, LockKeyhole,
-  CircleUserRound, Compass, LogOut, Pencil, RefreshCw, Send, ShieldCheck, Trash2, UserMinus, UserPlus, Users, X,
+  CircleUserRound, Compass, Newspaper, LogOut, Pencil, RefreshCw, Send, ShieldCheck, Trash2, UserMinus, UserPlus, Users, X,
 } from 'lucide-react';
 import { ModalDialog } from '../components/ModalDialog';
 import { deleteSocialAccount, signOut, snapshot, subscribe } from './login';
 import { SocialEntry } from './SocialEntry';
 import { NotificationCenter } from './NotificationCenter';
 import type { Inbox, NotificationItem } from './notifications';
+import { Feed } from './Feed';
 import { Explore } from './Explore';
 import { ProfileAvatar, ProfileView } from './ProfileView';
 import { Shelves } from './Shelves';
@@ -24,6 +25,7 @@ const tabs = [
   ['friends', 'Amigos', Users],
   ['requests', 'Pedidos', Bell],
   ['shelves', 'Estantes', BookOpen],
+  ['feed', 'Feed', Newspaper],
   ['explore', 'Explorar', Compass],
   ['blocked', 'Bloqueios', Ban],
 ] as const;
@@ -101,7 +103,7 @@ function DeleteAccountDialog({ email, close }: { email: string; close: () => voi
 }
 
 function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> & { email: string }) {
-  const [viewing, setViewing] = useState<{ handle: string; shelf?: string }>();
+  const [viewing, setViewing] = useState<{ handle: string; shelf?: string; visibility?: 'public' | 'friends' }>();
   const [destination, setDestination] = useState<NotificationItem>();
   const [state, setState] = useState<SocialState>();
   const [managing, setManaging] = useState(false);
@@ -188,11 +190,11 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
     else setConfirmation({ action, handle });
   }
 
-  function openProfile(handle: string, shelf?: string) {
+  function openProfile(handle: string, shelf?: string, visibility?: 'public' | 'friends') {
     if (!validHandle.test(handle)) return setError(handleHint);
     setError('');
     setNotice('');
-    setViewing({ handle, shelf });
+    setViewing({ handle, shelf, visibility });
   }
 
   function list(heading: string, people: SocialProfile[], options: SocialAction[], empty: string) {
@@ -235,7 +237,7 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
       {error && <p role="alert" className="field-error"><CircleAlert size={17} />{error}</p>}
       {notice && <p role="status" className="social-success"><CircleCheck size={17} />{notice}</p>}
       <ProfileView key={viewing.handle} handle={viewing.handle} self={profile?.handle ?? ''}
-        fromExplore={tab === 'explore'} focusShelf={viewing.shelf}
+        origin={tab} focusVisibility={viewing.visibility} focusShelf={viewing.shelf}
         onBack={() => { setViewing(undefined); setNotice(''); setError(''); }}
         onAction={choose} onReport={setReport} onShare={onShare} onSaved={() => void refresh(true)} />
     </> : <>
@@ -270,7 +272,7 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
     </section>
     <nav className="social-tabs community-tabs" aria-label="Área social">
       {tabs.map(([key, label, Icon]) => {
-        if (!profile && key !== 'friends' && key !== 'shelves' && key !== 'explore') return null;
+        if (!profile && key !== 'friends' && key !== 'shelves' && key !== 'explore' && key !== 'feed') return null;
         const count = key === 'requests' ? state?.incoming.length : 0;
         return <button key={key} className="btn" aria-pressed={tab === key} disabled={busy}
           onClick={() => { switchTab(key); if (!state && !loading) void refresh(); }}>
@@ -282,7 +284,7 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
     {notice && <p role="status" className="social-success"><CircleCheck size={17} />{notice}</p>}
     {error && <p role="alert" className="field-error"><CircleAlert size={17} />{error}</p>}
     {!state && loading && <p role="status">Carregando perfil…</p>}
-    {(!state || (tab !== 'shelves' && tab !== 'explore' && !showForm)) && <div className="social-toolbar">
+    {(!state || (tab !== 'shelves' && tab !== 'explore' && tab !== 'feed' && !showForm)) && <div className="social-toolbar">
       <h2>{tab === 'requests' ? 'Pedidos de amizade' : blocking ? 'Bloqueios' : 'Amizades'}</h2>
       <button className="btn btn-ghost" disabled={busy || loading} onClick={() => { setNotice(''); void refresh(); }}>
         <RefreshCw size={16} />{loading ? 'Atualizando…' : 'Atualizar'}
@@ -356,6 +358,7 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
         onClick={() => setReport('')}><Flag size={16} />Denunciar por @usuário</button>}
     </>}
     </>}
+    {tab === 'feed' && <Feed active={!viewing && !showForm} openProfile={openProfile}/>}
     {tab === 'explore' && <Explore active={!viewing && !showForm} openProfile={openProfile}/>}
     {profile && report !== undefined && <Suspense fallback={<p role="status">Carregando…</p>}>
       <ReportDialog handle={report} self={profile.handle} close={sent => {

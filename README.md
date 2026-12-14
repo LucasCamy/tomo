@@ -25,7 +25,7 @@ Cada origem (protocolo, endereço e porta) e perfil do navegador tem seu própri
 
 A web permite criar coleções, cadastrar links, atualizar capítulos, pesquisar e usar o mesmo JSON da extensão. Capas incorporadas aparecem normalmente. URLs de imagens externas ficam preservadas no arquivo, sem carregamento automático na web. O backup em arquivo fixo depende do suporte do navegador. Captura de abas, auditoria de sites, popup, atalhos globais e atualização da extensão continuam exclusivos da extensão.
 
-O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). A [fase 5](docs/plano-homelab.md) já tem [infraestrutura privada](k8s/social/README.md) no homelab. O login social está na PWA e na extensão 2.2.0 com cadastro automático pelo Google. A versão 1.5.0 não inclui a aba Social.
+O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). A [fase 5](docs/plano-homelab.md) já tem [infraestrutura privada](k8s/social/README.md) no homelab. O login social está na PWA e na extensão 2.3.0 com cadastro automático pelo Google. A versão 1.5.0 não inclui a aba Social.
 
 ### Entrar no Tomo Social
 
@@ -38,6 +38,12 @@ O login direto na extensão usa o ID fixo ou o ID legado autorizado. Se o seu ID
 Cada conta pode ter 200 amigos, enviar 30 pedidos de amizade e 100 convites de leitura por dia UTC e publicar 20 estantes com até 50 convites diretos e 2 MiB cada. Esses limites não alteram sua estante local. Consulte a [decisão sobre cadastro e proteção](docs/adr/0012-cadastro-social.md).
 
 Para apagar sua conta, vá a **Social → Editar perfil → Excluir conta social**. Se ainda não criou o perfil, use **Meu perfil**. Confira a conta exibida e leia os efeitos da exclusão antes de confirmar.
+
+## O que mudou na 2.3.0
+
+- Em **Social → Feed → Atividades**, acompanhe a última publicação ou alteração de cada estante pública ou para amigos das suas amizades atuais. **Abrir estante** mostra os links na aba correta do perfil.
+- Em **Recomendações**, veja apenas estantes públicas de outras pessoas. As sugestões priorizam destaques, alternam autores e consideram a data da publicação ou atualização. A biblioteca local e o histórico de navegação não participam da seleção.
+- Na extensão, **Configurações → Versão** mostra o ID, permite exportar o JSON e identifica o pacote compatível. O botão **Verificar nova versão** consulta a última versão estável publicada no GitHub. Uma instalação local mais recente continua instalada.
 
 ## O que mudou na 2.2.0
 
@@ -145,6 +151,8 @@ Funciona no **Google Chrome**, **Brave**, **Microsoft Edge**, **Opera** e **Viva
 ## Atualizar sem perder o acesso à estante
 
 **O ID define qual arquivo baixar.** [Confira a tabela com os dois downloads e o passo a passo da 2.2.0](docs/release-2.2.0.md).
+
+No painel da 2.3.0, escolha **Verificar nova versão**. Se houver uma versão mais recente e um ZIP compatível, o painel oferece o download. A extração é manual. Depois de substituir os arquivos na mesma pasta, marque **Já substituí os arquivos na pasta original** e use **Recarregar extensão**. Isso encerra a sessão social. Compare a versão e os totais ao reabrir. Para versões anteriores ou se o painel fechar, siga os passos abaixo.
 
 1. No perfil em que usa o Tomo, abra a estante e **Exporte** o JSON. Guarde-o fora da pasta da extensão.
 2. Abra `chrome://extensions/`, consulte **Detalhes** do Tomo e confira a pasta da instalação. Anote o ID. Não clique em **Remover**.

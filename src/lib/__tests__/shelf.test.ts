@@ -386,20 +386,20 @@ describe('version comparison & GitHub release payload validation', () => {
             browser_download_url: 'https://atacante.exemplo/malicioso.zip',
           },
           {
-            name: 'tomo-chrome-v1.3.0.zip',
+            name: 'tomo-chrome-atualizar-v1.3.0.zip',
             browser_download_url:
-              'https://github.com/LucasCamy/tomo/releases/download/v1.3.0/tomo-chrome-v1.3.0.zip',
+              'https://github.com/LucasCamy/tomo/releases/download/v1.3.0/tomo-chrome-atualizar-v1.3.0.zip',
           },
         ],
       },
-      '1.2.0'
+      '1.2.0', 'atualizar'
     );
 
     expect(updatePayload.hasUpdate).toBe(true);
     expect(updatePayload.latestVersion).toBe('1.3.0');
-    expect(updatePayload.zipAssetName).toBe('tomo-chrome-v1.3.0.zip');
+    expect(updatePayload.zipAssetName).toBe('tomo-chrome-atualizar-v1.3.0.zip');
     expect(updatePayload.zipDownloadUrl).toBe(
-      'https://github.com/LucasCamy/tomo/releases/download/v1.3.0/tomo-chrome-v1.3.0.zip'
+      'https://github.com/LucasCamy/tomo/releases/download/v1.3.0/tomo-chrome-atualizar-v1.3.0.zip'
     );
     expect(updatePayload.releaseNotes).not.toContain('\u2014');
 

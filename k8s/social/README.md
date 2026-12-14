@@ -1,5 +1,9 @@
 # Operação do Supabase do Tomo
 
+## Atualização de 2.2.0 para 2.3.0
+
+Após a 011, faça o backup das 18 tabelas. Aplique `node scripts/provision-social.mjs feed` e confirme um novo backup. A 012 inclui dois campos em shared_shelves, o gatilho de atividade e a função social_feed. Use o mesmo CronJob. Em recuperação instale o esquema até a 012 antes de restaurar o dump da 2.3.0. Publique a web e o proxy antes da extensão.
+
 ## Atualização de 2.1.0 para 2.2.0
 
 Com a 010 instalada, valide o backup das 18 tabelas, rode `node scripts/provision-social.mjs discovery` e valide um novo dump. A 011 instala a função social_explore, uma coluna de data, um gatilho e um índice de publicações. Mantenha o mesmo CronJob. Na recuperação, aplique as migrações até a 011 antes de importar o dump da 2.2.0. Publique o proxy e a PWA antes da extensão. A extensão anterior continua compatível.

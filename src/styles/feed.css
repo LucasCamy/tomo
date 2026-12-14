@@ -1,0 +1,47 @@
+.social-feed {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+}
+
+.social-feed h2 { scroll-margin-top: 128px; }
+.social-feed .social-tabs .btn { min-width: 0; }
+.feed-entry .social-profile-link > span + span { min-width: 0; }
+
+.feed-meta, .feed-meta span, .feed-pages, .feed-message, .feed-shelf {
+  display: flex;
+  align-items: center;
+}
+
+.feed-meta, .feed-pages, .feed-shelf { gap: 12px; flex-wrap: wrap; }
+.feed-meta { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.feed-meta span { gap: 6px; }
+.feed-highlight, .feed-published { color: var(--action); font-weight: 600; }
+.feed-updated { color: var(--success); font-weight: 600; }
+
+.feed-shelf {
+  padding: 16px;
+  background: var(--subtle);
+  border-radius: var(--radius-md);
+  justify-content: space-between;
+}
+
+.feed-shelf > div { min-width: 0; flex: 1 1 240px; }
+.feed-shelf h3 { margin: 0 0 8px; font: 700 19px/1.3 var(--font-display); }
+.feed-message, .feed-pages { color: var(--muted); font-size: 14px; line-height: 1.6; }
+.feed-message { margin: 0; gap: 10px; }
+.feed-pages { justify-content: center; }
+
+@media (max-width: 640px) {
+  .social-feed { gap: 12px; }
+  .feed-shelf { padding: 12px; }
+  .feed-shelf .btn { width: 100%; }
+  .feed-meta { gap: 6px 10px; }
+  .feed-pages { gap: 8px; font-size: 12px; }
+  .feed-pages .btn { padding-inline: 8px; font-size: 13px; gap: 4px; }
+}
+
+@media (max-width: 420px) {
+  .social-feed .social-tabs { grid-template-columns: minmax(0, 1fr); }
+}

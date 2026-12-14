@@ -76,12 +76,13 @@ export function useDashboardSettings(options: Options) {
 
 type DialogProps = ReturnType<typeof useDashboardSettings>['dialog'] & {
   onOpenSocial: () => void;
+  exportBackup?: () => Promise<void>;
   tabName?: string;
 };
 
 export function SettingsDialog({
   open, close, tab, setTab, backup, version, domain, audit,
-  inExtension, appPanel, drivePanel, onOpenSocial, tabName,
+  inExtension, appPanel, drivePanel, onOpenSocial, tabName, exportBackup,
 }: DialogProps) {
   const settingsOpen = isSettings(tab);
   const title = settingsOpen ? 'Configurações' : 'Contas e backup';
@@ -109,7 +110,7 @@ export function SettingsDialog({
         {tab === 'drive' && drivePanel}
         {tab === 'social' && <SocialPanel extension={inExtension} onOpen={() => { close(); onOpenSocial(); }} />}
         {tab === 'backup' && <LinkedBackupPanel {...backup} />}
-        {tab === 'version' && <VersionPanel {...version} />}
+        {tab === 'version' && <VersionPanel {...version} exportBackup={exportBackup} />}
         {tab === 'domain' && <DomainPanel {...domain} />}
         {tab === 'audit' && <AuditPanel {...audit} tabName={tabName} onMigrate={host => {
           domain.setDomainOld(host);

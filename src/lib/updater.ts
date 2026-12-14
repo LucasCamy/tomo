@@ -1,10 +1,12 @@
+import { stableId } from './extensionIds';
+
 export const GITHUB_RELEASES_PAGE =
   'https://github.com/LucasCamy/tomo/releases/latest';
 export const GITHUB_LATEST_RELEASE_API =
   'https://api.github.com/repos/LucasCamy/tomo/releases/latest';
 export const REOPEN_DASHBOARD_STORAGE_KEY = 'tomo_reopen_dashboard_ts';
 
-const FALLBACK_EXTENSION_VERSION = '2.2.0';
+const FALLBACK_EXTENSION_VERSION = '2.3.0';
 const ALLOWED_REPO_PATH_PREFIX = '/LucasCamy/tomo/';
 
 export interface UpdateCheckResult {
@@ -64,7 +66,7 @@ export function sanitizeGitHubReleaseUrl(rawUrl: unknown): string | null {
   try {
     const parsed = new URL(rawUrl.trim());
     if (parsed.protocol !== 'https:') return null;
-    if (parsed.hostname !== 'github.com') return null;
+    if (parsed.host !== 'github.com' || parsed.username || parsed.password || parsed.search || parsed.hash) return null;
     if (!parsed.pathname.startsWith(ALLOWED_REPO_PATH_PREFIX)) return null;
     return parsed.toString();
   } catch {
@@ -72,52 +74,48 @@ export function sanitizeGitHubReleaseUrl(rawUrl: unknown): string | null {
   }
 }
 
+export function installationPackage(): 'instalar' | 'atualizar' | null {
+  try {
+    if (typeof chrome === 'undefined' || !chrome.runtime?.id) return null;
+    if (chrome.runtime.id === stableId) return 'instalar';
+    return chrome.runtime.getManifest().key ? null : 'atualizar';
+  } catch {
+    return null;
+  }
+}
+
 export function validateGitHubReleasePayload(
   raw: unknown,
-  currentVersion: string
+  currentVersion: string,
+  distribution = installationPackage()
 ): UpdateCheckResult {
   if (!raw || typeof raw !== 'object') {
-    throw new Error('Resposta invalida ao consultar versoes no GitHub.');
+    throw new Error('Resposta inválida ao consultar versões no GitHub.');
   }
 
   const candidate = raw as Record<string, unknown>;
   const rawTag =
     typeof candidate.tag_name === 'string' ? candidate.tag_name : '';
   const parsedLatest = parseSemver(rawTag);
-  if (!parsedLatest) {
-    throw new Error(
-      'Nao foi possivel identificar o numero da ultima versao publicada.'
-    );
+  if (!parsedLatest || rawTag !== 'v' + parsedLatest.join('.') || candidate.draft || candidate.prerelease) {
+    throw new Error('O GitHub não retornou uma versão estável reconhecida do Tomo.');
   }
-
-  const normalizedCurrent =
-    parseSemver(currentVersion)?.join('.') ?? FALLBACK_EXTENSION_VERSION;
+  const normalizedCurrent = parseSemver(currentVersion)?.join('.');
+  if (!normalizedCurrent) throw new Error('Confira a versão da extensão instalada.');
   const latestVersion = parsedLatest.join('.');
   const hasUpdate = compareSemver(normalizedCurrent, latestVersion) > 0;
-
-  const releaseUrl =
-    sanitizeGitHubReleaseUrl(candidate.html_url) ?? GITHUB_RELEASES_PAGE;
-
-  let zipDownloadUrl: string | null = null;
-  let zipAssetName: string | null = null;
-
-  if (Array.isArray(candidate.assets)) {
-    for (const rawAsset of candidate.assets) {
-      if (!rawAsset || typeof rawAsset !== 'object') continue;
-      const asset = rawAsset as Record<string, unknown>;
-      const name = typeof asset.name === 'string' ? asset.name.trim() : '';
-      if (!name.toLowerCase().endsWith('.zip')) continue;
-      const stable = typeof chrome !== 'undefined' && Boolean(chrome.runtime?.getManifest()?.key);
-      if (name.startsWith('tomo-chrome-instalar-') !== stable) continue;
-
-      const safeDownload = sanitizeGitHubReleaseUrl(asset.browser_download_url);
-      if (safeDownload) {
-        zipDownloadUrl = safeDownload;
-        zipAssetName = name.slice(0, 100);
-        break;
-      }
-    }
+  const releases = 'https://github.com/LucasCamy/tomo/releases';
+  const releaseUrl = releases + '/tag/' + rawTag;
+  if (candidate.html_url !== undefined && candidate.html_url !== releaseUrl) {
+    throw new Error('A página retornada não corresponde à versão oficial do Tomo.');
   }
+
+  const expectedName = 'tomo-chrome-' + distribution + '-' + rawTag + '.zip';
+  const expectedUrl = releases + '/download/' + rawTag + '/' + expectedName;
+  const available = hasUpdate && distribution && Array.isArray(candidate.assets) &&
+    candidate.assets.some(asset => asset?.name === expectedName && asset.browser_download_url === expectedUrl);
+  const zipDownloadUrl = available ? expectedUrl : null;
+  const zipAssetName = available ? expectedName : null;
 
   const publishedAt =
     typeof candidate.published_at === 'string' &&
@@ -170,27 +168,32 @@ export async function checkGitHubReleaseUpdate(): Promise<UpdateCheckResult> {
       method: 'GET',
       credentials: 'omit',
       cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(10000),
       headers: {
         Accept: 'application/vnd.github+json',
       },
     });
   } catch {
     throw new Error(
-      'Sem conexao com o GitHub no momento. Verifique sua internet e tente novamente.'
+      'Sem conexão com o GitHub no momento. Verifique sua internet e tente novamente.'
     );
   }
 
   if (response.status === 404) {
-    throw new Error('Nenhuma versao publica encontrada em GitHub Releases.');
+    throw new Error('Nenhuma versão pública encontrada em GitHub Releases.');
   }
 
+  if (response.status === 403 || response.status === 429) {
+    throw new Error('O GitHub limitou a consulta. Tente mais tarde ou abra a página de versões.');
+  }
   if (!response.ok) {
     throw new Error(
       `GitHub retornou status ${response.status}. Tente novamente em instantes.`
     );
   }
 
-  const data: unknown = await response.json();
+  const data: unknown = await response.json().catch(() => null);
   return validateGitHubReleasePayload(data, currentVersion);
 }
 

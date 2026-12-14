@@ -3,7 +3,7 @@ import { AlertCircle, CircleCheck, Download, ExternalLink, RefreshCw, RotateCw, 
 import { openExternalLink } from '../lib/chromeBridge';
 import {
   GITHUB_RELEASES_PAGE, checkGitHubReleaseUpdate, getCurrentExtensionVersion,
-  triggerExtensionReload, type UpdateCheckResult,
+  installationPackage, triggerExtensionReload, type UpdateCheckResult,
 } from '../lib/updater';
 
 export function useVersionCheck() {
@@ -15,6 +15,7 @@ export function useVersionCheck() {
   const [updateError, setUpdateError] = useState('');
   const handleCheckUpdate = async () => {
     setUpdateChecking(true);
+    setUpdateResult(null);
     setUpdateError('');
     try {
       const result = await checkGitHubReleaseUpdate();
@@ -23,7 +24,7 @@ export function useVersionCheck() {
       setUpdateError(
         err instanceof Error
           ? err.message
-          : 'Falha ao consultar versoes no GitHub.'
+          : 'Falha ao consultar versões no GitHub.'
       );
     } finally {
       setUpdateChecking(false);
@@ -33,143 +34,83 @@ export function useVersionCheck() {
 }
 
 export function VersionPanel({
-  extVersion, updateResult, updateChecking, updateError, handleCheckUpdate,
-}: ReturnType<typeof useVersionCheck>) {
-  return (
-    <section className="sync-section" aria-label="Atualizacao da extensao">
-      <h3 className="shortcuts-section-title">
-        Versao da extensao (GitHub Releases)
-      </h3>
-      <p className="field-hint">
-        Consulta publica sob demanda ao repositorio oficial para conferir se saiu
-        uma versao nova. Nenhum link salvo ou dado pessoal e enviado.
-      </p>
+  extVersion, updateResult: result, updateChecking, updateError, handleCheckUpdate, exportBackup,
+}: ReturnType<typeof useVersionCheck> & { exportBackup?: () => Promise<void> }) {
+  const [ready, setReady] = useState(false);
+  const [backup, setBackup] = useState<'idle' | 'saving' | 'started' | 'failed'>('idle');
+  const distribution = installationPackage();
+  const currentId = typeof chrome !== 'undefined' ? chrome.runtime?.id : undefined;
+  const same = result?.latestVersion === extVersion;
 
-      <div className="sync-status-card">
-        <div className="sync-status-row">
-          <div>
-            <div style={{ fontSize: 13, fontWeight: 600 }}>
-              Versao instalada nesta maquina
-            </div>
-            <div className="field-hint font-data">v{extVersion}</div>
-          </div>
+  async function saveBackup() {
+    if (!exportBackup) return;
+    setBackup('saving');
+    try {
+      await exportBackup();
+      setBackup('started');
+    } catch {
+      setBackup('failed');
+    }
+  }
 
-          <button
-            type="button"
-            className="btn btn-secondary btn-sm"
-            disabled={updateChecking}
-            onClick={handleCheckUpdate}
-          >
-            <RefreshCw
-              size={14}
-              className={updateChecking ? 'is-spinning' : undefined}
-              aria-hidden="true"
-            />
-            <span>
-              {updateChecking ? 'Verificando...' : 'Verificar nova versao'}
-            </span>
-          </button>
-        </div>
-
-        {updateError ? (
-          <div className="field-error" role="alert">
-            <AlertCircle size={16} aria-hidden="true" />
-            <div style={{ flex: 1 }}>
-              <div>{updateError}</div>
-              <button
-                type="button"
-                className="btn btn-ghost btn-sm"
-                style={{ marginTop: 6 }}
-                onClick={() => openExternalLink(GITHUB_RELEASES_PAGE)}
-              >
-                <ExternalLink size={14} aria-hidden="true" />
-                <span>Abrir GitHub Releases manualmente</span>
-              </button>
-            </div>
-          </div>
-        ) : null}
-
-        {updateResult && !updateResult.hasUpdate ? (
-          <div className="sync-alert sync-alert--success" role="status">
-            <div className="sync-alert-head">
-              <CircleCheck size={16} aria-hidden="true" />
-              <span>
-                Extensao em dia (v{updateResult.currentVersion})
-              </span>
-            </div>
-            <p className="field-hint font-data">
-              Ultima versao publicada no GitHub: v{updateResult.latestVersion}
-            </p>
-          </div>
-        ) : null}
-
-        {updateResult && updateResult.hasUpdate ? (
-          <div className="sync-alert sync-alert--action" role="status">
-            <div className="sync-alert-head">
-              <Sparkles size={16} aria-hidden="true" />
-              <span>
-                Nova versao v{updateResult.latestVersion} disponivel!
-              </span>
-            </div>
-
-            <ol className="sync-steps-list">
-              <li>
-                Exporte o JSON e baixe o pacote indicado abaixo.
-              </li>
-              <li>
-                Extraia os arquivos dentro da <strong>mesma pasta</strong> onde voce
-                instalou o Tomo (substituindo os antigos).
-              </li>
-              <li>
-                Clique em <strong>Aplicar e recarregar extensao</strong> para ativar
-                sem perder seus links.
-              </li>
-            </ol>
-
-            <div className="sync-actions-wrap">
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={() =>
-                  openExternalLink(
-                    updateResult.zipDownloadUrl ?? updateResult.releaseUrl
-                  )
-                }
-              >
-                <Download size={14} aria-hidden="true" />
-                <span>
-                  Baixar{' '}
-                  {updateResult.zipAssetName ??
-                    'na página da versão'}
-                </span>
-              </button>
-
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => openExternalLink(updateResult.releaseUrl)}
-              >
-                <ExternalLink size={14} aria-hidden="true" />
-                <span>Ver notas da versao</span>
-              </button>
-            </div>
-          </div>
-        ) : null}
-
-        <div className="sync-reload-bar">
-          <span className="field-hint">
-            Ja extraiu os arquivos novos na pasta da extensao?
-          </span>
-          <button
-            type="button"
-            className="btn btn-surface btn-sm"
-            onClick={triggerExtensionReload}
-          >
-            <RotateCw size={14} aria-hidden="true" />
-            <span>Aplicar e recarregar extensao</span>
-          </button>
-        </div>
+  return <section className="sync-section" aria-label="Atualização da extensão">
+    <div className="sync-status-card">
+      <div className="sync-status-row">
+        <strong>Versão instalada · v{extVersion}</strong>
+        <button type="button" className="btn btn-secondary btn-sm" disabled={updateChecking}
+          onClick={() => { setReady(false); void handleCheckUpdate(); }}>
+          <RefreshCw size={15} className={updateChecking ? 'is-spinning' : undefined}/>
+          {updateChecking ? 'Verificando…' : 'Verificar nova versão'}
+        </button>
       </div>
-    </section>
-  );
+      <p className="field-hint">A consulta ao GitHub só acontece quando você solicita. Seus links e seu ID ficam no navegador.</p>
+      {updateError && <p className="field-error" role="alert"><AlertCircle size={16}/> {updateError}</p>}
+      {result && <div role="status" className={'sync-alert ' + (same ? 'sync-alert--success' : 'sync-alert--action')}>
+        <div className="sync-alert-head">
+          {same ? <CircleCheck size={16}/> : <Sparkles size={16}/>}
+          {same ? 'Você já usa a versão publicada.' : result.hasUpdate
+            ? 'Nova versão disponível · v' + result.latestVersion
+            : 'Sua versão local é mais recente que a publicada.'}
+        </div>
+        <p className="field-hint">GitHub · v{result.latestVersion} · Consulta em {new Date(result.checkedAt).toLocaleString('pt-BR')}</p>
+      </div>}
+      <div className="sync-status-row">
+        <strong>Atualização manual</strong>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => openExternalLink(result?.releaseUrl ?? GITHUB_RELEASES_PAGE)}>
+          <ExternalLink size={15}/>Ver no GitHub
+        </button>
+      </div>
+      {currentId && <p className="field-hint font-data" style={{ overflowWrap:'anywhere', userSelect:'text' }}>ID · {currentId}</p>}
+      <ol className="sync-steps-list">
+        <li>Exporte a estante em JSON e guarde o arquivo fora da pasta do Tomo.</li>
+        <li>{distribution === 'instalar' ? 'Seu ID é fixo. Use o ZIP instalar, inclusive para atualizar.'
+          : distribution === 'atualizar' ? 'Seu ID depende da pasta. Use o ZIP atualizar.'
+          : 'Confira o ID e o pacote indicado no guia do GitHub antes de continuar.'}</li>
+        <li>Extraia o conteúdo na mesma pasta, substituindo o manifest.json no lugar original. Mantenha a extensão instalada no mesmo perfil do Chrome.</li>
+        <li>Recarregue e confira a versão, o ID e os links. A recarga encerra a sessão social desta aba.</li>
+      </ol>
+      <div className="sync-actions-wrap">
+        {exportBackup && <button type="button" className="btn btn-secondary btn-sm" onClick={() => void saveBackup()} disabled={backup === 'saving'}>
+          <Download size={15}/>Exportar backup JSON
+        </button>}
+        {result?.hasUpdate && result.zipDownloadUrl && <button type="button" className="btn btn-primary btn-sm"
+          onClick={() => openExternalLink(result.zipDownloadUrl!)}>
+          <Download size={15}/>Baixar ZIP {distribution} v{result.latestVersion}
+        </button>}
+      </div>
+      {backup === 'started' && <p className="field-hint" role="status"><CircleCheck size={15}/> Download solicitado. Confira se o JSON foi salvo.</p>}
+      {backup === 'failed' && <p className="field-error" role="alert"><AlertCircle size={15}/> Falha ao exportar. Tente novamente antes de atualizar.</p>}
+      {result?.hasUpdate && !result.zipDownloadUrl && <p className="share-warning" role="alert">
+        <AlertCircle size={15}/> Não foi possível confirmar um ZIP compatível. Confira as instruções no GitHub antes de trocar arquivos.
+      </p>}
+      <div className="sync-reload-bar">
+        <label className="share-choice"><input type="checkbox" checked={ready} disabled={updateChecking}
+          onChange={e => setReady(e.target.checked)}/>Já substituí os arquivos na pasta original</label>
+        <button className="btn btn-surface btn-sm" type="button" disabled={!ready || updateChecking || backup === 'saving'}
+          onClick={() => void triggerExtensionReload()}>
+          <RotateCw size={15}/>Recarregar extensão
+        </button>
+      </div>
+    </div>
+  </section>;
 }
