@@ -200,13 +200,14 @@ Funciona no **Google Chrome**, **Brave**, **Microsoft Edge**, **Opera** e **Viva
 
 **O ID define qual arquivo baixar.** [Confira a tabela com os dois downloads e o passo a passo](docs/instalacao.md).
 
-A partir da 2.3.0, escolha **Verificar nova versão**. Se houver uma versão mais recente e um ZIP compatível, o painel oferece o download. A extração é manual. Depois de substituir os arquivos na mesma pasta, marque **Já substituí os arquivos na pasta original** e use **Recarregar extensão**. Isso encerra a sessão social. Compare a versão e os totais ao reabrir. Na 2.2.0, após substituir os arquivos, clique em **Aplicar e recarregar extensao**. Se o painel fechar, use a seta de recarga no cartão do Tomo. Confira o [guia de atualização pelo painel](docs/instalacao.md).
+1. **Guarde a estante.** No perfil do Chrome em que usa o Tomo, abra a estante com `Alt+Shift+O`. Anote os totais de abas e links. Abra **Configurações → Versão → Exportar backup JSON** (ou **Exportar** na barra lateral). Confira se o arquivo foi salvo fora da pasta do Tomo.
+2. **Consulte a versão.** Em **Configurações → Versão**, clique em **Verificar nova versão**. Se aparecer **Você já usa a versão publicada**, não é preciso atualizar. Se houver uma atualização, anote o ID exibido no painel.
+3. **Baixe um ZIP.** Para a 2.9.0, clique em **Baixar ZIP instalar v2.9.0** ou **Baixar ZIP atualizar v2.9.0**, conforme o painel oferecer. Se o painel antigo não tiver esse botão, confira o ID e use a [tabela de downloads](docs/instalacao.md#qual-arquivo-baixar).
+4. **Substitua os arquivos.** Em `chrome://extensions/`, ative **Modo do desenvolvedor** e confira a pasta em **Detalhes** do Tomo. Guarde uma cópia dessa pasta. Extraia o ZIP em uma pasta temporária. Copie todo o conteúdo extraído para a **mesma pasta** usada pelo Chrome, aceitando substituir os arquivos. O novo `manifest.json` deve ficar exatamente onde estava o antigo. Evite criar uma subpasta. O painel não extrai o ZIP sozinho.
+5. **Recarregue o Tomo.** Volte a **Configurações → Versão**, marque **Já substituí os arquivos na pasta original** e clique em **Recarregar extensão**. Na 2.2.0, use **Aplicar e recarregar extensao**. A sessão social da aba será encerrada.
+6. **Confira o resultado.** Abra a estante, confirme a versão indicada no painel, o mesmo ID, os totais, as capas e os capítulos. Se tudo estiver certo, guarde o JSON. Não é necessário importá-lo.
 
-1. No perfil em que usa o Tomo, abra a estante e **Exporte** o JSON. Guarde-o fora da pasta da extensão.
-2. Abra `chrome://extensions/`, consulte **Detalhes** do Tomo e confira a pasta da instalação. Anote o ID. Não clique em **Remover**.
-3. Em [Releases](https://github.com/LucasCamy/tomo/releases/latest), use o ZIP **atualizar** para instalações antigas sem chave. Se o ID já for `dimiioaaioepjhilifencdkphicimkah`, mantenha o ZIP **instalar** nas próximas versões. Extraia o conteúdo na **mesma pasta**, substituindo os arquivos. O novo `manifest.json` deve ficar exatamente onde estava o anterior.
-4. Em `chrome://extensions/`, clique em **Recarregar** no cartão existente. Confira o ID, a versão e a contagem de links. Na estante, a guia **Versão** de **Configurações** também permite consultar atualizações.
-5. Se a estante aparecer vazia, confira primeiro o perfil e a pasta. Se mudou a pasta, restaure o caminho anterior e recarregue. O JSON pode ser importado com **Mesclar**. Não substitua uma estante sem conferir o conteúdo e fazer uma cópia.
+**Não encontrou o painel ou ele fechou?** Após substituir os arquivos, abra `chrome://extensions/` e clique na seta circular **Recarregar** do cartão existente. Durante uma atualização, evite **Remover** e **Carregar sem compactação**.
 
 Uma instalação pela loja ou em outra pasta pode receber outro ID. Trate-a como um navegador separado. Mantenha a antiga até conferir todos os registros na nova.
 
