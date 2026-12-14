@@ -5,7 +5,7 @@ import { editProfile, loadProfile, preparePhoto, publicWorks, profileShelves, se
 import { ProfileAvatar, EditDetails, FavoriteWorks } from './ProfileShowcase';
 import { ShelfCard } from './Shelves';
 
-vi.mock('./login', () => ({ socialRequest: vi.fn() }));
+vi.mock('./login', () => ({ socialRequest: vi.fn(), snapshot: () => ({ email: 'leitor@example.org' }) }));
 
 const profile = { name: 'Ana', handle: 'ana', avatar: 'cat', bio: 'Leituras', friendCount: 1 };
 const showcase = {
@@ -21,6 +21,20 @@ const shelf: ProfileShelf = {
 describe('perfis do Tomo', () => {
   const request = vi.mocked(socialRequest);
   beforeEach(() => { request.mockReset(); });
+
+  it('oferece cópia apenas para publicações alheias disponíveis e convites aceitos', () => {
+    function card(patch: Partial<ProfileShelf>, preview = false) {
+      return renderToStaticMarkup(<ShelfCard row={{ ...shelf, ...patch }} reload={vi.fn()} preview={preview}/>);
+    }
+    const copy = 'Salvar uma cópia';
+    expect(card({})).toContain(copy);
+    expect(card({ visibility: 'friends' })).toContain(copy);
+    expect(card({ visibility: 'specific', direction: 'received' })).toContain(copy);
+    expect(card({ visibility: 'specific', pending: true, direction: 'received' })).not.toContain(copy);
+    expect(card({ mine: true })).not.toContain(copy);
+    expect(card({ items: [], count: 0 })).not.toContain(copy);
+    expect(card({}, true)).not.toContain(copy);
+  });
 
   it('abre os links apenas ao navegar para uma estante específica em Explorar', () => {
     const selected = renderToStaticMarkup(<ShelfCard row={shelf} reload={vi.fn()} expandLinks />);

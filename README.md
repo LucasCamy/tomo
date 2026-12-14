@@ -39,6 +39,14 @@ Cada conta pode ter 200 amigos, enviar 30 pedidos de amizade e 100 convites de l
 
 Para apagar sua conta, vá a **Social → Editar perfil → Excluir conta social**. Se ainda não criou o perfil, use **Meu perfil**. Confira a conta exibida e leia os efeitos da exclusão antes de confirmar.
 
+## O que mudou na 2.9.0
+
+1. Abra uma estante pelo perfil de outra pessoa, pelo Feed ou por Explorar. Para um convite privado, aceite primeiro em **Social → Estantes**.
+2. Em **Salvar uma cópia → Destino da cópia**, escolha **Nova aba** ou uma aba que você já usa. Você pode escolher inclusive uma cópia feita antes da 2.9.0.
+3. Confira os endereços, marque as obras desejadas e confirme. Para buscar novidades depois, repita a operação e escolha a mesma aba.
+
+A comparação é manual e considera o endereço completo dentro da aba de destino. Se o endereço mudar, confira se é outra obra ou um capítulo diferente antes de adicionar. O Tomo mantém os cartões antigos com suas capas, notas, avaliações e progresso, mesmo se o autor retirar links da publicação.
+
 ## O que mudou na 2.8.0
 
 - No celular, os botões do Social ocupam o espaço do conteúdo. Ações próximas ficam lado a lado quando há espaço. Os painéis se expandem ao abrir.
@@ -52,6 +60,12 @@ Para apagar sua conta, vá a **Social → Editar perfil → Excluir conta social
 - No sino do Social, consulte o histórico e configure os avisos deste dispositivo. Escolha os tipos de atividade e a frequência. Autorize o navegador apenas se quiser receber alertas mesmo com a aba fechada.
 - Os alertas exibem uma mensagem genérica. Clique para abrir o Social e entre novamente quando necessário. A entrega depende de conexão, suporte do navegador e permissões do sistema.
 - A extensão mantém a permissão opcional. A PWA e o Chrome continuam funcionando sem alertas e sem conta.
+
+### O aviso aparece no Tomo, mas não no Windows
+
+1. Em **Social → Notificações → Avisos**, confira se os avisos estão ativos para a conta atual, se o tipo de atividade está marcado e qual frequência foi escolhida. Sair do Social desativa os avisos nesse dispositivo.
+2. No Windows 11, abra **Configurações → Sistema → Notificações**. Confira se as notificações do **Google Chrome** e os banners estão habilitados. O modo **Não incomodar** pode silenciar banners. Consulte a [orientação da Microsoft](https://support.microsoft.com/pt-br/windows/experience/notifications-and-do-not-disturb-in-windows).
+3. Deixe a aba do Tomo em segundo plano e peça um novo convite privado. O aviso mostra **Tomo Social** sem expor links ou nomes. Clique nele para abrir o Social.
 
 ## O que mudou na 2.6.0
 
@@ -121,7 +135,7 @@ Entre em **Social** e prepare a cópia em uma aba. **Selecionar todos** inclui t
 - Para criar uma publicação, escolha **Nova coleção privada** na prévia, use **Escolher amigos** ou informe @usuários de amigos e e-mails Google separados por vírgulas ou linhas e clique em **Convidar para leitura**. Os convites aparecem no Tomo na conta correspondente. Não há envio externo nem confirmação de que o endereço existe.
 - Para atualizar, prepare a seleção que vai substituir a anterior. Escolha **Atualizar** e o nome da publicação na prévia, confirme a substituição e clique em **Atualizar coleção**. Todos os leitores mantêm seus acessos.
 - Em **Social → Estantes → Gerenciar leitores**, adicione ou remova acessos individuais. **Excluir publicação → Excluir para todos** remove a coleção e os convites.
-- Depois de **Aceitar convite**, use **Ver links** ou **Salvar uma cópia**. Escolha todos ou parte dos links e o nome da nova aba. Essa aba é independente, inclusive após uma revogação. O Drive e o JSON passam a incluir os links salvos de acordo com as suas configurações.
+- Depois de **Aceitar convite**, use **Ver links** ou **Salvar uma cópia**. Os links salvos continuam acessíveis após uma revogação. O Drive e o JSON passam a incluí-los de acordo com as suas configurações.
 
 Consulte a [decisão sobre coleções e leitores](docs/adr/0010-colecoes-e-leitores.md).
 

@@ -53,6 +53,10 @@ A [fase 9](adr/0017-feed.md) mostra atividades de amigos e recomendações de pu
 
 **Fase 14 · 2.8.0**. Estantes colaborativas. Consulte as [notas](release-2.8.0.md).
 
+**Fase 16 · 2.9.0**. Cópias seletivas em abas novas ou existentes, antecipadas por escolha do usuário. A comparação é local e não exige migração do servidor. Consulte as [notas](release-2.9.0.md).
+
+As demais propostas estão em [planejamento](proximas-fases.md).
+
 ## Compartilhamento privado
 
 O dono escolhe uma coleção, marca itens, revisa os títulos e endereços e escolhe os destinatários. Sinalizar parâmetros de URL que possam conter dados pessoais. Permitir editar a URL publicada sem mudar a privada. Não enviar notas, progresso, capturas, ícones, outras abas ou o JSON completo. Mostrar uma prévia exata antes de publicar.

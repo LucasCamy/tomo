@@ -1,0 +1,22 @@
+.shelf-copy {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.copy-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.copy-form .share-row { padding-block: 8px; }
+.copy-form .share-row span { min-width: 0; }
+.copy-form small { display: block; color: var(--muted); font-size: 12px; user-select: text; }
+.copy-form .btn { justify-self: start; white-space: normal; max-width: 100%; }
+.copy-form .btn svg { flex: none; }

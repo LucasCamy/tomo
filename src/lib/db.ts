@@ -20,6 +20,7 @@ import {
   sanitizeHttpUrl,
 } from './progress';
 import { sanitizeRating, sanitizeTags, savedProgress } from './reading';
+import { planCopy, type CopyEntry } from './shelfCopy';
 
 const DB_NAME = 'tomo_shelf_db';
 const DB_VERSION = 1;
@@ -288,45 +289,42 @@ export async function deleteCollectionTab(
   moveItemsToTabId?: string
 ): Promise<void> {
   const db = await openShelfDb();
-  const { tabs, items } = await loadShelfState();
-  if (tabs.length <= 1) {
-    throw new Error('Mantenha pelo menos uma aba ativa na estante.');
-  }
-
-  const remainingTabs = tabs.filter((t) => t.id !== tabId);
-  const destinationTabId =
-    moveItemsToTabId && remainingTabs.some((t) => t.id === moveItemsToTabId)
-      ? moveItemsToTabId
-      : undefined;
-
-  await new Promise<void>((resolve, reject) => {
+  // Uma cópia recebida em outra janela não pode ficar órfã durante a exclusão.
+  const removed = await new Promise<boolean>((resolve, reject) => {
     const tx = db.transaction([STORE_TABS, STORE_ITEMS], 'readwrite');
     const tabStore = tx.objectStore(STORE_TABS);
     const itemStore = tx.objectStore(STORE_ITEMS);
-
-    tabStore.delete(tabId);
-    remainingTabs.forEach((t, idx) => {
-      tabStore.put({ ...t, order: idx });
-    });
-
-    const affected = items.filter((item) => item.tabId === tabId);
-    for (const item of affected) {
-      if (destinationTabId) {
-        itemStore.put({
-          ...item,
-          tabId: destinationTabId,
-          updatedAt: new Date().toISOString(),
-        });
-      } else {
-        itemStore.delete(item.id);
+    let changed = false;
+    const tabs = tabStore.getAll();
+    tabs.onsuccess = () => {
+      const remaining = (tabs.result as CollectionTab[]).filter(tab => tab.id !== tabId);
+      if (remaining.length === tabs.result.length) return;
+      if (!remaining.length || (moveItemsToTabId && !remaining.some(tab => tab.id === moveItemsToTabId))) {
+        tx.abort();
+        reject(new Error(!remaining.length
+          ? 'Mantenha pelo menos uma aba ativa na estante.'
+          : 'A aba de destino não existe mais. Escolha outra aba.'));
+        return;
       }
-    }
-
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+      changed = true;
+      tabStore.delete(tabId);
+      remaining.sort((a, b) => a.order - b.order).forEach((tab, order) => {
+        if (tab.order !== order) tabStore.put({ ...tab, order });
+      });
+      const affected = itemStore.index('by_tab').getAll(tabId);
+      affected.onsuccess = () => {
+        const updatedAt = new Date().toISOString();
+        for (const item of affected.result) {
+          if (moveItemsToTabId) itemStore.put({ ...item, tabId: moveItemsToTabId, updatedAt });
+          else itemStore.delete(item.id);
+        }
+      };
+    };
+    tx.oncomplete = () => resolve(changed);
+    tx.onabort = () => reject(tx.error);
   });
 
-  broadcastShelfUpdate();
+  if (removed) broadcastShelfUpdate();
 }
 
 export interface SaveLinkInput {
@@ -394,32 +392,59 @@ export async function createManySavedLinks(inputs: SaveLinkInput[]): Promise<num
   return items.length;
 }
 
-// Uma transação para a aba e todos os cartões. Nenhum identificador social é persistido.
-export async function savePrivateCopy(title: string, links: { title: string; url: string }[]) {
+// Reconfere o destino e as URLs na transação de gravação, mesmo após a prévia.
+export async function savePrivateCopy(title: string, links: CopyEntry[], targetTabId?: string) {
+  const newTab = targetTabId === undefined;
+  const tabId = targetTabId ?? createId('tab');
+  const name = title.trim().slice(0, 60);
+  if (!links.length) throw new Error('Selecione ao menos um link.');
+  if (newTab && !name) throw new Error('Informe um nome para a nova aba.');
   const db = await openShelfDb();
   const now = new Date().toISOString();
-  const id = createId('tab');
-  const name = title.trim().slice(0,60);
-  if (!name || !links.length) throw new Error('Selecione links e informe um nome para a nova aba.');
-  const cards: SavedLinkItem[] = links.map(link => {
-    const url = sanitizeHttpUrl(link.url);
-    if (!url) throw new Error('Endereço inválido. Nenhum link salvo.');
-    return { id:createId('link'), tabId:id, title:link.title, url, domain:extractDomain(url),
-      status:'reading', pinned:false, createdAt:now, updatedAt:now };
-  });
-  await new Promise<void>((resolve,reject) => {
-    const tx = db.transaction([STORE_TABS,STORE_ITEMS],'readwrite');
+  const result = { added: 0, skipped: 0, tabId, name };
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction([STORE_TABS, STORE_ITEMS], 'readwrite');
     const tabs = tx.objectStore(STORE_TABS);
-    const count = tabs.count();
-    count.onsuccess = () => {
-      tabs.add({id,name,order:count.result,icon:'folder',createdAt:now,updatedAt:now} satisfies CollectionTab);
-      const items = tx.objectStore(STORE_ITEMS);
-      for (const card of cards) items.add(card);
-    };
+    const items = tx.objectStore(STORE_ITEMS);
+    function insert(local: SavedLinkItem[]) {
+      try {
+        const { entries, duplicates } = planCopy(links, local);
+        for (const entry of entries) {
+          const card = prepareLink({ tabId, ...entry }, now);
+          if (!card) throw new Error('Endereço inválido. Nenhum link salvo.');
+          items.add(card);
+        }
+        result.added = entries.length;
+        result.skipped = duplicates;
+      } catch (error) {
+        tx.abort();
+        reject(error);
+      }
+    }
+    if (newTab) {
+      const count = tabs.count();
+      count.onsuccess = () => {
+        tabs.add({ id: tabId, name, order: count.result, icon: 'folder', createdAt: now, updatedAt: now } satisfies CollectionTab);
+        insert([]);
+      };
+    } else {
+      const target = tabs.get(tabId);
+      target.onsuccess = () => {
+        if (!target.result) {
+          tx.abort();
+          reject(new Error('A aba de destino não existe mais. Escolha outra aba.'));
+          return;
+        }
+        result.name = target.result.name;
+        const existing = items.index('by_tab').getAll(tabId);
+        existing.onsuccess = () => insert(existing.result);
+      };
+    }
     tx.oncomplete = () => resolve();
     tx.onabort = () => reject(new Error('Não foi possível salvar a cópia. Nenhum link foi gravado.'));
   });
-  broadcastShelfUpdate();
+  if (result.added) broadcastShelfUpdate();
+  return result;
 }
 
 type LinkPatch = Partial<Omit<SavedLinkItem, 'id' | 'createdAt' | 'domain' | 'readingHistory'>>;

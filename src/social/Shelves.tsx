@@ -3,7 +3,8 @@ import { InteractionBar, InteractionList } from './Interactions';
 import { type Ref, useCallback, useEffect, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck, Clock, ExternalLink, Eye, RefreshCw, ShieldOff, Star } from 'lucide-react';
 import { loadShelves, respond, type Action, type Shelf } from './sharing';
-import { ShelfTools } from './ShelfTools';
+import { OwnerTools } from './OwnerTools';
+import { ShelfCopy } from './ShelfCopy';
 import { Audience } from './Publication';
 import { VisibilityControls } from './VisibilityControls';
 import { Discussion } from './Discussion';
@@ -136,7 +137,8 @@ export function ShelfCard({row, preview, reload, onNotice, cardRef, initialItem,
         {(!row.visibility || row.visibility === 'specific') &&
           <Discussion key={'discussion-' + row.revision} row={row} initialItem={initialItem}/>}
         {row.mine && <VisibilityControls key={'visibility-' + row.revision} row={row} reload={reload} onNotice={onNotice}/>}
-        <ShelfTools key={'tools-' + row.revision} row={row} reload={reload}/>
+        {row.mine ? <OwnerTools key={row.revision} row={row} reload={reload}/>
+          : row.items.length > 0 && <ShelfCopy key={row.revision} row={row} reload={reload}/>}
       </div>}
       {row.mine && confirm && <>
         <p className="field-hint">A publicação, o histórico e as conversas serão excluídos para todos. As cópias locais serão mantidas.</p>
