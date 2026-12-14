@@ -22,7 +22,7 @@ spec:
         seccompProfile: {type: RuntimeDefault}
       containers:
         - name: push
-          image: ghcr.io/lucascamy/tomo-push:sha-REVISION
+          image: ghcr.io/lucascamy/tomo:push-sha-REVISION
           imagePullPolicy: IfNotPresent
           securityContext:
             allowPrivilegeEscalation: false

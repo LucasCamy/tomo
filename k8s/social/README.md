@@ -4,7 +4,7 @@
 
 1. Faça o backup da 014. Execute `node scripts/provision-social.mjs push` e depois `node scripts/provision-push.mjs`. A configuração da assinatura e as inscrições dos navegadores são efêmeras e ficam fora das 19 tabelas do backup. Após restauração repita o provisionamento. Não registre senhas, inscrições ou chaves em logs.
 2. Aplique a política de rede do banco em `database.yaml` permitindo o processo tomo-push. Valide a cópia das tabelas de negócio.
-3. Em `push/`, use `npm ci --ignore-scripts` e `npm test`. O workflow push.yml publica uma imagem para cada alteração nessa pasta na main. Substitua REVISION em push.yaml pelos sete primeiros caracteres do commit dessa imagem antes de aplicar o manifesto. Confira o rollout e a conexão à fila.
+3. Em `push/`, use `npm ci --ignore-scripts` e `npm test`. O workflow push.yml publica uma imagem com a etiqueta `tomo:push-sha-REVISION` para cada alteração nessa pasta na main. Substitua REVISION em push.yaml pelos sete primeiros caracteres do commit dessa imagem antes de aplicar o manifesto. Confira o rollout e a conexão à fila.
 4. Em caso de indisponibilidade, reduza o Deployment tomo-push a zero réplicas. A central do Social funciona separadamente. Restaure uma réplica após validar as chaves e a conexão.
 
 ## 2.6.0

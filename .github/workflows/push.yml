@@ -28,6 +28,6 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Publicar imagem por revisão
         run: |
-          image=ghcr.io/lucascamy/tomo-push:sha-${GITHUB_SHA:0:7}
+          image=ghcr.io/lucascamy/tomo:push-sha-${GITHUB_SHA:0:7}
           docker build -t "$image" push
           docker push "$image"
