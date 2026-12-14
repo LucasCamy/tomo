@@ -1,13 +1,16 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { socialRequest } from './login';
-import { editProfile, loadProfile, prepareAvatar, profileShelves, setVisibility, type ProfileShelf } from './profileApi';
-import { ProfileAvatar } from './ProfileView';
+import { editProfile, loadProfile, preparePhoto, publicWorks, profileShelves, setVisibility, type ProfileShelf } from './profileApi';
+import { ProfileAvatar, EditDetails, FavoriteWorks } from './ProfileShowcase';
 import { ShelfCard } from './Shelves';
 
 vi.mock('./login', () => ({ socialRequest: vi.fn() }));
 
 const profile = { name: 'Ana', handle: 'ana', avatar: 'cat', bio: 'Leituras', friendCount: 1 };
+const showcase = {
+  ...profile, accent:'blue' as const, banner:'', showStats:false, favorites:[], stats:null,
+};
 const shelf: ProfileShelf = {
   title: 'Publicação', id: '3f410094-fdb9-4218-8461-ab4216a6a214',
   mine: false, pending: false, readers: [], revision: 3, count: 1,
@@ -73,16 +76,57 @@ describe('perfis do Tomo', () => {
   it('não carrega fotos externas nem aceita enviar dados arbitrários', async () => {
     const avatar = 'https://example.org/foto.jpg';
     expect(renderToStaticMarkup(<ProfileAvatar name="Ana" avatar={avatar}/>)).not.toContain('<img');
-    await expect(editProfile('texto', avatar)).rejects.toThrow();
-    await expect(prepareAvatar({ type: 'image/svg+xml', size: 1 } as File)).rejects.toThrow();
-    await expect(prepareAvatar({ type: 'image/png', size: 6 * 1024 * 1024 } as File)).rejects.toThrow();
+    await expect(editProfile({...showcase, avatar}, [])).rejects.toThrow();
+    await expect(preparePhoto({ type: 'image/svg+xml', size: 1 } as File, 'avatar')).rejects.toThrow();
+    await expect(preparePhoto({ type: 'image/png', size: 6 * 1024 * 1024 } as File, 'banner')).rejects.toThrow();
     expect(request).not.toHaveBeenCalled();
+  });
+
+  it('mostra apenas obras públicas disponíveis e estatísticas optativas', async () => {
+    const favorites = [{shelf:shelf.id, ...shelf.items[0]}];
+    const stats = { shelves:1, works:1, likes:2 };
+    for (const showStats of [true,false]) {
+      request.mockResolvedValueOnce({profile:{...showcase, showStats, stats, favorites}, relation:'friend', shelves:[shelf]});
+      const data = await loadProfile('ana');
+      expect(data.profile.stats).toEqual(showStats ? stats : null);
+      expect(renderToStaticMarkup(<FavoriteWorks favorites={data.profile.favorites}/>)).toContain('rel="noopener noreferrer"');
+    }
+    const duplicate = {...shelf.items[0],title:'Segundo nome'};
+    expect([...publicWorks([{...shelf, items:[...shelf.items, duplicate]}]).values()]).toEqual(favorites);
+  });
+
+  it('recusa destaques privados, de terceiros, duplicados ou inválidos', async () => {
+    const work = {shelf:shelf.id, ...shelf.items[0]};
+    const details = {...showcase, favorites:[work]};
+    await expect(editProfile(details, [shelf])).rejects.toThrow();
+    await expect(editProfile(details, [{...shelf, mine:true, visibility:'private'}])).rejects.toThrow();
+    expect(request).not.toHaveBeenCalled();
+    for (const patch of [{favorites:[work,work]}, {favorites:[{...work, url:'javascript:alert(1)'}]},
+      {favorites:[{...work,title:'Outro'}]}, {accent:'constructor'}, {banner:'https://example.org/'},
+      {showStats:true, stats:{shelves:1,works:1,likes:-1}}]) {
+      request.mockResolvedValueOnce({profile:{...showcase,...patch}, relation:'friend', shelves:[shelf]});
+      await expect(loadProfile('ana')).rejects.toThrow('Perfil indisponível');
+    }
+  });
+
+  it('oferece edição de cor, banner e obras sem incluir links privados', () => {
+    const hidden = {...shelf, mine:true, visibility:'private' as const, items:[{url:'https://oculto.org/',title:'Oculto'}]};
+    const html = renderToStaticMarkup(<EditDetails profile={showcase} done={vi.fn()} shelves={[hidden,{...shelf,mine:true}]}/>);
+    expect(html).toContain('Escolher banner');
+    expect(html).toContain('Azul');
+    expect(html).toContain('Mostrar estatísticas');
+    expect(html).toContain('Exemplo');
+    expect(html).not.toContain('Oculto');
   });
 
   it('envia só os dados editados ou a referência versionada da publicação', async () => {
     request.mockResolvedValueOnce(true).mockResolvedValueOnce(true).mockResolvedValueOnce(false);
-    await editProfile(' Leio livros ', 'book');
-    expect(request).toHaveBeenCalledWith('profile_edit', { bio: 'Leio livros', avatar: 'book' });
+    await editProfile({...showcase, bio:' Leio livros ', avatar:'book',
+      favorites:[{shelf:shelf.id, ...shelf.items[0]}]}, [{...shelf, mine:true}]);
+    expect(request).toHaveBeenCalledWith('profile_showcase', {
+      bio:'Leio livros', avatar:'book', banner:'', accent:'blue', show_stats:false,
+      favorites:[{shelf:shelf.id, url:shelf.items[0].url}],
+    });
     await setVisibility(shelf, 'public', true);
     expect(request).toHaveBeenCalledWith('shelf_visibility', {
       shelf: shelf.id, revision: 3, visibility: 'public', featured: true,

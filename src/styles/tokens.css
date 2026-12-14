@@ -20,6 +20,8 @@
   --action-soft: rgba(245, 155, 76, 0.14);
   --on-action: #170e06;
   --focus: #f59b4c;
+  --profile-blue: #8ec5ff;
+  --profile-purple: #c3a6ff;
 
   --success: #5ed396;
   --success-soft: rgba(94, 211, 150, 0.13);
@@ -70,6 +72,8 @@
   --action-soft: rgba(158, 56, 20, 0.1);
   --on-action: #ffffff;
   --focus: #9e3814;
+  --profile-blue: #174d8c;
+  --profile-purple: #63349b;
 
   --success: #16653e;
   --success-soft: rgba(22, 101, 62, 0.1);

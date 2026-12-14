@@ -5,7 +5,7 @@ import {
   RefreshCw, Search, SearchX, Star, Users, X,
 } from 'lucide-react';
 import { explore, exploreTermError, type ExplorePage, type ExploreSection, type PublicShelf } from './exploreApi';
-import { ProfileAvatar } from './ProfileView';
+import { ProfileAvatar } from './ProfileShowcase';
 import type { SocialProfile } from './socialApi';
 import '../styles/explore.css';
 

@@ -1,5 +1,9 @@
 # Operação do Supabase do Tomo
 
+## 2.6.0
+
+Depois do backup da 013 execute `node scripts/provision-social.mjs showcase`. A 014 amplia a tabela de perfis. Verifique uma nova cópia das mesmas 19 tabelas antes de publicar a interface.
+
 ## 2.4.0
 
 Após a 012 e o backup, execute `node scripts/provision-social.mjs interactions`. A 013 acrescenta tomo_private.shelf_interactions. Atualize o CronJob com `kubectl apply -f k8s/social/backup.yaml`, verifique as 19 tabelas e repita a cópia local antes de publicar.

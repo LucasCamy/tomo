@@ -39,6 +39,12 @@ Cada conta pode ter 200 amigos, enviar 30 pedidos de amizade e 100 convites de l
 
 Para apagar sua conta, vá a **Social → Editar perfil → Excluir conta social**. Se ainda não criou o perfil, use **Meu perfil**. Confira a conta exibida e leia os efeitos da exclusão antes de confirmar.
 
+## O que mudou na 2.6.0
+
+- Abra **Social → Meu perfil** para personalizar a capa e a cor, editar a foto e a biografia e conferir a prévia.
+- Escolha até seis obras das suas estantes públicas para destacar. Os favoritos do Feed continuam privados.
+- Ative as estatísticas se quiser mostrar os totais de estantes públicas, obras e curtidas. Essa opção começa desligada e nunca consulta sua biblioteca local.
+
 ## O que mudou na 2.5.0
 
 - Avalie obras com até cinco estrelas, adicione tags e filtre sua estante. Os estados Quero ler e Abandonado se juntam aos anteriores.

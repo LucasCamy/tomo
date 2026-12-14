@@ -80,3 +80,7 @@ A guia Drive separa o pareamento da extensão, a sincronização da web e as có
 ## Ações da conta social
 
 Os atalhos de perfil, edição, notificações e administração usam ícones com nome acessível, descrição ao passar o mouse e rótulo no foco pelo teclado. O alvo mínimo é 44 × 44 px. Sair mantém o texto. As abas mantêm ícone e texto e se reorganizam conforme a largura disponível.
+
+## Cores do perfil
+
+O perfil usa laranja padrão, verde, azul ou roxo. O destaque é local ao perfil e respeita o tema claro ou escuro de quem visita. A seleção inclui nome e indicador de estado. Contraste e fundos são conferidos diretamente nos tokens de ambos os temas por `npm run verify:contrast`. As cores de avisos, erros e ações globais permanecem independentes.

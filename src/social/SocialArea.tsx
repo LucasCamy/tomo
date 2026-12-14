@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ArrowLeft, Ban, BookOpen, Check, CircleAlert, CircleCheck, Flag, LockKeyhole,
-  CircleUserRound, Compass, Newspaper, LogOut, Pencil, RefreshCw, Send, ShieldCheck, Trash2, UserMinus, UserPlus, Users, X,
+  CircleUserRound, Compass, Newspaper, LogOut, Palette, Pencil, RefreshCw, Send, ShieldCheck, Trash2, UserMinus, UserPlus, Users, X,
 } from 'lucide-react';
 import { ModalDialog } from '../components/ModalDialog';
 import { deleteSocialAccount, signOut, snapshot, subscribe } from './login';
@@ -11,7 +11,8 @@ import { NotificationCenter } from './NotificationCenter';
 import type { Inbox, NotificationItem } from './notifications';
 import { Feed } from './Feed';
 import { Explore } from './Explore';
-import { ProfileAvatar, ProfileView } from './ProfileView';
+import { ProfileAvatar } from './ProfileShowcase';
+import { ProfileView } from './ProfileView';
 import { Shelves } from './Shelves';
 import {
   changeFriendship, cleanHandle, getSocialState, saveProfile, validHandle,
@@ -104,7 +105,7 @@ function DeleteAccountDialog({ email, close }: { email: string; close: () => voi
 }
 
 function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> & { email: string }) {
-  const [viewing, setViewing] = useState<{ handle: string; shelf?: string; visibility?: 'public' | 'friends' }>();
+  const [viewing, setViewing] = useState<{ handle: string; customize?: boolean; shelf?: string; visibility?: 'public' | 'friends' }>();
   const [destination, setDestination] = useState<NotificationItem>();
   const [state, setState] = useState<SocialState>();
   const [managing, setManaging] = useState(false);
@@ -238,7 +239,7 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
       {error && <p role="alert" className="field-error"><CircleAlert size={17} />{error}</p>}
       {notice && <p role="status" className="social-success"><CircleCheck size={17} />{notice}</p>}
       <ProfileView key={viewing.handle} handle={viewing.handle} self={profile?.handle ?? ''}
-        origin={tab} focusVisibility={viewing.visibility} focusShelf={viewing.shelf}
+        origin={tab} customize={viewing.customize} focusVisibility={viewing.visibility} focusShelf={viewing.shelf}
         onBack={() => { setViewing(undefined); setNotice(''); setError(''); }}
         onAction={choose} onReport={setReport} onShare={onShare} onSaved={() => void refresh(true)} />
     </> : <>
@@ -306,6 +307,21 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
     }}>
       <h2>{profile ? 'Editar perfil' : 'Crie seu perfil para adicionar amigos'}</h2>
       <p className="field-hint">Pessoas conectadas ao Tomo podem buscar seu nome ou @usuário e ver seu avatar, biografia e total de amigos. Seu e-mail e seus links locais ficam privados.</p>
+      {profile && <div className="social-controls">
+        <button type="button" className="btn btn-secondary" disabled={busy || loading} onClick={event => {
+          const fields = new FormData(event.currentTarget.form!);
+          if (fields.get('name') !== profile.name || fields.get('handle') !== profile.handle) {
+            setError('Salve ou cancele as alterações de nome e usuário antes de personalizar o perfil.');
+            return;
+          }
+          setError('');
+          setEditing(false);
+          setViewing({handle: profile.handle, customize:true});
+        }}>
+          <Palette size={16}/>Personalizar perfil
+        </button>
+        <span className="field-hint">Foto, banner, cor, biografia, obras favoritas e estatísticas</span>
+      </div>}
       <div className="social-fields">
         <label className="field-label">Nome de exibição
           <input className="text-input" name="name" defaultValue={profile?.name} maxLength={50} required />

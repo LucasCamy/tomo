@@ -94,7 +94,9 @@ test('migração reaplicável, ordem de destaques e atualização da visibilidad
   await db.exec('reset role');
   await db.exec(await migration('011_discovery.sql'));
   await login(owner);
+  t.mock.timers.enable({apis:['Date'], now:Date.now()});
   assert.ok(await create('Primeira'));
+  t.mock.timers.tick(1000);
   assert.ok(await create('Segunda'));
   const id = (await rpc('shelf_list()')).find(s => s.title === 'Primeira').id;
   const set = (revision, visibility, featured) =>
@@ -106,6 +108,7 @@ test('migração reaplicável, ordem de destaques e atualização da visibilidad
     return result;
   };
   assert.deepEqual(await titles(), ['Segunda', 'Primeira', 'Anterior']);
+  t.mock.timers.tick(1000);
   assert.ok(await set(1, 'public', true));
   await db.exec('reset role');
   await db.exec(await migration('011_discovery.sql'));
@@ -120,6 +123,7 @@ test('migração reaplicável, ordem de destaques e atualização da visibilidad
 
 test('paginação de estantes e pessoas sem duplicação ou página extra', async t => {
   const { guest, login, explore, register, create } = await fixture(t);
+  t.mock.timers.enable({apis:['Date'], now:Date.now()});
   for (let i=0; i<12; i++) {
     await register('leitor_' + String(i).padStart(2,'0'));
     assert.ok(await create('Estante ' + i));
@@ -130,6 +134,7 @@ test('paginação de estantes e pessoas sem duplicação ou página extra', asyn
     assert.equal(result.items.length, 12);
     assert.equal(result.more, false);
   }
+  t.mock.timers.tick(1000);
   await register('leitor');
   assert.ok(await create('Mais recente'));
   await login(guest);

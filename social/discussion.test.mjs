@@ -16,6 +16,7 @@ async function conversation(t) {
 
 test('somente participantes aceitos leem a conversa, mesmo após mudanças de acesso', async t => {
   const { db, rpc, owner, guest, third, login, list, act, id, accept } = await conversation(t);
+  t.mock.timers.enable({apis:['Date'], now:Date.now()});
   await login(null);
   await assert.rejects(list(), {code:'42501'});
   await login(guest);
@@ -38,6 +39,7 @@ test('somente participantes aceitos leem a conversa, mesmo após mudanças de ac
   assert.equal(edited.body,'editado');
   assert.equal(await act('delete',comment.id),false);
   assert.equal(await act('edit',comment.id,'troca'),false);
+  t.mock.timers.tick(1000);
   assert.ok(await act('add',comment.id,'resposta'));
   const reply = (await list()).comments[1];
   assert.equal(reply.parent,comment.id);

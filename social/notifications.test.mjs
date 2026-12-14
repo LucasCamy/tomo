@@ -6,6 +6,7 @@ import { setup, migration } from './community-fixture.mjs';
 test('Notificações internas acompanham o acesso atual', async t => {
   const file = '009_notifications.sql';
   const {db,owner,guest,third,login,register,publish,rpc} = await setup(t,[file]);
+  t.mock.timers.enable({apis:['Date'], now:Date.now()});
   const inbox = () => rpc('social_notifications()');
   const kinds = async () => (await inbox()).items.map(n => n.kind);
   const mark = id => rpc('social_mark_read($1)',[id]);
@@ -58,6 +59,7 @@ test('Notificações internas acompanham o acesso atual', async t => {
   await login(owner);
   assert.deepEqual(await kinds(),['comment']);
   assert.equal(await action('add',comment,'Resposta privada'),true);
+  t.mock.timers.tick(1000);
   assert.equal(await action('react',comment,'like'),true);
   assert.equal(await action('react',comment,'love'),true);
   await login(third);
@@ -112,6 +114,7 @@ test('Notificações internas acompanham o acesso atual', async t => {
   await login(owner);
   for (const index of [null,0]) {
     assert.equal(await rpc("discussion_action($1,1,$2,'add',null,'Leitura',false)",[another,index]),true);
+    t.mock.timers.tick(1000);
   }
   const reordered = [{title:'Outra',url:'https://example.org/new'},...items];
   assert.equal(await rpc("shelf_publish($1,1,'Coleção',$2,'[]')",[another,JSON.stringify(reordered)]),true);

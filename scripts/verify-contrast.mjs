@@ -1,47 +1,25 @@
-// Verifica matematicamente o contraste WCAG 2.1 AA (>= 4.5:1) de todos os tokens de texto sobre todas as superficies.
+import { readFileSync } from 'node:fs';
 
-const themes = {
-  dark: {
-    surfaces: {
-      bg: '#0C0E12',
-      surface: '#13171E',
-      subtle: '#1A2029',
-      selected: '#222936',
-    },
-    texts: {
-      ink: '#F3F0EA',
-      muted: '#A4AEBD',
-      action: '#F59B4C',
-      success: '#5ED396',
-      warning: '#F5BC4C',
-      destructive: '#FA7D7D',
-    },
-    actionPair: {
-      bg: '#F59B4C',
-      fg: '#170E06',
-    },
-  },
-  light: {
-    surfaces: {
-      bg: '#F6F3EC',
-      surface: '#FFFFFF',
-      subtle: '#ECE7DD',
-      selected: '#E2DBD0',
-    },
-    texts: {
-      ink: '#181B20',
-      muted: '#525A66',
-      action: '#9E3814',
-      success: '#16653E',
-      warning: '#7D4D08',
-      destructive: '#A62626',
-    },
-    actionPair: {
-      bg: '#9E3814',
-      fg: '#FFFFFF',
-    },
-  },
-};
+const css = readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8');
+
+function readTheme(name) {
+  const selector = "[data-theme='" + name + "']";
+  const body = css.split(selector)[1]?.split('}')[0] ?? '';
+  const tokens = new Map([...body.matchAll(/--([a-z-]+):\s*(#[a-f0-9]{6})\s*;/gi)]
+    .map(([, token, color]) => [token, color]));
+  function color(key) {
+    if (!tokens.has(key)) throw new Error('Token ausente em ' + name + ' · ' + key);
+    return tokens.get(key);
+  }
+  const colors = keys => Object.fromEntries(keys.map(key => [key, color(key)]));
+  return {
+    surfaces: colors(['bg', 'surface', 'subtle', 'selected']),
+    texts: colors(['ink', 'muted', 'action', 'success', 'warning', 'destructive', 'profile-blue', 'profile-purple']),
+    actionPair: { bg: color('action'), fg: color('on-action') },
+  };
+}
+
+const themes = { dark: readTheme('dark'), light: readTheme('light') };
 
 function hexToRgb(hex) {
   const clean = hex.replace('#', '');

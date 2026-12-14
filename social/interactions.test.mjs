@@ -8,6 +8,7 @@ const entries = (...ids) => JSON.stringify(ids.map(id => ({ title: 'Obra '+id, u
 
 async function fixture(t) {
   const data = await setup(t, files);
+  t.mock.timers.enable({apis:['Date'], now:Date.now()});
   const { rpc } = data;
   const create = async (title, visibility='public') => {
     assert.ok(await rpc('shelf_create($1,$2,$3)', [title, entries(1,2), visibility]));
@@ -30,6 +31,7 @@ test('interações são idempotentes, favoritas são privadas e afinidade só re
   assert.deepEqual(await summary(),[base]);
   assert.equal(await set(),null);
   await login(third);
+  t.mock.timers.tick(1000);
   const other = await create('Outra');
   await login(guest);
   assert.deepEqual(await list('recommended'),[other,id]);

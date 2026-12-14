@@ -5,7 +5,7 @@ import {
   RefreshCw, Sparkles, Star, Users, UsersRound,
 } from 'lucide-react';
 import { feedSections, loadFeed, type FeedItem, type FeedPage, type FeedSection } from './feedApi';
-import { ProfileAvatar } from './ProfileView';
+import { ProfileAvatar } from './ProfileShowcase';
 import '../styles/feed.css';
 
 type Props = {
