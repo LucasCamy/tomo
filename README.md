@@ -4,7 +4,7 @@ Extensao para **Google Chrome**, **Microsoft Edge** e **Brave** (Manifest V3) cr
 
 A estante funciona sem conta. Seus dados ficam no navegador (IndexedDB). Exportar e importar JSON continua disponível com ou sem o Google. Para compartilhar mudanças entre dispositivos, ative o [Google Drive opcional](docs/google-drive.md) na extensão e na web com a mesma conta.
 
-> **Já usa o Tomo?** [Atualize na mesma pasta](#atualizar) ou [migre para o ID fixo com backup](docs/release-2.1.0.md#quero-migrar-para-o-id-fixo).
+> **Já usa o Tomo?** [Atualize na mesma pasta](#atualizar) ou [migre para o ID fixo com backup](docs/release-2.2.0.md#quero-migrar-para-o-id-fixo).
 >
 > **Primeira instalação** · [**Baixe o pacote instalar na última versão**](https://github.com/LucasCamy/tomo/releases/latest)
 
@@ -33,7 +33,7 @@ Abra **Social** no menu da estante e clique em **Entrar com Google**. Na PWA tam
 
 Crie um perfil com nome e @usuário. Em **Amigos**, digite o @usuário exato e envie um pedido. Em **Pedidos**, aceite, recuse ou cancele. Amigos atuais e futuros podem ler publicações para amigos. Remover a amizade encerra esse acesso e mantém os convites diretos. Bloquear revoga todos os convites e acessos entre vocês. Desbloquear não os restaura. Consulte a [decisão sobre perfis e amizades](docs/adr/0011-perfis-e-amizades.md).
 
-O login direto na extensão usa o ID fixo ou o ID legado autorizado. Se o seu ID for diferente, entre pelo [Tomo Web](https://tomo.cloudlane.com.br/) ou [migre com backup](docs/release-2.1.0.md#quero-migrar-para-o-id-fixo).
+O login direto na extensão usa o ID fixo ou o ID legado autorizado. Se o seu ID for diferente, entre pelo [Tomo Web](https://tomo.cloudlane.com.br/) ou [migre com backup](docs/release-2.2.0.md#quero-migrar-para-o-id-fixo).
 
 Cada conta pode ter 200 amigos, enviar 30 pedidos de amizade e 100 convites de leitura por dia UTC e publicar 20 estantes com até 50 convites diretos e 2 MiB cada. Esses limites não alteram sua estante local. Consulte a [decisão sobre cadastro e proteção](docs/adr/0012-cadastro-social.md).
 
@@ -144,7 +144,7 @@ Funciona no **Google Chrome**, **Brave**, **Microsoft Edge**, **Opera** e **Viva
 
 ## Atualizar sem perder o acesso à estante
 
-**O ID define qual arquivo baixar.** [Confira a tabela com os dois downloads e o passo a passo da 2.1.0](docs/release-2.1.0.md).
+**O ID define qual arquivo baixar.** [Confira a tabela com os dois downloads e o passo a passo da 2.2.0](docs/release-2.2.0.md).
 
 1. No perfil em que usa o Tomo, abra a estante e **Exporte** o JSON. Guarde-o fora da pasta da extensão.
 2. Abra `chrome://extensions/`, consulte **Detalhes** do Tomo e confira a pasta da instalação. Anote o ID. Não clique em **Remover**.
@@ -156,7 +156,7 @@ Uma instalação pela loja ou em outra pasta pode receber outro ID. Trate-a como
 
 ## Sincronizar com o celular
 
-Na extensão 2.1.0, abra **Contas e backup → Drive → Conectar Google**. Confira a conta do perfil do Chrome e os totais, depois escolha **Ativar sincronização direta**. A extensão verifica alterações aproximadamente uma vez por minuto com o Chrome em execução. No celular, abra [Tomo Web](https://tomo.cloudlane.com.br/) e use **Contas e backup → Drive** com a mesma conta, sem código. A PWA precisa estar aberta e autorizada para atualizar a própria cópia.
+Na extensão 2.2.0, abra **Contas e backup → Drive → Conectar Google**. Confira a conta do perfil do Chrome e os totais, depois escolha **Ativar sincronização direta**. A extensão verifica alterações aproximadamente uma vez por minuto com o Chrome em execução. No celular, abra [Tomo Web](https://tomo.cloudlane.com.br/) e use **Contas e backup → Drive** com a mesma conta, sem código. A PWA precisa estar aberta e autorizada para atualizar a própria cópia.
 
 **Capas offline** ficam dentro da estante e do JSON. Para converter endereços de imagens antigas, use **Drive → Incorporar capas externas** no Chrome e confira os domínios pedidos. Se um site recusar o acesso, edite o cartão e escolha uma imagem do dispositivo.
 
