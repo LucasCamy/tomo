@@ -76,3 +76,7 @@ Fontes empacotadas localmente via `@fontsource-variable` (100% offline e compati
   - Suporte integral a `prefers-reduced-motion: reduce`.
 
 A guia Drive separa o pareamento da extensão, a sincronização da web e as cópias manuais. O aviso de reconexão usa ícone, texto e cor. O guia de instalação diferencia instalação inicial e atualização mantendo o caminho anterior.
+
+## Ações da conta social
+
+Os atalhos de perfil, edição, notificações e administração usam ícones com nome acessível, descrição ao passar o mouse e rótulo no foco pelo teclado. O alvo mínimo é 44 × 44 px. Sair mantém o texto. As abas mantêm ícone e texto e se reorganizam conforme a largura disponível.

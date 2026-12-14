@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Bell, BellOff, Check, CheckCheck, CircleAlert, Heart, Mail, MessageSquare, RefreshCw, Reply, UserPlus } from 'lucide-react';
+import { AccountAction } from './AccountAction';
 import { ModalDialog } from '../components/ModalDialog';
 import { labels, type Inbox, type NotificationItem } from './notifications';
 import '../styles/notifications.css';
@@ -13,10 +14,8 @@ export function NotificationCenter({ inbox, disabled, visit }: Props) {
   const [open, setOpen] = useState(false);
   const { unread, items, load, saving, mark, desktop } = inbox;
   return <>
-    <button className="btn btn-secondary" disabled={disabled} aria-haspopup="dialog"
-      onClick={() => { setOpen(true); void load(); }}>
-      <Bell size={16} />Notificações{unread > 0 && <span className="inbox-count">{unread}</span>}
-    </button>
+    <AccountAction icon={Bell} label="Notificações" unread={unread} disabled={disabled}
+      aria-haspopup="dialog" aria-expanded={open} onClick={() => { setOpen(true); void load(); }}/>
     <ModalDialog open={open} title="Notificações" onClose={() => setOpen(false)}>
       <div className="inbox-list">
         <div className="social-controls">

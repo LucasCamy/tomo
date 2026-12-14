@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
-  ArrowLeft, Ban, Bell, BookOpen, Check, CircleAlert, CircleCheck, Flag, LockKeyhole,
+  ArrowLeft, Ban, BookOpen, Check, CircleAlert, CircleCheck, Flag, LockKeyhole,
   CircleUserRound, Compass, Newspaper, LogOut, Pencil, RefreshCw, Send, ShieldCheck, Trash2, UserMinus, UserPlus, Users, X,
 } from 'lucide-react';
 import { ModalDialog } from '../components/ModalDialog';
 import { deleteSocialAccount, signOut, snapshot, subscribe } from './login';
 import { SocialEntry } from './SocialEntry';
+import { AccountAction } from './AccountAction';
 import { NotificationCenter } from './NotificationCenter';
 import type { Inbox, NotificationItem } from './notifications';
 import { Feed } from './Feed';
@@ -23,7 +24,7 @@ const AdminPanel = lazy(() => import('./AdminPanel'));
 const ReportDialog = lazy(() => import('./AdminReportDialog'));
 const tabs = [
   ['friends', 'Amigos', Users],
-  ['requests', 'Pedidos', Bell],
+  ['requests', 'Pedidos', UserPlus],
   ['shelves', 'Estantes', BookOpen],
   ['feed', 'Feed', Newspaper],
   ['explore', 'Explorar', Compass],
@@ -241,7 +242,7 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
         onBack={() => { setViewing(undefined); setNotice(''); setError(''); }}
         onAction={choose} onReport={setReport} onShare={onShare} onSaved={() => void refresh(true)} />
     </> : <>
-    <section className="social-card social-row" aria-label="Minha conta">
+    <section className="social-card social-row social-account" aria-label="Minha conta">
       <div className="social-identity">
         <ProfileAvatar name={profile?.name || email} avatar={profile?.avatar} />
         <div>
@@ -250,24 +251,22 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
           <div className="field-hint">{email}</div>
         </div>
       </div>
-      <div className="social-controls">
-        {profile && <button className="btn btn-secondary" disabled={busy || editing} onClick={() => openProfile(profile.handle)}>
-          <CircleUserRound size={16} />Meu perfil
-        </button>}
+      <div className="account-actions" role="group" aria-label="Ações da conta">
+        {profile && <AccountAction icon={CircleUserRound} label="Meu perfil"
+          disabled={busy || editing} onClick={() => openProfile(profile.handle)}/>}
+        {profile && <AccountAction icon={editing ? X : Pencil} label={editing ? 'Fechar edição' : 'Editar perfil'}
+          disabled={busy} aria-expanded={editing}
+          onClick={() => { switchTab(tab); setEditing(!editing); }}/>}
         <NotificationCenter inbox={inbox} disabled={busy || editing} visit={item => {
           switchTab(item.kind === 'friend' ? 'requests' : 'shelves');
           setDestination(item);
           void refresh(true);
         }} />
-        {canManage && <button className="btn btn-secondary" disabled={busy}
-          onClick={() => { switchTab('friends'); setManaging(true); }}>
-          <ShieldCheck size={16} />Administração
-        </button>}
-        {profile && <button className="btn btn-secondary" disabled={busy} aria-expanded={editing}
-          onClick={() => { switchTab(tab); setEditing(!editing); }}>
-          <Pencil size={16} />{editing ? 'Fechar edição' : 'Editar perfil'}
-        </button>}
-        <button className="btn btn-ghost" disabled={busy} onClick={() => void signOut()}><LogOut size={16} />Sair</button>
+        {canManage && <AccountAction icon={ShieldCheck} label="Administração" disabled={busy || editing}
+          onClick={() => { switchTab('friends'); setManaging(true); }}/>}
+        <button className="btn btn-ghost account-exit" disabled={busy} onClick={() => void signOut()}>
+          <LogOut size={17} aria-hidden="true"/>Sair
+        </button>
       </div>
     </section>
     <nav className="social-tabs community-tabs" aria-label="Área social">
