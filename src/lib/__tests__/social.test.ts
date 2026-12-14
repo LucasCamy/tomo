@@ -1,3 +1,5 @@
+import { getDashboard, moderate, reportProfile } from '../../social/adminApi';
+import { getSocialState } from '../../social/socialApi';
 import { afterEach, expect, test, vi } from 'vitest';
 import {
   challenge, deleteSocialAccount, exchange, readCode, signIn, signOut,
@@ -17,8 +19,7 @@ test('orienta instalações antigas a usar a web sem iniciar OAuth com outro ID'
   expect(launchWebAuthFlow).not.toHaveBeenCalled();
 });
 
-async function mockSession() {
-  const id = 'dimiioaaioepjhilifencdkphicimkah';
+async function mockSession(id = 'dimiioaaioepjhilifencdkphicimkah') {
   const getRedirectURL = () => 'https://' + id + '.chromiumapp.org/social';
   const getAuthToken = vi.fn();
   vi.stubGlobal('chrome', { runtime: { id }, identity: {
@@ -122,3 +123,33 @@ test.each(['dimiioaaioepjhilifencdkphicimkah','dbeeajlbgjoljicnnoekfbjoofiagfco'
     expect(fetch.mock.calls[1][0]).toBe('https://tomo.cloudlane.com.br/auth/v1/logout');
     expect(getAuthToken).not.toHaveBeenCalled();
   });
+
+test.each(['dimiioaaioepjhilifencdkphicimkah', 'dbeeajlbgjoljicnnoekfbjoofiagfco'])(
+  'usa a sessão social para moderação e denúncias na extensão %s', async id => {
+    const { fetch, getAuthToken } = await mockSession(id);
+    const state = {admin:true, profile:null, friends:[], incoming:[], outgoing:[], blocked:[]};
+    const dashboard = {stats:{users:2}, total:2, users:[], reports:[], audit:[]};
+    fetch.mockResolvedValueOnce(Response.json(state))
+      .mockResolvedValueOnce(Response.json(dashboard))
+      .mockResolvedValueOnce(Response.json(true))
+      .mockResolvedValueOnce(Response.json(true))
+      .mockResolvedValueOnce(Response.json({...state, admin:false}))
+      .mockResolvedValueOnce(new Response(null, {status:403}));
+    expect((await getSocialState()).admin).toBe(true);
+    expect(await getDashboard('',1)).toEqual(dashboard);
+    await moderate('resolve','report-id');
+    await reportProfile('exemplo','spam');
+    expect((await getSocialState()).admin).toBe(false);
+    await expect(getDashboard('',1)).rejects.toThrow('encerrada');
+    expect(snapshot().email).toBeUndefined();
+    const calls = fetch.mock.calls.slice(1);
+    expect(calls.map(([url]) => url.split('/').pop())).toEqual([
+      'social_state','admin_dashboard','admin_action','social_report','social_state','admin_dashboard',
+    ]);
+    for (const [,request] of calls) {
+      expect(request.headers.Authorization).toBe('Bearer session');
+      expect(request.cache).toBe('no-store');
+    }
+    expect(getAuthToken).not.toHaveBeenCalled();
+  }
+);

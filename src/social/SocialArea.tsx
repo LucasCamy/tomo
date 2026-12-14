@@ -14,9 +14,8 @@ import {
 import '../styles/social.css';
 
 type Props = { extension: boolean; onBack: () => void };
-const web = import.meta.env.MODE === 'web' || import.meta.env.DEV;
-const AdminPanel = web ? lazy(() => import('./AdminPanel')) : null;
-const ReportDialog = web ? lazy(() => import('./AdminReportDialog')) : null;
+const AdminPanel = lazy(() => import('./AdminPanel'));
+const ReportDialog = lazy(() => import('./AdminReportDialog'));
 const tabs = [
   ['friends', 'Amigos', Users],
   ['requests', 'Pedidos', Bell],
@@ -100,11 +99,11 @@ function DeleteAccountDialog({ email, close }: { email: string; close: () => voi
   </ModalDialog>;
 }
 
-function Community({ email, extension }: { email: string; extension: boolean }) {
+function Community({ email }: { email: string }) {
   const [state, setState] = useState<SocialState>();
   const [managing, setManaging] = useState(false);
   const [report, setReport] = useState<string>();
-  const canManage = !extension && state?.admin === true;
+  const canManage = state?.admin === true;
   const [tab, setTab] = useState<Tab>('friends');
   const [editing, setEditing] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -200,16 +199,16 @@ function Community({ email, extension }: { email: string; extension: boolean }) 
               className={'btn ' + (action === 'accept' ? 'btn-primary' : action === 'block' ? 'btn-danger' : 'btn-secondary')}
               onClick={() => choose(action, person.handle)}><Icon size={16} />{label}</button>;
           })}
-          {!extension && ReportDialog && <button className="btn btn-ghost" disabled={busy || loading}
+          <button className="btn btn-ghost" disabled={busy || loading}
             aria-label={'Denunciar @' + person.handle} onClick={() => setReport(person.handle)}>
             <Flag size={16} />Denunciar
-          </button>}
+          </button>
         </div>
       </article>)}
     </section>;
   }
 
-  if (managing && canManage && AdminPanel) {
+  if (managing && canManage) {
     return <Suspense fallback={<p role="status">Carregando painel…</p>}>
       <AdminPanel onClose={() => { setManaging(false); void refresh(); }} />
     </Suspense>;
@@ -227,7 +226,7 @@ function Community({ email, extension }: { email: string; extension: boolean }) 
         </div>
       </div>
       <div className="social-controls">
-        {canManage && AdminPanel && <button className="btn btn-secondary" disabled={busy || loading}
+        {canManage && <button className="btn btn-secondary" disabled={busy || loading}
           onClick={() => { switchTab('friends'); setManaging(true); }}>
           <ShieldCheck size={16} />Administração
         </button>}
@@ -319,10 +318,10 @@ function Community({ email, extension }: { email: string; extension: boolean }) 
         {list('Enviados', state.outgoing, ['cancel', 'block'], 'Nenhum pedido enviado em espera.')}
       </>}
       {blocking && list('Usuários bloqueados', state.blocked, ['unblock'], 'Você não bloqueou ninguém.')}
-      {blocking && !extension && ReportDialog && <button className="btn btn-secondary" disabled={busy || loading}
+      {blocking && <button className="btn btn-secondary" disabled={busy || loading}
         onClick={() => setReport('')}><Flag size={16} />Denunciar por @usuário</button>}
     </>}
-    {!extension && ReportDialog && profile && report !== undefined && <Suspense fallback={<p role="status">Carregando…</p>}>
+    {profile && report !== undefined && <Suspense fallback={<p role="status">Carregando…</p>}>
       <ReportDialog handle={report} self={profile.handle} close={sent => {
         setReport(undefined);
         if (sent) {
@@ -352,7 +351,7 @@ export function SocialArea({ extension, onBack }: Props) {
       </div>
     </header>
     <div className="shelf-content">
-      {email ? <Community key={email} email={email} extension={extension} /> : <SignInPanel extension={extension} />}
+      {email ? <Community key={email} email={email} /> : <SignInPanel extension={extension} />}
     </div>
   </main>;
 }

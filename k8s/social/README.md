@@ -1,11 +1,11 @@
 # Operação do Supabase do Tomo
 
-## Fase 6.2 · Administração no Tomo Web
+## Fase 6.2 · Administração no Tomo Web e na extensão
 
 1. Com a fase 6.1 ativa, valide um dump antes da alteração. Execute `node scripts/provision-social.mjs admin` para aplicar a 007 e conceder leitura ao papel de backup.
 2. No banco administrativo, confirme a conta Google verificada com o titular e identifique seu UUID em auth.users. Evite registrar e-mails e IDs no repositório. No PowerShell, com o UUID em $id, execute `$id | node scripts/provision-social.mjs owner`. O comando aceita só um titular e recusa substituições. A exclusão da conta exige novo provisionamento explícito.
 3. Aplique `kubectl apply -f k8s/social/backup.yaml`. Verifique as 14 tabelas do dump, incluindo admin_owner, reports e admin_audit. Para recuperar um dump 6.2, instale a 007 após a 006 antes de importar e reconfira o único vínculo administrativo antes de liberar o tráfego.
-4. Publique a PWA e o proxy juntos. Confira **Social → Administração** na conta autorizada e a ausência em uma conta comum. A autorização é validada no banco em cada chamada. Nunca atribua acesso pelo @usuário. A suspensão pela CLI permanece uma operação de contingência separada do histórico do painel.
+4. Publique a PWA e o proxy antes de distribuir a extensão 1.9.0. O proxy aceita a PWA e os dois IDs do login social. Confira **Social → Administração** na conta autorizada e a ausência em uma conta comum. A autorização é validada no banco em cada chamada. Nunca atribua acesso pelo @usuário. A suspensão pela CLI permanece uma operação de contingência separada do histórico do painel.
 
 Na fase 5.3 usamos o namespace `tomo` do K3s. Os serviços são ClusterIP. A política de entrada permite ao pod `tomo-web` alcançar `auth:9999` e `rest:3000`. Só Auth, REST e o backup podem acessar `db:5432` pela rede dos pods. Na instalação base, cadastro e provedores estão desativados. Com as fases 5.4 e 5.5 o Nginx encaminha o login e as três funções de compartilhamento. A API só expõe o esquema `tomo_social`.
 
