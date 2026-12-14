@@ -58,7 +58,7 @@ const successLabels = {
   specific: 'Convites criados. Gerencie os acessos na aba Social.',
   private: 'Cópia privada salva no Tomo Social.',
   friends: 'Coleção disponível para seus amigos no seu perfil.',
-  public: 'Coleção pública disponível no seu perfil.',
+  public: 'Coleção disponível no seu perfil e em Explorar para outras pessoas.',
 };
 const audienceOptions = visibilityOptions.map(option => {
   const Icon = audienceIcons[option.value];
@@ -123,7 +123,7 @@ export function Publication({ copy, busy, setBusy, onSuccess, recipient }: {
           {!direct && audience === 'specific' && 'Compartilhar a cópia pelo Tomo Social somente com os convidados acima. Não enviamos e-mail.'}
           {audience === 'private' && 'Salvar uma cópia no servidor do Tomo, visível só para mim.'}
           {audience === 'friends' && 'Entendo que meus amigos atuais e futuros poderão ver e copiar estes links no meu perfil.'}
-          {audience === 'public' && 'Entendo que qualquer pessoa com login no Tomo poderá ver e copiar estes links no meu perfil.'}
+          {audience === 'public' && 'Entendo que qualquer pessoa com login no Tomo poderá encontrar esta estante em Explorar, ver e copiar os links.'}
         </label>}
     </>}
     {error && <p className="field-error" role="alert"><CircleAlert size={16}/>{error}</p>}

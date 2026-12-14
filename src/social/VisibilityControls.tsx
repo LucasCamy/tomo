@@ -56,7 +56,7 @@ export function VisibilityControls({ row, reload, onNotice }: Props) {
       </label>}
       {warning && <div role="alert" className="share-warning">
         <TriangleAlert size={16}/> {visibility === 'public'
-          ? 'Qualquer pessoa com login no Tomo poderá ver e copiar os links.'
+          ? 'Qualquer pessoa com login no Tomo poderá encontrar esta estante em Explorar, ver e copiar os links.'
           : visibility === 'friends' ? 'Seus amigos atuais e futuros poderão ver e copiar os links.'
           : 'Somente você poderá consultar esta publicação.'}
         {original === 'specific' && ' Os convites serão removidos e as conversas privadas ficarão inacessíveis. Para voltar a convidar, crie outra publicação.'}

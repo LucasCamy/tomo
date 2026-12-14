@@ -81,6 +81,8 @@ grant select on tomo_private.readers to tomo_backup;`);
 } else if (command === 'admin') {
   run(sql, readFileSync(new URL('../social/007_admin.sql', import.meta.url), 'utf8'));
   run(sql, 'grant select on tomo_private.admin_owner, tomo_private.reports, tomo_private.admin_audit to tomo_backup;');
+} else if (command === 'discovery') {
+  run(sql, readFileSync(new URL('../social/011_discovery.sql', import.meta.url), 'utf8'));
 } else if (command === 'profiles') {
   run(sql, readFileSync(new URL('../social/010_profiles.sql', import.meta.url), 'utf8'));
 } else if (command === 'discussions') {
@@ -108,7 +110,7 @@ grant select on tomo_private.readers to tomo_backup;`);
     throw new Error('A alteração não foi confirmada. Confira a conta.');
   }
 } else if (command !== 'status') {
-  throw new Error('Use roles, schema, login, sharing, collections, community, public, admin, discussions, profiles, owner, status, open, pause, suspend ou resume.');
+  throw new Error('Use roles, schema, login, sharing, collections, community, public, admin, discussions, profiles, discovery, owner, status, open, pause, suspend ou resume.');
 }
 if (['public', 'status', 'open', 'pause', 'suspend', 'resume'].includes(command)) {
   console.log(query(`select json_build_object(

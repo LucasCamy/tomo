@@ -81,10 +81,11 @@ type ShelfCardProps = {
   reload: () => void;
   onNotice?: (message: string) => void;
   cardRef?: Ref<HTMLElement>;
+  expandLinks?: boolean;
   initialItem?: number | null;
 };
 
-export function ShelfCard({row, preview, reload, onNotice, cardRef, initialItem}: ShelfCardProps) {
+export function ShelfCard({row, preview, reload, onNotice, cardRef, initialItem, expandLinks}: ShelfCardProps) {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error,setError] = useState('');
@@ -116,7 +117,7 @@ export function ShelfCard({row, preview, reload, onNotice, cardRef, initialItem}
       {row.mine && !preview ? 'Minha publicação · '+row.id.slice(0,6) : row.pending ? 'Convite recebido' : 'Somente leitura'}
       {' · '}{row.count} {row.count === 1 ? 'link' : 'links'}
     </span>
-    {row.items.length > 0 && <details>
+    {row.items.length > 0 && <details open={expandLinks || undefined}>
       <summary>Ver links</summary>
       <ul>{row.items.map(({title,url},index) => <li key={index}>
         <a href={url} target="_blank" rel="noopener noreferrer">{title} <ExternalLink size={13}/></a>

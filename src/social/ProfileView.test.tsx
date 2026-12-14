@@ -19,6 +19,13 @@ describe('perfis do Tomo', () => {
   const request = vi.mocked(socialRequest);
   beforeEach(() => { request.mockReset(); });
 
+  it('abre os links apenas ao navegar para uma estante específica em Explorar', () => {
+    const selected = renderToStaticMarkup(<ShelfCard row={shelf} reload={vi.fn()} expandLinks />);
+    const regular = renderToStaticMarkup(<ShelfCard row={shelf} reload={vi.fn()} />);
+    expect(selected).toContain('<details open=""><summary>Ver links');
+    expect(regular).toContain('<details><summary>Ver links');
+  });
+
   it('solicita o @ exato e preserva a direção dos compartilhamentos', async () => {
     const pending = { ...shelf, visibility: 'specific', direction: 'received', pending: true };
     const sent = { ...shelf, visibility: 'specific', direction: 'sent', mine: true, owner: null };

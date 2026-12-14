@@ -77,7 +77,8 @@
 }
 
 .profile-feature input { accent-color: var(--action); width: 18px; height: 18px; }
-.profile-list .private-shelf { margin: 0; }
+.profile-list .private-shelf { margin: 0; scroll-margin-top: 120px; }
+.profile-list .private-shelf:focus { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 @media (max-width: 640px) {
   .profile-card .social-controls .btn,

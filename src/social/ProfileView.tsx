@@ -15,6 +15,8 @@ import '../styles/profile.css';
 type Props = {
   handle: string;
   self: string;
+  fromExplore?: boolean;
+  focusShelf?: string;
   onBack: () => void;
   onAction: (action: SocialAction, handle: string) => void;
   onReport: (handle: string) => void;
@@ -133,6 +135,15 @@ function ProfileContent(props: Props & { data: ProfileData; reload: () => void }
   const rows = profileShelves(shelves, active);
   const publicCount = profileShelves(shelves, 'public').length;
   const [label, Icon, empty] = tabs[active];
+  const target = useRef<HTMLElement>(null);
+  const requested = active === 'public' ? props.focusShelf : undefined;
+  const missing = requested && !rows.some(row => row.id === requested);
+
+  useEffect(() => {
+    if (!target.current) return;
+    target.current.focus({ preventScroll: true });
+    target.current.scrollIntoView({ block: 'start' });
+  }, [props.focusShelf]);
 
   return <>
     <section className="social-card profile-card" aria-label="Perfil">
@@ -164,7 +175,7 @@ function ProfileContent(props: Props & { data: ProfileData; reload: () => void }
           </button>
         </div>
         {saved && <p className="social-success" role="status"><CircleCheck size={16}/>Perfil atualizado.</p>}
-      </> : <ContactActions {...props} relation={relation}/>}
+      </> : !props.self ? <p className="field-hint">Crie seu perfil em Social para adicionar amigos e interagir.</p> : <ContactActions {...props} relation={relation}/>}
     </section>
     {choices.length > 1 && <nav className="social-tabs profile-tabs" aria-label="Estantes do perfil">
       {choices.map(key => {
@@ -177,8 +188,10 @@ function ProfileContent(props: Props & { data: ProfileData; reload: () => void }
     <section className="social-card profile-list" aria-label={label}>
       <h2><Icon size={19}/> {label} <span className="social-count">{rows.length}</span></h2>
       {notice && <p className="social-success" role="status"><CircleCheck size={16}/> {notice}</p>}
-      {!rows.length && <p className="social-empty">{empty}</p>}
+      {missing && <p className="share-warning" role="status"><CircleAlert size={16}/> Esta estante não está mais pública. Volte a Explorar para atualizar os resultados.</p>}
+      {!missing && !rows.length && <p className="social-empty">{empty}</p>}
       {rows.map(row => <ShelfCard key={row.id + '-' + row.revision + '-' + preview} row={row}
+        cardRef={row.id === requested ? target : undefined} expandLinks={row.id === requested}
         reload={reload} preview={preview} onNotice={setNotice}/>)}
     </section>
   </>;
@@ -230,7 +243,7 @@ export function ProfileView(props: Props) {
 
   return <>
     <div className="social-toolbar">
-      <button ref={back} className="btn btn-ghost" onClick={onBack}><ArrowLeft size={16}/>Voltar ao Social</button>
+      <button ref={back} className="btn btn-ghost" onClick={onBack}><ArrowLeft size={16}/>{props.fromExplore ? 'Voltar a Explorar' : 'Voltar ao Social'}</button>
       <button className="btn btn-secondary" onClick={() => void reload()}><RefreshCw size={16}/>Atualizar perfil</button>
     </div>
     {error ? <p className="field-error" role="alert"><CircleAlert size={16}/> {error}</p>

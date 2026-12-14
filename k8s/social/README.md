@@ -1,5 +1,9 @@
 # Operação do Supabase do Tomo
 
+## Atualização de 2.1.0 para 2.2.0
+
+Com a 010 instalada, valide o backup das 18 tabelas, rode `node scripts/provision-social.mjs discovery` e valide um novo dump. A 011 instala a função social_explore, uma coluna de data, um gatilho e um índice de publicações. Mantenha o mesmo CronJob. Na recuperação, aplique as migrações até a 011 antes de importar o dump da 2.2.0. Publique o proxy e a PWA antes da extensão. A extensão anterior continua compatível.
+
 ## Atualização de 2.0.0 para 2.1.0
 
 Valide o backup das 18 tabelas antes de aplicar `node scripts/provision-social.mjs profiles`. A 010 acrescenta colunas de perfil e visibilidade, preserva as cópias anteriores em Pessoas específicas e substitui funções de leitura. A lista de tabelas do CronJob continua igual. Teste um novo backup e aplique o esquema até a 010 antes de restaurar um dump desta versão. Publique web e proxy antes de atualizar extensões. Um cliente antigo não pode atualizar uma cópia pública. Não reaplique migrações anteriores sobre o esquema atual.

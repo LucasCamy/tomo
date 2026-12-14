@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ArrowLeft, Ban, Bell, BookOpen, Check, CircleAlert, CircleCheck, Flag, LockKeyhole,
-  CircleUserRound, LogOut, Pencil, RefreshCw, Send, ShieldCheck, Trash2, UserMinus, UserPlus, Users, X,
+  CircleUserRound, Compass, LogOut, Pencil, RefreshCw, Send, ShieldCheck, Trash2, UserMinus, UserPlus, Users, X,
 } from 'lucide-react';
 import { ModalDialog } from '../components/ModalDialog';
 import { deleteSocialAccount, signOut, snapshot, subscribe } from './login';
 import { SocialEntry } from './SocialEntry';
 import { NotificationCenter } from './NotificationCenter';
 import type { Inbox, NotificationItem } from './notifications';
+import { Explore } from './Explore';
 import { ProfileAvatar, ProfileView } from './ProfileView';
 import { Shelves } from './Shelves';
 import {
@@ -23,6 +24,7 @@ const tabs = [
   ['friends', 'Amigos', Users],
   ['requests', 'Pedidos', Bell],
   ['shelves', 'Estantes', BookOpen],
+  ['explore', 'Explorar', Compass],
   ['blocked', 'Bloqueios', Ban],
 ] as const;
 type Tab = typeof tabs[number][0];
@@ -99,7 +101,7 @@ function DeleteAccountDialog({ email, close }: { email: string; close: () => voi
 }
 
 function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> & { email: string }) {
-  const [viewing, setViewing] = useState<string>();
+  const [viewing, setViewing] = useState<{ handle: string; shelf?: string }>();
   const [destination, setDestination] = useState<NotificationItem>();
   const [state, setState] = useState<SocialState>();
   const [managing, setManaging] = useState(false);
@@ -116,7 +118,7 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
   const [notice, setNotice] = useState('');
   const serial = useRef(0);
   const profile = state?.profile;
-  const showForm = editing || (profile === null && tab !== 'shelves');
+  const showForm = editing || (profile === null && tab === 'friends');
 
   async function refresh(quiet = false) {
     const id = ++serial.current;
@@ -186,11 +188,11 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
     else setConfirmation({ action, handle });
   }
 
-  function openProfile(handle: string) {
+  function openProfile(handle: string, shelf?: string) {
     if (!validHandle.test(handle)) return setError(handleHint);
     setError('');
     setNotice('');
-    setViewing(handle);
+    setViewing({ handle, shelf });
   }
 
   function list(heading: string, people: SocialProfile[], options: SocialAction[], empty: string) {
@@ -229,10 +231,11 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
 
   const blocking = tab === 'blocked';
   return <>
-    {viewing && profile ? <>
+    {viewing ? <>
       {error && <p role="alert" className="field-error"><CircleAlert size={17} />{error}</p>}
       {notice && <p role="status" className="social-success"><CircleCheck size={17} />{notice}</p>}
-      <ProfileView key={viewing} handle={viewing} self={profile.handle}
+      <ProfileView key={viewing.handle} handle={viewing.handle} self={profile?.handle ?? ''}
+        fromExplore={tab === 'explore'} focusShelf={viewing.shelf}
         onBack={() => { setViewing(undefined); setNotice(''); setError(''); }}
         onAction={choose} onReport={setReport} onShare={onShare} onSaved={() => void refresh(true)} />
     </> : <>
@@ -265,9 +268,9 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
         <button className="btn btn-ghost" disabled={busy} onClick={() => void signOut()}><LogOut size={16} />Sair</button>
       </div>
     </section>
-    <nav className="social-tabs" aria-label="Área social">
+    <nav className="social-tabs community-tabs" aria-label="Área social">
       {tabs.map(([key, label, Icon]) => {
-        if (!profile && key !== 'friends' && key !== 'shelves') return null;
+        if (!profile && key !== 'friends' && key !== 'shelves' && key !== 'explore') return null;
         const count = key === 'requests' ? state?.incoming.length : 0;
         return <button key={key} className="btn" aria-pressed={tab === key} disabled={busy}
           onClick={() => { switchTab(key); if (!state && !loading) void refresh(); }}>
@@ -279,7 +282,7 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
     {notice && <p role="status" className="social-success"><CircleCheck size={17} />{notice}</p>}
     {error && <p role="alert" className="field-error"><CircleAlert size={17} />{error}</p>}
     {!state && loading && <p role="status">Carregando perfil…</p>}
-    {(!state || (tab !== 'shelves' && !showForm)) && <div className="social-toolbar">
+    {(!state || (tab !== 'shelves' && tab !== 'explore' && !showForm)) && <div className="social-toolbar">
       <h2>{tab === 'requests' ? 'Pedidos de amizade' : blocking ? 'Bloqueios' : 'Amizades'}</h2>
       <button className="btn btn-ghost" disabled={busy || loading} onClick={() => { setNotice(''); void refresh(); }}>
         <RefreshCw size={16} />{loading ? 'Atualizando…' : 'Atualizar'}
@@ -297,7 +300,7 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
       void mutate(() => saveProfile(handle, name), profile ? 'Perfil atualizado.' : 'Perfil criado.', tab);
     }}>
       <h2>{profile ? 'Editar perfil' : 'Crie seu perfil para adicionar amigos'}</h2>
-      <p className="field-hint">Quem entrar no Tomo e buscar seu @usuário poderá ver seu nome, avatar, biografia e total de amigos. Seu e-mail e seus links locais ficam privados.</p>
+      <p className="field-hint">Pessoas conectadas ao Tomo podem buscar seu nome ou @usuário e ver seu avatar, biografia e total de amigos. Seu e-mail e seus links locais ficam privados.</p>
       <div className="social-fields">
         <label className="field-label">Nome de exibição
           <input className="text-input" name="name" defaultValue={profile?.name} maxLength={50} required />
@@ -353,6 +356,7 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
         onClick={() => setReport('')}><Flag size={16} />Denunciar por @usuário</button>}
     </>}
     </>}
+    {tab === 'explore' && <Explore active={!viewing && !showForm} openProfile={openProfile}/>}
     {profile && report !== undefined && <Suspense fallback={<p role="status">Carregando…</p>}>
       <ReportDialog handle={report} self={profile.handle} close={sent => {
         setReport(undefined);

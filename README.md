@@ -25,7 +25,7 @@ Cada origem (protocolo, endereço e porta) e perfil do navegador tem seu própri
 
 A web permite criar coleções, cadastrar links, atualizar capítulos, pesquisar e usar o mesmo JSON da extensão. Capas incorporadas aparecem normalmente. URLs de imagens externas ficam preservadas no arquivo, sem carregamento automático na web. O backup em arquivo fixo depende do suporte do navegador. Captura de abas, auditoria de sites, popup, atalhos globais e atualização da extensão continuam exclusivos da extensão.
 
-O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). A [fase 5](docs/plano-homelab.md) já tem [infraestrutura privada](k8s/social/README.md) no homelab. O login social está na PWA e na extensão 2.1.0 com cadastro automático pelo Google. A versão 1.5.0 não inclui a aba Social.
+O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). A [fase 5](docs/plano-homelab.md) já tem [infraestrutura privada](k8s/social/README.md) no homelab. O login social está na PWA e na extensão 2.2.0 com cadastro automático pelo Google. A versão 1.5.0 não inclui a aba Social.
 
 ### Entrar no Tomo Social
 
@@ -38,6 +38,16 @@ O login direto na extensão usa o ID fixo ou o ID legado autorizado. Se o seu ID
 Cada conta pode ter 200 amigos, enviar 30 pedidos de amizade e 100 convites de leitura por dia UTC e publicar 20 estantes com até 50 convites diretos e 2 MiB cada. Esses limites não alteram sua estante local. Consulte a [decisão sobre cadastro e proteção](docs/adr/0012-cadastro-social.md).
 
 Para apagar sua conta, vá a **Social → Editar perfil → Excluir conta social**. Se ainda não criou o perfil, use **Meu perfil**. Confira a conta exibida e leia os efeitos da exclusão antes de confirmar.
+
+## O que mudou na 2.2.0
+
+Em **Social → Explorar**, entre com sua conta e escolha onde buscar. A pesquisa funciona na extensão e na PWA.
+
+- **Estantes públicas** mostra publicações de outras pessoas, com destaques primeiro. Pesquise por título, nome ou @usuário. **Abrir estante** leva aos links no perfil do autor.
+- **Pessoas** aceita parte do nome ou do @usuário a partir de dois caracteres. Pressione Enter ou **Buscar**. Abra um perfil e use **Voltar a Explorar** para retomar os resultados.
+- As páginas têm até 12 resultados. As próprias publicações ficam em **Meu perfil**. Para retirar uma publicação de Explorar, altere sua visibilidade. As cópias já salvas pelos leitores permanecem com eles.
+
+Consulte os [critérios de descoberta e privacidade](docs/adr/0016-descoberta.md).
 
 ## O que mudou na 2.1.0
 
