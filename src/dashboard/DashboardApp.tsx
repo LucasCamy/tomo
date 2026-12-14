@@ -180,6 +180,8 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
   const [quickStopError, setQuickStopError] = useState('');
 
   // Modal Criar / Gerenciar Aba
+  const [shareTarget, setShareTarget] = useState<{ handle: string; reload?: () => void }>();
+  const shareRecipient = shareTarget?.handle;
   const [shareTab, setShareTab] = useState<CollectionTab | null>(null);
   const [tabModalOpen, setTabModalOpen] = useState(false);
   const [editingTab, setEditingTab] = useState<CollectionTab | null>(null);
@@ -272,7 +274,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
   const anyModalOpen =
     itemModalOpen ||
     Boolean(quickStopItem) ||
-    Boolean(shareTab) ||
+    Boolean(shareRecipient || shareTab) ||
     tabModalOpen ||
     batchModalOpen ||
     importModalOpen ||
@@ -1138,7 +1140,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
       </aside>
 
       {/* Area Principal da Estante */}
-      {socialOpen ? <SocialArea inbox={inbox} extension={inExtension} onBack={() => setSocialOpen(false)} /> : (
+      {socialOpen ? <SocialArea onShare={(handle, reload) => setShareTarget({handle, reload})} inbox={inbox} extension={inExtension} onBack={() => setSocialOpen(false)} /> : (
       <main className="shelf-main">
         <div className="shelf-top-sticky">
           {bannerMsg ? (
@@ -1477,7 +1479,19 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
         </button>
       </nav>}
 
-      {shareTab && <ShareDialog tab={shareTab} items={items} close={() => setShareTab(null)} />}
+      {shareRecipient && !shareTab && <ModalDialog open title={'Compartilhar com @' + shareRecipient}
+        onClose={() => setShareTarget(undefined)}>
+        <div className="social-card">
+          <p>Escolha uma aba. Você poderá revisar os links antes de enviar o convite.</p>
+          {tabs.filter(tab => countByTabId.has(tab.id)).map(tab =>
+            <button key={tab.id} className="btn btn-secondary" onClick={() => setShareTab(tab)}>
+              {tab.name} <span className="tab-count">{countByTabId.get(tab.id)}</span>
+            </button>)}
+          {!items.length && <p className="field-hint">Salve um link na sua estante para começar.</p>}
+        </div>
+      </ModalDialog>}
+      {shareTab && <ShareDialog tab={shareTab} items={items} recipient={shareRecipient}
+        close={() => { setShareTab(null); setShareTarget(undefined); shareTarget?.reload?.(); }} />}
 
       {/* MODAL 1: Criar / Editar Link */}
       <ModalDialog

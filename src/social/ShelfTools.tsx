@@ -3,6 +3,7 @@ import { CircleAlert, CircleCheck, Copy, ShieldOff, UsersRound } from 'lucide-re
 import { savePrivateCopy } from '../lib/db';
 import { loadShelves, publish, removeReader, type Shelf } from './sharing';
 import { Addresses } from './Publication';
+import { loadProfile } from './profileApi';
 
 export function ShelfTools({row,reload}:{row:Shelf; reload:()=>void}) {
   const [busy,setBusy]=useState(false);
@@ -21,14 +22,21 @@ export function ShelfTools({row,reload}:{row:Shelf; reload:()=>void}) {
     finally {setBusy(false);}
   }
   async function copy() {
-    const fresh=(await loadShelves()).find(s=>s.id===row.id && !s.mine && !s.pending);
-    if (!fresh || fresh.revision!==row.revision) {
+    const viaProfile = row.visibility === 'friends' || row.visibility === 'public';
+    const rows = viaProfile
+      ? row.owner ? (await loadProfile(row.owner.handle)).shelves : []
+      : await loadShelves();
+    const fresh = rows.find(s=>s.id===row.id && !s.mine && !s.pending);
+    if (!fresh || fresh.revision!==row.revision || fresh.visibility !== row.visibility) {
       reload();
       throw new Error('A coleção mudou ou foi revogada. Confira a lista antes de salvar.');
     }
     await savePrivateCopy(name,fresh.items.filter((_,i)=>selected[i]));
     setSelected(selected.map(()=>false));
     return 'Cópia salva na nova aba “'+name.trim()+'”.';
+  }
+  if (row.mine && row.visibility && row.visibility !== 'specific') {
+    return <p className="field-hint">Para atualizar os links, prepare uma nova seleção na aba local e escolha esta publicação na prévia.</p>;
   }
   return <>
     {row.mine ? <details>

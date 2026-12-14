@@ -173,3 +173,22 @@
   .social-controls .btn { flex: 1 0 auto; padding-inline: 10px; }
   .social-intro { margin-top: 8px; padding-block: 28px; }
 }
+
+.social-profile-link {
+  background: transparent;
+  border: none;
+  text-align: left;
+  color: var(--ink);
+  font: inherit;
+  padding: 0;
+  border-radius: var(--radius-sm);
+  overflow-wrap: anywhere;
+}
+.social-profile-link:not(:disabled) { cursor: pointer; }
+.social-profile-link:not(:disabled):hover strong { color: var(--action); text-decoration: underline; }
+.social-profile-link .social-handle { display: block; }
+.social-target { flex-wrap: wrap; }
+.social-target .text-input { flex: 1 1 180px; }
+@media (max-width: 640px) {
+  .social-target .text-input { flex: none; }
+}

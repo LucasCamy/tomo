@@ -1,6 +1,6 @@
 import { socialRequest } from './login';
 
-export type SocialProfile = { handle: string; name: string };
+export type SocialProfile = { handle: string; name: string; avatar?: string };
 export type SocialAction = 'request' | 'accept' | 'decline' | 'cancel' | 'remove' | 'block' | 'unblock';
 export type SocialState = {
   admin?: boolean;
@@ -17,6 +17,7 @@ export const cleanHandle = (value: string) => value.trim().replace(/^@/, '').toL
 function isProfile(value: unknown): value is SocialProfile {
   return typeof value === 'object' && value !== null &&
     'handle' in value && typeof value.handle === 'string' && validHandle.test(value.handle) &&
+    (!('avatar' in value) || typeof value.avatar === 'string') &&
     'name' in value && typeof value.name === 'string' && value.name.trim().length > 0;
 }
 

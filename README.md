@@ -25,19 +25,26 @@ Cada origem (protocolo, endereço e porta) e perfil do navegador tem seu própri
 
 A web permite criar coleções, cadastrar links, atualizar capítulos, pesquisar e usar o mesmo JSON da extensão. Capas incorporadas aparecem normalmente. URLs de imagens externas ficam preservadas no arquivo, sem carregamento automático na web. O backup em arquivo fixo depende do suporte do navegador. Captura de abas, auditoria de sites, popup, atalhos globais e atualização da extensão continuam exclusivos da extensão.
 
-O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). A [fase 5](docs/plano-homelab.md) já tem [infraestrutura privada](k8s/social/README.md) no homelab. O login social está na PWA e na extensão 2.0.0 com cadastro automático pelo Google. A versão 1.5.0 não inclui a aba Social.
+O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da extensão não inclui a pasta web. O modo offline requer o build web servido em HTTPS ou localhost. Consulte o [guia do Google Drive](docs/google-drive.md) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html). A [fase 5](docs/plano-homelab.md) já tem [infraestrutura privada](k8s/social/README.md) no homelab. O login social está na PWA e na extensão 2.1.0 com cadastro automático pelo Google. A versão 1.5.0 não inclui a aba Social.
 
 ### Entrar no Tomo Social
 
 Abra **Social** no menu da estante e clique em **Entrar com Google**. Na PWA também é possível abrir **Meu app** e escolher **Social**. Escolha uma conta Google com e-mail verificado. O primeiro acesso cria sua conta social. Não é necessário cadastrar o e-mail antes. A sessão é desta aba e dura até uma hora. **Sair do social** mantém o Drive conectado. Usar a estante e importar ou exportar JSON continuam disponíveis sem login. Consulte a [decisão sobre o login](docs/adr/0008-login-social.md).
 
-Crie um perfil com nome e @usuário. Em **Amigos**, digite o @usuário exato e envie um pedido. Em **Pedidos**, aceite, recuse ou cancele. Uma amizade não compartilha links automaticamente. Removê-la mantém os acessos já concedidos. Bloquear revoga todos os convites e acessos entre vocês. Desbloquear não os restaura. Consulte a [decisão sobre perfis e amizades](docs/adr/0011-perfis-e-amizades.md).
+Crie um perfil com nome e @usuário. Em **Amigos**, digite o @usuário exato e envie um pedido. Em **Pedidos**, aceite, recuse ou cancele. Amigos atuais e futuros podem ler publicações para amigos. Remover a amizade encerra esse acesso e mantém os convites diretos. Bloquear revoga todos os convites e acessos entre vocês. Desbloquear não os restaura. Consulte a [decisão sobre perfis e amizades](docs/adr/0011-perfis-e-amizades.md).
 
 O login direto na extensão usa o ID fixo ou o ID legado autorizado. Se o seu ID for diferente, entre pelo [Tomo Web](https://tomo.cloudlane.com.br/) ou [migre com backup](docs/release-2.0.0.md#quero-migrar-para-o-id-fixo).
 
-Cada conta pode ter 200 amigos, enviar 30 pedidos de amizade e 100 convites de leitura por dia UTC e publicar 20 estantes com até 50 leitores e 2 MiB cada. Esses limites não alteram sua estante local. Consulte a [decisão sobre cadastro e proteção](docs/adr/0012-cadastro-social.md).
+Cada conta pode ter 200 amigos, enviar 30 pedidos de amizade e 100 convites de leitura por dia UTC e publicar 20 estantes com até 50 convites diretos e 2 MiB cada. Esses limites não alteram sua estante local. Consulte a [decisão sobre cadastro e proteção](docs/adr/0012-cadastro-social.md).
 
 Para apagar sua conta, vá a **Social → Editar perfil → Excluir conta social**. Se ainda não criou o perfil, use **Meu perfil**. Confira a conta exibida e leia os efeitos da exclusão antes de confirmar.
+
+## O que mudou na 2.1.0
+
+- Em **Social → Amigos**, abra o perfil de um amigo ou procure o @usuário exato. Confira as publicações que você pode ler e os convites enviados e recebidos entre vocês. Para compartilhar, escolha uma aba local e revise a cópia.
+- Em **Meu perfil**, personalize a biografia e o avatar, confira o que os visitantes veem e gerencie suas publicações. A foto é opcional. Em **Editar perfil**, altere o nome e o @usuário.
+- Ao preparar uma publicação, escolha entre uma cópia privada no servidor, pessoas específicas, amigos atuais e futuros ou usuários autenticados no Tomo. Nada muda nas estantes anteriores sem sua confirmação. Conversas continuam exclusivas de convites diretos. Consulte a [decisão sobre visibilidade](docs/adr/0015-perfis-e-visibilidade.md).
+- As abas sociais reutilizam os dados da sessão. A atualização periódica é silenciosa e o botão Administração não acompanha o carregamento da lista.
 
 ## O que mudou na 2.0.0
 

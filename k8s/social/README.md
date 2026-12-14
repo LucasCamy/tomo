@@ -1,5 +1,9 @@
 # Operação do Supabase do Tomo
 
+## Atualização de 2.0.0 para 2.1.0
+
+Valide o backup das 18 tabelas antes de aplicar `node scripts/provision-social.mjs profiles`. A 010 acrescenta colunas de perfil e visibilidade, preserva as cópias anteriores em Pessoas específicas e substitui funções de leitura. A lista de tabelas do CronJob continua igual. Teste um novo backup e aplique o esquema até a 010 antes de restaurar um dump desta versão. Publique web e proxy antes de atualizar extensões. Um cliente antigo não pode atualizar uma cópia pública. Não reaplique migrações anteriores sobre o esquema atual.
+
 ## Atualização de 1.9.0 para 2.0.0
 
 Com a 007 instalada, faça um backup antes de migrar. Rode `node scripts/provision-social.mjs discussions` para aplicar 008 e 009 e liberar leitura das quatro novas tabelas para backup. Atualize o CronJob com `kubectl apply -f k8s/social/backup.yaml` e valide novo dump com 18 tabelas, incluindo comments, comment_reactions, discussion_usage e notifications. Na recuperação instale o esquema da versão do dump antes de restaurar os dados. Publique o proxy e a web antes da extensão. Em caso de regressão, volte a imagem web mantendo as tabelas. Não reaplique a 007.

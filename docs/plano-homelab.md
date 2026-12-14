@@ -37,6 +37,8 @@ A [fase 6.2](adr/0013-administracao.md) inclui o painel na PWA e na extensão 1.
 
 As [fases 6.3 e 6.4](adr/0014-conversas.md) acrescentam conversas privadas por publicação e obra, moderação e notificações na extensão e na PWA 2.0.0.
 
+As [fases 6.5 e 7](adr/0015-perfis-e-visibilidade.md) trazem navegação social sem recarregar listas a cada clique, perfis consultáveis por @usuário, convites entre duas pessoas e controle de audiência por publicação. Descoberta por catálogo e feed continuam como propostas.
+
 ## Compartilhamento privado
 
 O dono escolhe uma coleção, marca itens, revisa os títulos e endereços e escolhe os destinatários. Sinalizar parâmetros de URL que possam conter dados pessoais. Permitir editar a URL publicada sem mudar a privada. Não enviar notas, progresso, capturas, ícones, outras abas ou o JSON completo. Mostrar uma prévia exata antes de publicar.

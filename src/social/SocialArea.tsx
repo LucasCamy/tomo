@@ -1,13 +1,14 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   ArrowLeft, Ban, Bell, BookOpen, Check, CircleAlert, CircleCheck, Flag, LockKeyhole,
-  LogOut, Pencil, RefreshCw, Send, ShieldCheck, Trash2, UserMinus, UserPlus, Users, X,
+  CircleUserRound, LogOut, Pencil, RefreshCw, Send, ShieldCheck, Trash2, UserMinus, UserPlus, Users, X,
 } from 'lucide-react';
 import { ModalDialog } from '../components/ModalDialog';
 import { deleteSocialAccount, signOut, snapshot, subscribe } from './login';
 import { SocialEntry } from './SocialEntry';
 import { NotificationCenter } from './NotificationCenter';
 import type { Inbox, NotificationItem } from './notifications';
+import { ProfileAvatar, ProfileView } from './ProfileView';
 import { Shelves } from './Shelves';
 import {
   changeFriendship, cleanHandle, getSocialState, saveProfile, validHandle,
@@ -15,7 +16,7 @@ import {
 } from './socialApi';
 import '../styles/social.css';
 
-type Props = { inbox: Inbox; extension: boolean; onBack: () => void };
+type Props = { onShare: (handle: string, reload?: () => void) => void; inbox: Inbox; extension: boolean; onBack: () => void };
 const AdminPanel = lazy(() => import('./AdminPanel'));
 const ReportDialog = lazy(() => import('./AdminReportDialog'));
 const tabs = [
@@ -37,7 +38,7 @@ const actions = {
 } as const;
 const warnings = {
   block: 'A amizade e os pedidos serão encerrados. Os dois perderão acesso às estantes compartilhadas entre vocês. Cópias já salvas continuarão disponíveis.',
-  remove: 'O acesso às estantes já compartilhadas será mantido. Você pode revogá-lo em Estantes.',
+  remove: 'O acesso exclusivo para amigos será encerrado. Convites diretos continuarão válidos até serem revogados em Estantes.',
   unblock: 'Vocês poderão enviar novos pedidos de amizade. A amizade e os acessos anteriores não serão restaurados.',
   decline: 'O pedido será removido. Vocês poderão enviar um novo pedido depois.',
   cancel: 'O pedido deixará de aparecer para essa pessoa.',
@@ -45,16 +46,12 @@ const warnings = {
 type Confirmation = { action: keyof typeof warnings; handle: string };
 const handleHint = 'Use de 3 a 24 letras de a a z, números ou sublinhado (_).';
 
-function Avatar({ name }: { name: string }) {
-  return <span aria-hidden="true" className="social-avatar">{Array.from(name.trim())[0]?.toUpperCase()}</span>;
-}
-
 function SignInPanel({ extension }: Pick<Props, 'extension'>) {
   const { error } = useSyncExternalStore(subscribe, snapshot);
   return <section className="social-card social-intro">
     <span className="social-avatar"><Users size={28} /></span>
     <h2>Compartilhe suas estantes com amigos</h2>
-    <p>Crie um perfil, adicione amigos pelo @usuário e escolha quais coleções compartilhar em privado.</p>
+    <p>Crie um perfil, adicione amigos pelo @usuário e escolha quem pode ver cada publicação.</p>
     <SocialEntry extension={extension} />
     {error && <p className="field-error" role="alert"><CircleAlert size={16} />{error}</p>}
     <p className="field-hint"><LockKeyhole size={15} /> Na primeira entrada, o Tomo cria sua conta social com seu e-mail verificado e perfil do Google. O login é opcional e independente da sincronização com o Drive.</p>
@@ -101,7 +98,8 @@ function DeleteAccountDialog({ email, close }: { email: string; close: () => voi
   </ModalDialog>;
 }
 
-function Community({ email, inbox }: { email: string; inbox: Inbox }) {
+function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> & { email: string }) {
+  const [viewing, setViewing] = useState<string>();
   const [destination, setDestination] = useState<NotificationItem>();
   const [state, setState] = useState<SocialState>();
   const [managing, setManaging] = useState(false);
@@ -142,14 +140,15 @@ function Community({ email, inbox }: { email: string; inbox: Inbox }) {
   }, []);
 
   useEffect(() => {
-    if (!profile || tab === 'shelves' || busy || loading || showForm || confirmation || error || report !== undefined || managing) return;
+    if (!profile || viewing || busy || loading || showForm || confirmation || error || report !== undefined || managing) return;
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') void refresh(true);
     }, 30000);
     return () => window.clearInterval(timer);
-  }, [!!profile, tab, busy, loading, showForm, confirmation, error, report, managing]);
+  }, [!!profile, viewing, busy, loading, showForm, confirmation, error, report, managing]);
 
   function switchTab(next: Tab) {
+    setViewing(undefined);
     setDestination(undefined);
     setTab(next);
     setEditing(false);
@@ -187,26 +186,36 @@ function Community({ email, inbox }: { email: string; inbox: Inbox }) {
     else setConfirmation({ action, handle });
   }
 
+  function openProfile(handle: string) {
+    if (!validHandle.test(handle)) return setError(handleHint);
+    setError('');
+    setNotice('');
+    setViewing(handle);
+  }
+
   function list(heading: string, people: SocialProfile[], options: SocialAction[], empty: string) {
     return <section className="social-card">
       <h2>{heading} <span className="social-count">{people.length}</span></h2>
       {!people.length && <p className="social-empty">{empty}</p>}
       {people.map(person => <article key={person.handle} className="social-row" aria-label={'@' + person.handle}>
-        <div className="social-identity">
-          <Avatar name={person.name} />
-          <div><strong>{person.name}</strong><div className="social-handle">@{person.handle}</div></div>
-        </div>
+        <button type="button" className="social-identity social-profile-link" disabled={busy || tab === 'blocked'}
+          aria-label={(tab === 'blocked' ? 'Bloqueado @' : 'Ver perfil de @') + person.handle} onClick={() => openProfile(person.handle)}>
+          <ProfileAvatar name={person.name} avatar={person.avatar} />
+          <span><strong>{person.name}</strong><span className="social-handle">@{person.handle}</span></span>
+        </button>
         <div className="social-controls">
+          {tab === 'friends' && <button className="btn btn-secondary" disabled={busy}
+            onClick={() => openProfile(person.handle)}><CircleUserRound size={16} />Ver perfil</button>}
           {options.map(action => {
             const [Icon, label] = actions[action];
             return <button key={action} disabled={busy || loading} aria-label={label + ' @' + person.handle}
               className={'btn ' + (action === 'accept' ? 'btn-primary' : action === 'block' ? 'btn-danger' : 'btn-secondary')}
               onClick={() => choose(action, person.handle)}><Icon size={16} />{label}</button>;
           })}
-          <button className="btn btn-ghost" disabled={busy || loading}
+          {tab !== 'friends' && <button className="btn btn-ghost" disabled={busy || loading}
             aria-label={'Denunciar @' + person.handle} onClick={() => setReport(person.handle)}>
             <Flag size={16} />Denunciar
-          </button>
+          </button>}
         </div>
       </article>)}
     </section>;
@@ -220,9 +229,16 @@ function Community({ email, inbox }: { email: string; inbox: Inbox }) {
 
   const blocking = tab === 'blocked';
   return <>
+    {viewing && profile ? <>
+      {error && <p role="alert" className="field-error"><CircleAlert size={17} />{error}</p>}
+      {notice && <p role="status" className="social-success"><CircleCheck size={17} />{notice}</p>}
+      <ProfileView key={viewing} handle={viewing} self={profile.handle}
+        onBack={() => { setViewing(undefined); setNotice(''); setError(''); }}
+        onAction={choose} onReport={setReport} onShare={onShare} onSaved={() => void refresh(true)} />
+    </> : <>
     <section className="social-card social-row" aria-label="Minha conta">
       <div className="social-identity">
-        <Avatar name={profile?.name || email} />
+        <ProfileAvatar name={profile?.name || email} avatar={profile?.avatar} />
         <div>
           <strong>{profile?.name || 'Minha conta'}</strong>
           {profile && <div className="social-handle">@{profile.handle}</div>}
@@ -230,12 +246,15 @@ function Community({ email, inbox }: { email: string; inbox: Inbox }) {
         </div>
       </div>
       <div className="social-controls">
+        {profile && <button className="btn btn-secondary" disabled={busy || editing} onClick={() => openProfile(profile.handle)}>
+          <CircleUserRound size={16} />Meu perfil
+        </button>}
         <NotificationCenter inbox={inbox} disabled={busy || editing} visit={item => {
           switchTab(item.kind === 'friend' ? 'requests' : 'shelves');
           setDestination(item);
           void refresh(true);
         }} />
-        {canManage && <button className="btn btn-secondary" disabled={busy || loading}
+        {canManage && <button className="btn btn-secondary" disabled={busy}
           onClick={() => { switchTab('friends'); setManaging(true); }}>
           <ShieldCheck size={16} />Administração
         </button>}
@@ -251,7 +270,7 @@ function Community({ email, inbox }: { email: string; inbox: Inbox }) {
         if (!profile && key !== 'friends' && key !== 'shelves') return null;
         const count = key === 'requests' ? state?.incoming.length : 0;
         return <button key={key} className="btn" aria-pressed={tab === key} disabled={busy}
-          onClick={() => { switchTab(key); if (key !== 'shelves' && !loading) void refresh(); }}>
+          onClick={() => { switchTab(key); if (!state && !loading) void refresh(); }}>
           <Icon size={17} />{!profile && key === 'friends' ? 'Meu perfil' : label}
           {!!count && <span className="social-count">{count}</span>}
         </button>;
@@ -278,6 +297,7 @@ function Community({ email, inbox }: { email: string; inbox: Inbox }) {
       void mutate(() => saveProfile(handle, name), profile ? 'Perfil atualizado.' : 'Perfil criado.', tab);
     }}>
       <h2>{profile ? 'Editar perfil' : 'Crie seu perfil para adicionar amigos'}</h2>
+      <p className="field-hint">Quem entrar no Tomo e buscar seu @usuário poderá ver seu nome, avatar, biografia e total de amigos. Seu e-mail e seus links locais ficam privados.</p>
       <div className="social-fields">
         <label className="field-label">Nome de exibição
           <input className="text-input" name="name" defaultValue={profile?.name} maxLength={50} required />
@@ -288,7 +308,6 @@ function Community({ email, inbox }: { email: string; inbox: Inbox }) {
           <span className="field-hint" id="social-hint">{handleHint}</span>
         </label>
       </div>
-      <p className="field-hint"><LockKeyhole size={15} /> Seu nome e @usuário aparecem para amigos, destinatários de estantes e pessoas envolvidas em pedidos de amizade.</p>
       <div className="social-controls">
         <button className="btn btn-primary" disabled={busy || loading}><Check size={17} />{profile ? 'Salvar alterações' : 'Criar perfil'}</button>
         {editing && <button type="button" className="btn btn-ghost" disabled={busy} onClick={() => switchTab(tab)}>Cancelar</button>}
@@ -313,16 +332,18 @@ function Community({ email, inbox }: { email: string; inbox: Inbox }) {
         setError('');
         choose(blocking ? 'block' : 'request', target);
       }}>
-        <label className="field-label" htmlFor="social-target">{blocking ? 'Bloquear por usuário' : 'Adicionar amigo pelo usuário'}</label>
+        <label className="field-label" htmlFor="social-target">{blocking ? 'Bloquear por usuário' : 'Buscar perfil ou adicionar amigo'}</label>
         <div className="social-target">
           <input id="social-target" className="text-input" placeholder="@usuario" autoComplete="off" autoCapitalize="none" spellCheck={false}
             required value={recipient} disabled={busy} onChange={e => setRecipient(e.target.value)} />
+          {!blocking && <button type="button" className="btn btn-secondary" disabled={busy}
+            onClick={() => openProfile(cleanHandle(recipient))}><CircleUserRound size={17} />Ver perfil</button>}
           <button className={blocking ? 'btn btn-danger' : 'btn btn-primary'} disabled={busy || loading}>
             {blocking ? <Ban size={17} /> : <UserPlus size={17} />}{blocking ? 'Bloquear' : 'Enviar pedido'}
           </button>
         </div>
       </form>}
-      {tab === 'friends' && list('Meus amigos', state.friends, ['remove', 'block'], 'Quando alguém aceitar seu pedido, vocês poderão compartilhar estantes pelo @usuário.')}
+      {tab === 'friends' && list('Meus amigos', state.friends, [], 'Quando alguém aceitar seu pedido, vocês poderão compartilhar estantes pelo @usuário.')}
       {tab === 'requests' && <>
         {list('Recebidos', state.incoming, ['accept', 'decline', 'block'], 'Nenhum pedido recebido.')}
         {list('Enviados', state.outgoing, ['cancel', 'block'], 'Nenhum pedido enviado em espera.')}
@@ -330,6 +351,7 @@ function Community({ email, inbox }: { email: string; inbox: Inbox }) {
       {blocking && list('Usuários bloqueados', state.blocked, ['unblock'], 'Você não bloqueou ninguém.')}
       {blocking && <button className="btn btn-secondary" disabled={busy || loading}
         onClick={() => setReport('')}><Flag size={16} />Denunciar por @usuário</button>}
+    </>}
     </>}
     {profile && report !== undefined && <Suspense fallback={<p role="status">Carregando…</p>}>
       <ReportDialog handle={report} self={profile.handle} close={sent => {
@@ -351,7 +373,7 @@ function Community({ email, inbox }: { email: string; inbox: Inbox }) {
   </>;
 }
 
-export function SocialArea({ inbox, extension, onBack }: Props) {
+export function SocialArea({ onShare, inbox, extension, onBack }: Props) {
   const { email } = useSyncExternalStore(subscribe, snapshot);
   return <main className="shelf-main social-area">
     <header className="shelf-top-sticky">
@@ -361,7 +383,7 @@ export function SocialArea({ inbox, extension, onBack }: Props) {
       </div>
     </header>
     <div className="shelf-content">
-      {email ? <Community inbox={inbox} key={email} email={email} /> : <SignInPanel extension={extension} />}
+      {email ? <Community onShare={onShare} inbox={inbox} key={email} email={email} /> : <SignInPanel extension={extension} />}
     </div>
   </main>;
 }

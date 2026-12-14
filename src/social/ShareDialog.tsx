@@ -2,14 +2,15 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { snapshot, subscribe, supportsSocialLogin } from './login';
 import { isChromeExtensionEnv } from '../lib/chromeBridge';
 import { Publication } from './Publication';
+import { cleanHandle } from './socialApi';
 import { AlertCircle, CircleCheck, Copy, Eye, LockKeyhole } from 'lucide-react';
 import { ModalDialog } from '../components/ModalDialog';
 import type { CollectionTab, SavedLinkItem } from '../types/shelf';
 import { draftFor, reviewShare, shareText, type ShareDraft } from './preview';
 
-interface Props { tab: CollectionTab; items: SavedLinkItem[]; close: () => void }
+interface Props { tab: CollectionTab; items: SavedLinkItem[]; close: () => void; recipient?: string }
 
-export function ShareDialog({ tab, items, close }: Props) {
+export function ShareDialog({ tab, items, close, recipient }: Props) {
   const [draft, setDraft] = useState(() => draftFor(tab, items));
   const [name, setName] = useState(tab.name);
   const [preview, setPreview] = useState('');
@@ -61,6 +62,7 @@ export function ShareDialog({ tab, items, close }: Props) {
           </button>}
     </>}>
     <div className="sync-section share-draft">
+      {recipient && !sent && !preview && <p className="field-hint">Compartilhar somente com @{cleanHandle(recipient)}.</p>}
       <p className="field-hint"><LockKeyhole size={14} aria-hidden="true"/> {preview
         ? 'Confira o texto antes de copiar. Quem receber uma cópia poderá guardá-la.'
         : 'Rascunho local. Só o nome da coleção, os títulos e os endereços escolhidos entram na prévia. Sua estante permanece intacta.'}</p>
@@ -92,7 +94,7 @@ export function ShareDialog({ tab, items, close }: Props) {
         </div>
       </>}
       {preview && (sent ? <p role="status" className="share-success"><CircleCheck size={16}/> {sent}</p>
-        : email ? <Publication key={email} copy={reviewShare(name,draft)} busy={sending} setBusy={setSending} onSuccess={setSent}/>
+        : email ? <Publication key={email + ':' + recipient} copy={reviewShare(name,draft)} recipient={recipient} busy={sending} setBusy={setSending} onSuccess={setSent}/>
         : <p className="field-hint">{supportsSocialLogin(isChromeExtensionEnv())
           ? 'Para convidar um leitor, entre na área Social e volte à estante.'
           : 'Use a área Social no Tomo Web para compartilhar links da estante web.'} A cópia em texto funciona sem conta.</p>)}
