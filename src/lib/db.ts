@@ -19,6 +19,7 @@ import {
   sanitizeCoverSource,
   sanitizeHttpUrl,
 } from './progress';
+import { sanitizeRating, sanitizeTags, savedProgress } from './reading';
 
 const DB_NAME = 'tomo_shelf_db';
 const DB_VERSION = 1;
@@ -338,6 +339,8 @@ export interface SaveLinkInput {
   status?: ReadingStatus;
   pinned?: boolean;
   notes?: string;
+  rating?: number;
+  tags?: string[];
 }
 
 function prepareLink(input: SaveLinkInput, now: string): SavedLinkItem | null {
@@ -354,7 +357,9 @@ function prepareLink(input: SaveLinkInput, now: string): SavedLinkItem | null {
     domain,
     faviconUrl: sanitizeCoverSource(input.faviconUrl),
     coverImage: sanitizeCoverSource(input.coverImage),
-    progressLabel: input.progressLabel?.trim().slice(0, 40) || undefined,
+    ...savedProgress(input.progressLabel, now),
+    rating: sanitizeRating(input.rating),
+    tags: sanitizeTags(input.tags),
     status: input.status ?? 'reading',
     pinned: Boolean(input.pinned),
     notes: input.notes?.trim().slice(0, 400) || undefined,
@@ -417,15 +422,10 @@ export async function savePrivateCopy(title: string, links: { title: string; url
   broadcastShelfUpdate();
 }
 
-export async function updateSavedLink(
-  itemId: string,
-  patch: Partial<Omit<SavedLinkItem, 'id' | 'createdAt' | 'domain'>>
-): Promise<SavedLinkItem | null> {
-  const db = await openShelfDb();
-  const { items } = await loadShelfState();
-  const existing = items.find((i) => i.id === itemId);
-  if (!existing) return null;
+type LinkPatch = Partial<Omit<SavedLinkItem, 'id' | 'createdAt' | 'domain' | 'readingHistory'>>;
 
+function applyLinkPatch(existing: SavedLinkItem, patch: LinkPatch): SavedLinkItem {
+  const now = new Date().toISOString();
   const nextUrl = patch.url !== undefined ? sanitizeHttpUrl(patch.url) : existing.url;
   if (!nextUrl) {
     throw new Error('Endereco http:// ou https:// invalido.');
@@ -436,7 +436,7 @@ export async function updateSavedLink(
       ? patch.title.trim().slice(0, 180) || extractDomain(nextUrl)
       : existing.title;
 
-  const updated: SavedLinkItem = {
+  return {
     ...existing,
     ...patch,
     title: nextTitle,
@@ -450,25 +450,40 @@ export async function updateSavedLink(
       patch.coverImage !== undefined
         ? sanitizeCoverSource(patch.coverImage)
         : existing.coverImage,
-    progressLabel:
-      patch.progressLabel !== undefined
-        ? patch.progressLabel.trim().slice(0, 40) || undefined
-        : existing.progressLabel,
+    ...savedProgress(patch.progressLabel, now, existing),
+    rating: patch.rating === undefined ? existing.rating : sanitizeRating(patch.rating),
+    tags: patch.tags === undefined ? existing.tags : sanitizeTags(patch.tags),
     notes:
       patch.notes !== undefined
         ? patch.notes.trim().slice(0, 400) || undefined
         : existing.notes,
-    updatedAt: new Date().toISOString(),
+    updatedAt: now,
   };
+}
 
-  await new Promise<void>((resolve, reject) => {
+export async function updateSavedLink(itemId: string, patch: LinkPatch): Promise<SavedLinkItem | null> {
+  const db = await openShelfDb();
+  // Uma transação protege o histórico contra salvamentos simultâneos da aba e do popup.
+  const updated = await new Promise<SavedLinkItem | null>((resolve, reject) => {
     const tx = db.transaction(STORE_ITEMS, 'readwrite');
-    tx.objectStore(STORE_ITEMS).put(updated);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
+    const store = tx.objectStore(STORE_ITEMS);
+    const request = store.get(itemId);
+    let next: SavedLinkItem | null = null;
+    request.onsuccess = () => {
+      if (!request.result) return;
+      try {
+        next = applyLinkPatch(request.result, patch);
+        store.put(next);
+      } catch (error) {
+        tx.abort();
+        reject(error);
+      }
+    };
+    tx.oncomplete = () => resolve(next);
+    tx.onabort = () => reject(tx.error);
   });
 
-  broadcastShelfUpdate();
+  if (updated) broadcastShelfUpdate();
   return updated;
 }
 

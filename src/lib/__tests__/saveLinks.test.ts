@@ -31,7 +31,9 @@ test('salvamento individual e lote aplicam a mesma normalização sem gravar URL
   expect(put).toHaveBeenCalledTimes(3);
   expect(single).toMatchObject({title: 'example.org', notes: 'nota', progressLabel: '12', status: 'reading'});
   const batchItem = put.mock.calls[1][0];
-  expect(batchItem).toEqual({...single, id: batchItem.id, createdAt: batchItem.createdAt, updatedAt: batchItem.createdAt});
+  expect(single.readingHistory).toEqual([{at: single.createdAt, progress: '12'}]);
+  expect(batchItem).toEqual({...single, id: batchItem.id, createdAt: batchItem.createdAt, updatedAt: batchItem.createdAt,
+    readingHistory: [{at: batchItem.createdAt, progress: '12'}]});
   expect(batchItem.id).not.toBe(single.id);
   expect(put.mock.calls[2][0].createdAt).toBe(batchItem.createdAt);
 });

@@ -1,4 +1,5 @@
 import { parseAndValidateBackupJson } from '../lib/backup';
+import { mergeHistory } from '../lib/reading';
 import type { CollectionTab, SavedLinkItem } from '../types/shelf';
 
 export type Shelf = { tabs: CollectionTab[]; items: SavedLinkItem[] };
@@ -109,11 +110,15 @@ function reconcile<T extends CollectionTab | SavedLinkItem>(left: Row<T>[], righ
       if ('url' in x && 'url' in y) {
         // Incorporar a mesma capa em uma cópia antiga não deve duplicar o cartão.
         const embedded = (v: SavedLinkItem) => v.coverImage?.startsWith('data:image/');
+        const history = mergeHistory(x.readingHistory, y.readingHistory);
+        const withHistory = (value: T) => ({ ...value, readingHistory: history });
         if (x.updatedAt === y.updatedAt && embedded(x) !== embedded(y) &&
             ((embedded(x) ? y : x) as SavedLinkItem).coverImage?.startsWith('https://') &&
-            same({ ...x, coverImage: '' }, { ...y, coverImage: '' })) {
-          if (embedded(y)) winner = other;
-        } else if (!same({ ...x, updatedAt: '' }, { ...y, updatedAt: '' })) {
+            same({ ...withHistory(x), coverImage: '' }, { ...withHistory(y), coverImage: '' })) {
+          winner = { ...winner, value: withHistory(embedded(y) ? y : x) };
+        } else if (same({ ...withHistory(x), updatedAt: '' }, { ...withHistory(y), updatedAt: '' })) {
+          winner = { ...winner, value: withHistory(x) };
+        } else {
           // A mesma divergência produz o mesmo ID em ambos os dispositivos.
           const id = 'conflict-' + b.id + '-' + Object.entries(other.version).sort().flat().join('-');
           copies.push({ id, version: other.version, value: { ...y, id } });

@@ -8,6 +8,7 @@ const tab: CollectionTab = {id:'private-tab',name:'Livros',icon:'folder',order:0
 const item: SavedLinkItem = {
   id:'private-id', tabId:tab.id, title:'Livro', domain:'example.org', status:'reading', pinned:true,
   url:'https://user:password@example.org/a?token=secret#person', coverImage:'private-image',
+  tags:['private-tag'],rating:4,readingHistory:[{at:'2026-12-03T01:00:00.000Z',progress:'private-chapter'}],
   faviconUrl:'private-icon',notes:'private-note',progressLabel:'12',createdAt:'',updatedAt:'',
 };
 

@@ -1,7 +1,10 @@
 import { useInbox } from '../social/notifications';
 import { SocialArea } from '../social/SocialArea';
 import { SettingsDialog, useDashboardSettings } from './SettingsDialog';
-import { itemsInTab, unsavedUrls } from './shelfSelectors';
+import { ReadingFields, ReadingFilters } from './ReadingFields';
+import { ReadingPanel } from './ReadingPanel';
+import { sanitizeTags } from '../lib/reading';
+import { filterShelf, itemsInTab, listTags, unsavedUrls, type ShelfSort } from './shelfSelectors';
 import {
   useCallback,
   useEffect,
@@ -37,6 +40,8 @@ import {
   Cloud,
   Share2,
   Sparkles,
+  Star,
+  SlidersHorizontal,
   Sun,
   Trash2,
   Upload,
@@ -50,7 +55,6 @@ import {
   type DropdownOption,
 } from '../components/SelectDropdown';
 import {
-  STATUS_OPTIONS,
   STATUS_DROPDOWN_OPTIONS,
   TAB_ICON_OPTIONS,
   TabCollectionIcon,
@@ -107,7 +111,6 @@ import type {
   TabIconName,
 } from '../types/shelf';
 
-type SortOption = 'updated' | 'title' | 'created';
 type DensityMode = 'gallery' | 'compact';
 
 const VIEW_DENSITY_KEY = 'tomo_view_density';
@@ -147,7 +150,10 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
   // Busca, filtros e ordenacao
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'ALL' | ReadingStatus>('ALL');
-  const [sortBy, setSortBy] = useState<SortOption>('updated');
+  const [ratingFilter, setRatingFilter] = useState('');
+  const [tagFilter, setTagFilter] = useState('');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sortBy, setSortBy] = useState<ShelfSort>('updated');
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // Feedback global discreto
@@ -160,6 +166,8 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
   const [formUrl, setFormUrl] = useState('');
   const [formTabId, setFormTabId] = useState('');
   const [formProgress, setFormProgress] = useState('');
+  const [formRating, setFormRating] = useState(0);
+  const [formTags, setFormTags] = useState('');
   const [formStatus, setFormStatus] = useState<ReadingStatus>('reading');
   const [formCover, setFormCover] = useState('');
   const [formNotes, setFormNotes] = useState('');
@@ -356,36 +364,23 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
     return counts;
   }, [items]);
 
-  const filteredItems = useMemo(() => {
-    const normSearch = searchQuery.trim().toLowerCase();
+  const tags = useMemo(() => listTags(items), [items]);
+  useEffect(() => {
+    if (tagFilter && !tags.some(option => option.value === tagFilter)) setTagFilter('');
+  }, [tags, tagFilter]);
 
-    return currentItems
-      .filter((item) => {
-        if (statusFilter !== 'ALL' && item.status !== statusFilter) return false;
+  const filterCount = [ratingFilter, tagFilter, statusFilter !== 'ALL'].filter(Boolean).length;
+  const hasFilters = !!searchQuery.trim() || filterCount > 0;
+  const filteredItems = useMemo(() => filterShelf(currentItems, {
+    status: statusFilter, search: searchQuery, rating: ratingFilter, tag: tagFilter,
+  }, sortBy, tabNameById), [currentItems, statusFilter, searchQuery, ratingFilter, tagFilter, sortBy, tabNameById]);
 
-        if (normSearch) {
-          const tabTitle = tabNameById.get(item.tabId)?.toLowerCase() ?? '';
-          const matches =
-            item.title.toLowerCase().includes(normSearch) ||
-            item.domain.toLowerCase().includes(normSearch) ||
-            (item.progressLabel?.toLowerCase().includes(normSearch) ?? false) ||
-            (item.notes?.toLowerCase().includes(normSearch) ?? false) ||
-            tabTitle.includes(normSearch);
-          if (!matches) return false;
-        }
-        return true;
-      })
-      .sort((a, b) => {
-        if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
-        if (sortBy === 'title') {
-          return a.title.localeCompare(b.title, 'pt-BR');
-        }
-        if (sortBy === 'created') {
-          return b.createdAt.localeCompare(a.createdAt);
-        }
-        return b.updatedAt.localeCompare(a.updatedAt);
-      });
-  }, [currentItems, statusFilter, searchQuery, sortBy, tabNameById]);
+  function clearFilters() {
+    setSearchQuery('');
+    setStatusFilter('ALL');
+    setRatingFilter('');
+    setTagFilter('');
+  }
 
   const activeTabObj = useMemo(
     () => tabs.find((t) => t.id === activeTabId) ?? null,
@@ -397,17 +392,22 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
     [currentItems],
   );
 
-  const sortOptions = useMemo<DropdownOption<SortOption>[]>(
+  const sortOptions = useMemo<DropdownOption<ShelfSort>[]>(
     () => [
       {
         value: 'updated',
-        label: 'Atualizados por ultimo',
+        label: 'Atualizados por último',
         icon: <Clock size={15} />,
       },
       {
         value: 'title',
-        label: 'Ordem alfabetica (A-Z)',
+        label: 'Ordem alfabética (A-Z)',
         icon: <ArrowDownAZ size={15} />,
+      },
+      {
+        value: 'rating',
+        label: 'Maior nota',
+        icon: <Star size={15}/>,
       },
       {
         value: 'created',
@@ -488,6 +488,8 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
     setFormUrl(item?.url ?? '');
     setFormTabId(item?.tabId ?? defaultTabId);
     setFormProgress(item?.progressLabel ?? '');
+    setFormRating(item?.rating ?? 0);
+    setFormTags(item?.tags?.join(', ') ?? '');
     setFormStatus(item?.status ?? 'reading');
     setFormCover(item?.coverImage ?? '');
     setFormNotes(item?.notes ?? '');
@@ -512,29 +514,34 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
       return;
     }
 
+    const parts = formTags.split(',').map(text => text.normalize().trim().replace(/\s+/g,' ')).filter(Boolean);
+    if (parts.some(tag => Array.from(tag).length > 24) || new Set(parts.map(tag => tag.toLowerCase())).size > 10) {
+      setFormError('Use até 10 tags diferentes com no máximo 24 caracteres cada.');
+      return;
+    }
+    const fields = {
+      url: safeUrl,
+      tabId: formTabId,
+      progressLabel: formProgress,
+      status: formStatus,
+      notes: formNotes,
+      pinned: formPinned,
+      rating: formRating,
+      tags: sanitizeTags(parts) ?? [],
+    };
     try {
       if (editingItem) {
         await updateSavedLink(editingItem.id, {
+          ...fields,
           title: formTitle.trim() || safeUrl,
-          url: safeUrl,
-          tabId: formTabId,
-          progressLabel: formProgress,
-          status: formStatus,
           coverImage: formCover,
-          notes: formNotes,
-          pinned: formPinned,
         });
-        showBanner(`Alteracoes salvas em "${formTitle.trim() || editingItem.title}".`);
+        showBanner(`Alterações salvas em "${formTitle.trim() || editingItem.title}".`);
       } else {
         const created = await createSavedLink({
+          ...fields,
           title: formTitle.trim() || suggestCleanTitle(safeUrl),
-          url: safeUrl,
-          tabId: formTabId,
-          progressLabel: formProgress,
-          status: formStatus,
           coverImage: formCover || undefined,
-          notes: formNotes,
-          pinned: formPinned,
         });
         showBanner(`"${created.title}" adicionado a estante.`);
       }
@@ -1245,7 +1252,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
                 ref={searchInputRef}
                 type="search"
                 className="search-input"
-                placeholder="Buscar obra, site, capitulo ou nota... (/)"
+                placeholder="Buscar obra, site, capítulo ou tag… (/)"
                 aria-label="Buscar links na estante"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -1263,35 +1270,10 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
             </div>
 
             <div className="toolbar-filters">
-              <div
-                className="segmented-group is-scrollable no-scrollbar"
-                role="group"
-                aria-label="Filtrar por status"
-              >
-                <div className="filter-rail">
-                  <button
-                    type="button"
-                    className={`filter-chip ${statusFilter === 'ALL' ? 'is-active' : ''}`}
-                    aria-pressed={statusFilter === 'ALL'}
-                    onClick={() => setStatusFilter('ALL')}
-                  >
-                    Todos
-                  </button>
-                  {STATUS_OPTIONS.map((opt) => (
-                    <button
-                      key={opt.value}
-                      type="button"
-                      className={`filter-chip ${
-                        statusFilter === opt.value ? 'is-active' : ''
-                      }`}
-                      aria-pressed={statusFilter === opt.value}
-                      onClick={() => setStatusFilter(opt.value)}
-                    >
-                      {opt.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              <button type="button" className={`btn ${filterCount ? 'btn-primary' : 'btn-secondary'}`}
+                aria-expanded={filtersOpen} aria-controls={filtersOpen ? 'reading-filters' : undefined} onClick={() => setFiltersOpen(open => !open)}>
+                <SlidersHorizontal size={16}/>Filtros{filterCount > 0 && ` (${filterCount})`}
+              </button>
 
               <SelectDropdown
                 id="shelf-sort-select"
@@ -1335,11 +1317,16 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
                 </button>
               </div>
             </div>
+            {filtersOpen && <ReadingFilters status={statusFilter} onStatus={setStatusFilter}
+              rating={ratingFilter} onRating={setRatingFilter} tags={tags} tag={tagFilter}
+              onTag={setTagFilter} reset={clearFilters}/>}
           </section>
         </div>
 
         {/* Conteudo / Estados */}
         <div className="shelf-content">
+          {!loading && !hasFilters && currentItems.length > 0 && <ReadingPanel key={activeTabId}
+            items={currentItems} onOpen={item => openExternalLink(item.url)}/>}
           {loading ? (
             <div className="empty-state" role="status">
               <p>Carregando sua estante local...</p>
@@ -1393,15 +1380,12 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
                     Tente limpar o termo de busca, alternar o filtro de status ou escolher
                     outra aba da estante.
                   </p>
-                  <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
-                    {(searchQuery || statusFilter !== 'ALL') ? (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginTop: 6 }}>
+                    {hasFilters ? (
                       <button
                         type="button"
                         className="btn btn-secondary"
-                        onClick={() => {
-                          setSearchQuery('');
-                          setStatusFilter('ALL');
-                        }}
+                        onClick={clearFilters}
                       >
                         Limpar filtros
                       </button>
@@ -1557,7 +1541,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="reading-fields">
             <div className="field-group">
               <label className="field-label" htmlFor="item-tab">
                 Aba da estante
@@ -1617,6 +1601,8 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
               </button>
             </div>
           </div>
+
+          <ReadingFields rating={formRating} onRate={setFormRating} tags={formTags} onTags={setFormTags}/>
 
           <div className="field-group">
             <label className="field-label" htmlFor={inExtension ? 'item-cover' : 'choose-cover'}>

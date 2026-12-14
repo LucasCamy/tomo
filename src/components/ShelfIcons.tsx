@@ -4,6 +4,7 @@ import {
   CheckSquare,
   CircleCheck,
   CircleDashed,
+  CircleX,
   Code,
   Compass,
   Folder,
@@ -65,38 +66,23 @@ export function TabCollectionIcon({
 export const STATUS_OPTIONS: Array<{
   value: ReadingStatus;
   label: string;
-  tone: 'action' | 'success' | 'warning' | 'default';
+  tone: 'action' | 'success' | 'warning' | 'destructive' | 'default';
 }> = [
+  { value: 'planned', label: 'Quero ler', tone: 'action' },
   { value: 'reading', label: 'Lendo', tone: 'action' },
   { value: 'up_to_date', label: 'Em dia', tone: 'success' },
   { value: 'paused', label: 'Pausado', tone: 'warning' },
-  { value: 'completed', label: 'Concluido', tone: 'default' },
+  { value: 'completed', label: 'Concluído', tone: 'default' },
+  { value: 'abandoned', label: 'Abandonado', tone: 'destructive' },
 ];
 
 export function getNextReadingStatus(current: ReadingStatus): ReadingStatus {
-  switch (current) {
-    case 'reading':
-      return 'up_to_date';
-    case 'up_to_date':
-      return 'paused';
-    case 'paused':
-      return 'completed';
-    case 'completed':
-      return 'reading';
-  }
+  const index = STATUS_OPTIONS.findIndex(option => option.value === current);
+  return STATUS_OPTIONS[(index + 1) % STATUS_OPTIONS.length].value;
 }
 
 export function getReadingStatusLabel(status: ReadingStatus): string {
-  switch (status) {
-    case 'reading':
-      return 'Lendo';
-    case 'up_to_date':
-      return 'Em dia';
-    case 'paused':
-      return 'Pausado';
-    case 'completed':
-      return 'Concluido';
-  }
+  return STATUS_OPTIONS.find(option => option.value === status)?.label ?? 'Sem status';
 }
 
 export function StatusIcon({
@@ -107,6 +93,10 @@ export function StatusIcon({
   size?: number;
 }) {
   switch (status) {
+    case 'planned':
+      return <Bookmark size={size} aria-hidden="true" />;
+    case 'abandoned':
+      return <CircleX size={size} aria-hidden="true" />;
     case 'reading':
       return <BookOpen size={size} aria-hidden="true" />;
     case 'up_to_date':

@@ -8,6 +8,7 @@ import type {
   TabIconName,
 } from '../types/shelf';
 import { extractDomain, sanitizeCoverSource, sanitizeHttpUrl } from './progress';
+import { mergeHistory, sanitizeHistory, sanitizeRating, sanitizeTags } from './reading';
 
 const VALID_ICONS = new Set<TabIconName>([
   'book-open',
@@ -27,6 +28,8 @@ const VALID_STATUSES = new Set<ReadingStatus>([
   'up_to_date',
   'paused',
   'completed',
+  'planned',
+  'abandoned',
 ]);
 
 export class BackupValidationError extends Error {
@@ -172,6 +175,9 @@ export function parseAndValidateBackupJson(rawText: string): ShelfBackupPayload 
           ? it.progressLabel.trim().slice(0, 40) || undefined
           : undefined,
       status,
+      rating: sanitizeRating(it.rating),
+      tags: sanitizeTags(it.tags),
+      readingHistory: sanitizeHistory(it.readingHistory),
       pinned: Boolean(it.pinned),
       notes:
         typeof it.notes === 'string' ? it.notes.trim().slice(0, 400) || undefined : undefined,
@@ -247,14 +253,16 @@ export function reconcileBackupImport(
     if (existingIndex >= 0) {
       const existing = mergedItems[existingIndex];
       const shouldPreferIncoming = incItem.updatedAt >= existing.updatedAt;
-      if (shouldPreferIncoming) {
-        mergedItems[existingIndex] = {
-          ...existing,
-          ...incItem,
-          id: existing.id,
-          tabId: resolvedTabId,
-        };
-      }
+      const preferred = shouldPreferIncoming ? incItem : existing;
+      mergedItems[existingIndex] = {
+        ...existing,
+        ...preferred,
+        id: existing.id,
+        tabId: shouldPreferIncoming ? resolvedTabId : existing.tabId,
+        rating: preferred.rating ?? existing.rating,
+        tags: preferred.tags ?? existing.tags,
+        readingHistory: mergeHistory(existing.readingHistory, incItem.readingHistory),
+      };
       itemsUpdated += 1;
     } else {
       mergedItems.push({

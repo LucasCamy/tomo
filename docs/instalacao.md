@@ -21,9 +21,9 @@ Se já usa o Tomo, abra `chrome://extensions/` no mesmo perfil do Chrome, ative 
 
 | Sua situação | Baixe apenas este ZIP |
 | --- | --- |
-| Vou instalar pela primeira vez | [**Instalar com ID fixo**](https://github.com/LucasCamy/tomo/releases/download/v2.4.0/tomo-chrome-instalar-v2.4.0.zip) |
-| Já uso o ID `dimiioaaioepjhilifencdkphicimkah` | [**Atualizar meu ID fixo** · pacote instalar](https://github.com/LucasCamy/tomo/releases/download/v2.4.0/tomo-chrome-instalar-v2.4.0.zip) |
-| Já uso o Tomo carregado por pasta com outro ID | [**Manter meu ID atual** · pacote atualizar](https://github.com/LucasCamy/tomo/releases/download/v2.4.0/tomo-chrome-atualizar-v2.4.0.zip) |
+| Vou instalar pela primeira vez | [**Instalar com ID fixo**](https://github.com/LucasCamy/tomo/releases/download/v2.5.0/tomo-chrome-instalar-v2.5.0.zip) |
+| Já uso o ID `dimiioaaioepjhilifencdkphicimkah` | [**Atualizar meu ID fixo** · pacote instalar](https://github.com/LucasCamy/tomo/releases/download/v2.5.0/tomo-chrome-instalar-v2.5.0.zip) |
+| Já uso o Tomo carregado por pasta com outro ID | [**Manter meu ID atual** · pacote atualizar](https://github.com/LucasCamy/tomo/releases/download/v2.5.0/tomo-chrome-atualizar-v2.5.0.zip) |
 
 **Atenção ao nome do ZIP.** Quem já usa o ID fixo continua usando o pacote **instalar**, inclusive para atualizar. Ignore os arquivos **Source code**.
 

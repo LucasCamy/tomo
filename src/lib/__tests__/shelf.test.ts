@@ -122,12 +122,16 @@ describe('progress & URL helpers', () => {
     expect(getNextReadingStatus('reading')).toBe('up_to_date');
     expect(getNextReadingStatus('up_to_date')).toBe('paused');
     expect(getNextReadingStatus('paused')).toBe('completed');
-    expect(getNextReadingStatus('completed')).toBe('reading');
+    expect(getNextReadingStatus('completed')).toBe('abandoned');
+    expect(getNextReadingStatus('abandoned')).toBe('planned');
+    expect(getNextReadingStatus('planned')).toBe('reading');
 
     expect(getReadingStatusLabel('reading')).toBe('Lendo');
     expect(getReadingStatusLabel('up_to_date')).toBe('Em dia');
     expect(getReadingStatusLabel('paused')).toBe('Pausado');
-    expect(getReadingStatusLabel('completed')).toBe('Concluido');
+    expect(getReadingStatusLabel('completed')).toBe('Concluído');
+    expect(getReadingStatusLabel('abandoned')).toBe('Abandonado');
+    expect(getReadingStatusLabel('planned')).toBe('Quero ler');
   });
 
   it('increments and decrements chapter labels including decimals and bounds', () => {

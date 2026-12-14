@@ -39,6 +39,12 @@ Cada conta pode ter 200 amigos, enviar 30 pedidos de amizade e 100 convites de l
 
 Para apagar sua conta, vá a **Social → Editar perfil → Excluir conta social**. Se ainda não criou o perfil, use **Meu perfil**. Confira a conta exibida e leia os efeitos da exclusão antes de confirmar.
 
+## O que mudou na 2.5.0
+
+- Avalie obras com até cinco estrelas, adicione tags e filtre sua estante. Os estados Quero ler e Abandonado se juntam aos anteriores.
+- Consulte o calendário e o histórico de progresso, veja estatísticas e retome leituras. Abrir um link não marca automaticamente um capítulo como lido.
+- Antes de sincronizar os novos campos, exporte um JSON e atualize todos os dispositivos. As versões antigas podem recusar os campos novos. O histórico guarda até 100 registros de progresso por cartão.
+
 ## O que mudou na 2.4.0
 
 - No Social, abra uma estante pública para curtir, guardar nos favoritos ou seguir. Os totais de curtidas e seguidores ficam visíveis. Favoritos são privados.

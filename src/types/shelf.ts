@@ -10,7 +10,12 @@ export type TabIconName =
   | 'sparkles'
   | 'bookmark';
 
-export type ReadingStatus = 'reading' | 'up_to_date' | 'paused' | 'completed';
+export type ReadingStatus = 'reading' | 'up_to_date' | 'paused' | 'completed' | 'planned' | 'abandoned';
+
+export interface ReadingEvent {
+  at: string;
+  progress: string;
+}
 
 export interface CollectionTab {
   id: string;
@@ -33,6 +38,9 @@ export interface SavedLinkItem {
   status: ReadingStatus;
   pinned: boolean;
   notes?: string;
+  rating?: number;
+  tags?: string[];
+  readingHistory?: ReadingEvent[];
   createdAt: string;
   updatedAt: string;
 }

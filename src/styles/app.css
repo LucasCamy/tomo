@@ -688,12 +688,6 @@ textarea {
   max-width: 100%;
 }
 
-.filter-rail {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
 .filter-chip {
   min-height: 36px;
   padding: 0 11px;
@@ -716,7 +710,7 @@ textarea {
 }
 
 .cards-grid.is-compact {
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
   gap: 12px;
 }
 
@@ -923,6 +917,12 @@ textarea {
   }
 }
 
+.status-badge--abandoned {
+  color: var(--destructive);
+  border-color: var(--line-strong);
+}
+
+.status-badge--planned,
 .status-badge--reading {
   color: var(--action);
   background-color: var(--surface);
@@ -2040,11 +2040,6 @@ textarea {
   .textarea-input,
   .search-input {
     font-size: 16px;
-  }
-
-  .segmented-group.is-scrollable {
-    max-width: 100%;
-    overflow-x: auto;
   }
 
   .cards-grid {

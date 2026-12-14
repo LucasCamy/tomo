@@ -5,6 +5,8 @@ import {
   Pencil,
   Pin,
   RefreshCw,
+  Star,
+  Tags,
   Trash2,
 } from 'lucide-react';
 import type { SavedLinkItem } from '../types/shelf';
@@ -176,6 +178,17 @@ export function LinkCard({
           >
             {item.title}
           </a>
+
+          {(item.rating || item.tags?.length) ? (
+            <div className="card-metadata">
+              {item.rating ? <span aria-label={`Nota ${item.rating} de 5`}>
+                <Star size={14} fill="currentColor" aria-hidden="true"/>{item.rating}/5
+              </span> : null}
+              {item.tags?.length ? <span title={item.tags.join(', ')}>
+                <Tags size={14} aria-hidden="true"/><span>{item.tags.join(' · ')}</span>
+              </span> : null}
+            </div>
+          ) : null}
 
           {item.notes ? <p className="card-notes">{item.notes}</p> : null}
 

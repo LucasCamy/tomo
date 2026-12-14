@@ -2,6 +2,10 @@
 
 A sincronização é opcional. Sem ativação o Tomo mantém o uso local e o JSON. O projeto OAuth do Tomo está em produção para contas externas desde 13 de dezembro de 2026. Não é necessário cadastrar e-mails de testadores. Cada pessoa autoriza o acesso à pasta privada do Tomo na própria conta. A verificação de marca do Google é separada e o consentimento pode exibir o domínio em vez do nome do app. Confira a [apresentação](https://tomo.cloudlane.com.br/sobre.html) e a [política de privacidade](https://tomo.cloudlane.com.br/privacidade.html).
 
+## Atualização de dispositivos
+
+Antes de usar notas em estrelas, etiquetas ou os novos estados da 2.5.0, exporte um JSON e atualize o Tomo em cada computador. Reabra a PWA online. Clientes anteriores podem recusar uma réplica com campos desconhecidos. Atualize esses clientes antes de tentar sincronizar novamente. O histórico registra mudanças no progresso salvo e acompanha o cartão na cópia do Drive. A conta social não recebe esses registros.
+
 ## Conexão direta a partir da versão 1.5.0
 
 No perfil do Google Chrome com a conta desejada, abra **Drive e manutenção → Drive → Conectar Google**. Confira a conta e confirme **Ativar sincronização direta**. No celular, conecte a mesma conta no Tomo Web sem informar um código. A extensão consulta o Drive a cada minuto com o Chrome em execução, inclusive com a página web fechada. A suspensão do computador pode atrasar as mudanças. **Sincronizar agora** antecipa a consulta. Se o Google pedir nova autorização, use **Reconectar Google**. Desativar interrompe as consultas e preserva as cópias locais e remotas.

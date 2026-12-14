@@ -77,3 +77,28 @@ it('incorpora a capa sem duplicar a cópia anterior do mesmo cartão', () => {
   expect(materialize(mergeReplicas(x, y)).items).toEqual(offline.items);
   expect(mergeReplicas(y, x)).toEqual(mergeReplicas(x, y));
 });
+
+it('une históricos concorrentes sem duplicar o cartão nem as leituras comuns', () => {
+  const first = { at: time, progress: '1' };
+  const second = { at: '2026-12-02T00:00:00.000Z', progress: '2' };
+  const third = { at: '2026-12-03T00:00:00.000Z', progress: '3' };
+  const mobile = shelf('one'), desktop = shelf('one');
+  mobile.items[0].readingHistory = [third, first];
+  desktop.items[0].readingHistory = [second, first];
+  desktop.items[0].updatedAt = second.at;
+  const x = localReplica(base, mobile, a);
+  const y = localReplica(base, desktop, b);
+  const result = validateReplica(mergeReplicas(x,y));
+  expect(materialize(result).items).toEqual([{...desktop.items[0],readingHistory:[third,second,first]}]);
+  expect(mergeReplicas(y,x)).toEqual(result);
+  expect(mergeReplicas(result,y)).toEqual(result);
+});
+
+it('recusa réplicas com campos de leitura malformados sem alterar a cópia local', () => {
+  for (const patch of [{rating:6},{rating:'4'},{tags:['X','x']},{tags:'A,B'},
+    {readingHistory:[{at:'2026-02-31T00:00:00.000Z',progress:'1'}]}, {readingHistory:[null]}]) {
+    const doc = structuredClone(base);
+    Object.assign(doc.items[0].value!,patch);
+    expect(() => validateReplica(doc)).toThrow();
+  }
+});
