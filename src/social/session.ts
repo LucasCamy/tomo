@@ -25,14 +25,15 @@ export async function requestSession(path: 'token' | 'refresh', body: object) {
       typeof user.email !== 'string' || !user.email || typeof access_token !== 'string' ||
       !access_token || !Number.isFinite(expires_in) || expires_in <= 0) throw new Error('Sessão inválida.');
   return {
+    account: typeof user.id === 'string' ? user.id : undefined,
     email: user.email as string, token: access_token as string, duration: Math.min(expires_in,3600) * 1000,
     refresh: typeof refresh_token === 'string' ? refresh_token : '',
   };
 }
 
-type Grant = Awaited<ReturnType<typeof requestSession>>;
+type Grant = Omit<Awaited<ReturnType<typeof requestSession>>, 'account'> & { account?: string };
 type Saved = { id: string; until: number; refresh: string; email: string };
-export type Session = Saved & { token: string; expires: number; remembered: boolean };
+export type Session = Saved & { account?: string; token: string; expires: number; remembered: boolean };
 const exclusive = <T>(run: () => Promise<T>) => navigator.locks.request(key, run);
 const read = () => getMetaValue<Saved>(key);
 const channel = typeof window !== 'undefined' && typeof BroadcastChannel !== 'undefined'
@@ -43,7 +44,7 @@ export function onRemoved(handle: (id: string) => void) {
 }
 
 function withAccess(saved: Saved, grant: Grant, remembered: boolean): Session {
-  return { ...saved, remembered, token: grant.token, expires: Date.now() + grant.duration };
+  return { ...saved, account: grant.account, remembered, token: grant.token, expires: Date.now() + grant.duration };
 }
 
 export async function startSession(grant: Grant, remember: boolean) {

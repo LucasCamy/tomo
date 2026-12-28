@@ -149,7 +149,7 @@ export function TeamPanel({row,team,choose}: {row:Shelf; team:Team; choose:(chan
   </>;
 }
 
-export function Collaboration({row,reload}: {row:Shelf; reload:()=>void}) {
+export function Collaboration({row,reload, showRole}: {row:Shelf; reload:()=>void; showRole?:boolean}) {
   const [open,setOpen] = useState(false);
   const [team,setTeam] = useState<Team>();
   const [draft,setDraft] = useState<Draft>();
@@ -157,7 +157,7 @@ export function Collaboration({row,reload}: {row:Shelf; reload:()=>void}) {
   const [error,setError] = useState('');
   const [refresh,setRefresh] = useState(0);
   useEffect(() => {
-    if (!open) return;
+    if (!open && !showRole) return;
     let active = true;
     loadTeam(row).then(next => {
       if (active) { setTeam(next); setError(''); }
@@ -165,7 +165,7 @@ export function Collaboration({row,reload}: {row:Shelf; reload:()=>void}) {
       if (active) { setTeam(undefined); setDraft(undefined); setError(e.message); }
     });
     return () => { active = false; };
-  },[row,open,refresh]);
+  },[row,open,refresh,showRole]);
 
   function choose(change:Change) {
     setNotice('');
@@ -174,9 +174,11 @@ export function Collaboration({row,reload}: {row:Shelf; reload:()=>void}) {
     setDraft({change,revision:row.revision,item});
   }
 
+  const [label,Icon] = roles[team?.role ?? 'reader'];
   return <div className="team-section">
+    {showRole && !open && team?.revision === row.revision && <span className="social-success"><Icon size={16}/> {label}</span>}
     <button className="btn btn-secondary" aria-expanded={open} onClick={() => {
-      setOpen(!open); setTeam(undefined); setNotice(''); setError(''); setDraft(undefined);
+      setOpen(!open); if (!showRole) setTeam(undefined); setNotice(''); setError(''); setDraft(undefined);
     }}>
       <Users size={16}/>Colaboração{open ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}
     </button>

@@ -72,7 +72,7 @@ export async function exchange(code: string, verifier: string) {
   return requestSession('token', { auth_code: code, code_verifier: verifier });
 }
 
-type Status = { busy?: boolean; email?: string; error?: string; deleted?: boolean; remembered?: boolean };
+type Status = { account?: string; sessionId?: string; busy?: boolean; email?: string; error?: string; deleted?: boolean; remembered?: boolean };
 let state: Status = {};
 let active: Session | undefined;
 let expiration: number | undefined;
@@ -136,7 +136,7 @@ function schedule(session: Session, retry = false) {
 function connect(session: Session) {
   active = session;
   schedule(session);
-  update({ email: session.email, remembered: session.remembered });
+  update({ account: session.account, sessionId: session.id, email: session.email, remembered: session.remembered });
 }
 
 // Não altera o snapshot na renovação. As consultas e os formulários pertencem à mesma sessão.

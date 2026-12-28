@@ -1,3 +1,7 @@
+import { Feed, type FeedProps } from './Feed';
+import { AutoPublish } from './AutoPublish';
+import { PinControls } from './LinkedShelves';
+import { Bell, Bookmark, Inbox, Library } from 'lucide-react';
 import { Collaboration } from './Collaboration';
 import { InteractionBar, InteractionList } from './Interactions';
 import { type Ref, useCallback, useEffect, useRef, useState } from 'react';
@@ -9,7 +13,15 @@ import { Audience } from './Publication';
 import { VisibilityControls } from './VisibilityControls';
 import { Discussion } from './Discussion';
 
-export function Shelves({ focusShelf, focusItem }: { focusShelf?: string; focusItem?: number | null }) {
+const groups = [
+  ['mine','Minhas publicações',Library], ['received','Compartilhadas comigo',Inbox],
+  ['following','Seguindo',Bell], ['favorites','Favoritas',Bookmark],
+] as const;
+export type ShelfGroup = typeof groups[number][0];
+
+export function Shelves({ focusShelf, focusItem, group, choose, ...feed }: FeedProps & {
+  focusShelf?: string; focusItem?: number | null; group: ShelfGroup; choose: (group: ShelfGroup) => void;
+}) {
   const focused = useRef<HTMLElement>(null);
   const [located, setLocated] = useState(false);
   const [rows,setRows] = useState<Shelf[]>();
@@ -37,6 +49,7 @@ export function Shelves({ focusShelf, focusItem }: { focusShelf?: string; focusI
     return () => { sequence.current++; };
   },[refresh]);
   useEffect(() => {
+    if (group === 'following' || group === 'favorites') return;
     const reload = () => { if (!busy && !document.hidden && navigator.onLine) void refresh(true); };
     const offline = () => { sequence.current++; setBusy(false); setRows(undefined); setError('Conecte-se à internet para consultar as coleções.'); };
     const timer = window.setInterval(reload,15000);
@@ -49,16 +62,45 @@ export function Shelves({ focusShelf, focusItem }: { focusShelf?: string; focusI
       window.removeEventListener('offline',offline);
       window.removeEventListener('online',reload);
     };
-  },[busy,refresh]);
+  },[busy,refresh,group]);
   useEffect(() => {
     if (!focusShelf || !rows || located) return;
+    const target = rows.find(row => row.id === focusShelf);
+    if (target && group !== (target.mine ? 'mine' : 'received')) {
+      choose(target.mine ? 'mine' : 'received');
+      return;
+    }
     setLocated(true);
     focused.current?.focus({ preventScroll: true });
     focused.current?.scrollIntoView({ block: 'start' });
-  }, [focusShelf, rows, located]);
+  }, [focusShelf, rows, located, group, choose]);
+  const visible = rows?.filter(row => row.mine === (group === 'mine'));
+  const pending = rows?.filter(row => row.pending && !row.mine).length;
+  if (group === 'following' || group === 'favorites') return <>
+    {navigation()}
+    <Feed key={group} {...feed} fixed={group}/>
+  </>;
+
+  function navigation() {
+    return <nav className="social-tabs linked-groups" aria-label="Categorias de estantes">
+      {groups.map(([id,label,Icon]) => <button type="button" className="btn" key={id}
+        aria-pressed={group === id} onClick={() => {
+          setNotice('');
+          if ((group === 'following' || group === 'favorites') && (id === 'mine' || id === 'received')) {
+            setRows(undefined);
+            void refresh();
+          }
+          choose(id);
+        }}>
+        <Icon size={16}/>{label}
+        {id === 'received' && !!pending && <span className="social-count">{pending}</span>}
+      </button>)}
+    </nav>;
+  }
   return <section className="sync-section" aria-label="Estantes compartilhadas">
+    {navigation()}
     <div className="share-actions">
-      <h3 className="shortcuts-section-title">Estantes compartilhadas</h3>
+      <h3 className="shortcuts-section-title">{group === 'mine' ? 'Minhas publicações' : 'Compartilhadas comigo'}</h3>
       <button className="btn btn-secondary btn-sm" disabled={busy} onClick={() => { setNotice(''); void refresh(); }}>
         <RefreshCw size={14}/> Atualizar
       </button>
@@ -66,13 +108,14 @@ export function Shelves({ focusShelf, focusItem }: { focusShelf?: string; focusI
     {error && <p className="field-error" role="alert"><CircleAlert size={16}/> {error}</p>}
     {notice && <p className="share-success" role="status"><CircleCheck size={16}/> {notice}</p>}
     {rows && <p className="field-hint">
-      Para publicar, abra uma aba local, escolha Preparar compartilhamento e revise os links. Veja as publicações de amigos nos perfis deles.
+      {group === 'mine' ? 'Para publicar, abra uma aba local, escolha Preparar compartilhamento e revise os links.'
+        : 'Aceite um convite para ler. Fixar acompanha as mudanças do autor. Salvar uma cópia cria cartões independentes.'}
     </p>}
-    {rows?.length === 0 && <p className="field-hint">Nenhum convite ou coleção por enquanto.</p>}
+    {visible?.length === 0 && <p className="field-hint">{group === 'mine' ? 'Você ainda não publicou estantes.' : 'Você ainda não recebeu convites.'}</p>}
     {focusShelf && rows && !rows.some(row => row.id === focusShelf) &&
       <p role="status" className="share-warning"><CircleAlert size={16}/> Esta estante não está mais disponível.</p>}
     <InteractionList rows={rows}>
-      {rows?.map(row => <ShelfCard key={row.id} row={row} reload={() => void refresh()}
+      {visible?.map(row => <ShelfCard key={row.id} row={row} reload={() => void refresh()}
         onNotice={setNotice}
         cardRef={focusShelf === row.id ? focused : undefined}
         initialItem={!located && focusShelf === row.id ? focusItem : undefined} />)}
@@ -132,6 +175,8 @@ export function ShelfCard({row, preview, reload, onNotice, cardRef, initialItem,
       </li>)}</ul>
     </details>}
     {!preview && <>
+      {!row.pending && <PinControls row={row}/>}
+      {row.mine && <AutoPublish row={row} reload={reload}/>}
       {!row.pending && <div className="shelf-controls">
         {row.visibility === 'specific' && <Collaboration row={row} reload={reload}/>}
         {(!row.visibility || row.visibility === 'specific') &&

@@ -3,6 +3,7 @@ import { CircleAlert, CircleCheck, Copy, Folder, FolderPlus, ListPlus } from 'lu
 import { SelectDropdown } from '../components/SelectDropdown';
 import { loadShelfState, savePrivateCopy, subscribeShelfUpdates } from '../lib/db';
 import { planCopy, type CopyEntry } from '../lib/shelfCopy';
+import { PublicationNotice } from './LinkedShelves';
 import { snapshot } from './login';
 import { loadProfile } from './profileApi';
 import { loadShelves, type Shelf } from './sharing';
@@ -42,7 +43,7 @@ export function ShelfCopy({ row, reload }: Props) {
   </details>;
 }
 
-function CopyForm({ row, reload }: Props) {
+export function CopyForm({ row, reload, only }: Props & { only?: string }) {
   const id = useId();
   const [session] = useState(snapshot);
   const [tabs, setTabs] = useState<Destination[]>();
@@ -77,7 +78,7 @@ function CopyForm({ row, reload }: Props) {
 
   const tab = tabs?.find(entry => entry.id === target);
   const missing = Boolean(target && !tab);
-  const { entries, duplicates } = useMemo(() => planCopy(row.items, tab?.links ?? []), [row.items, tab]);
+  const { entries, duplicates } = useMemo(() => planCopy(only ? row.items.filter(item => item.url === only) : row.items, tab?.links ?? []), [row.items, tab, only]);
   const selected = entries.filter(item => !ignored.has(item.url));
   const all = selected.length === entries.length;
 
@@ -128,6 +129,7 @@ function CopyForm({ row, reload }: Props) {
             })),
           ]}/>
       </div>
+      <PublicationNotice tabId={target}/>
       {!target && <label className="field-group"><span className="field-label">Nome da nova aba</span>
         <input className="text-input" maxLength={60} value={name} onChange={event => setName(event.target.value)}/>
       </label>}

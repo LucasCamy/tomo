@@ -8,7 +8,8 @@ import { feedSections, loadFeed, type FeedItem, type FeedPage, type FeedSection 
 import { ProfileAvatar } from './ProfileShowcase';
 import '../styles/feed.css';
 
-type Props = {
+export type FeedProps = {
+  fixed?: 'following' | 'favorites';
   active: boolean;
   canInteract?: boolean;
   openProfile: (handle: string, shelf?: string, visibility?: FeedItem['visibility']) => void;
@@ -62,8 +63,8 @@ const sections = {
     'Ainda não há estantes públicas de outras pessoas.'],
 } as const;
 
-export function Feed({ active, openProfile, canInteract }: Props) {
-  const [section, setSection] = useState<FeedSection>('friends');
+export function Feed({ active, openProfile, canInteract, fixed }: FeedProps) {
+  const [section, setSection] = useState<FeedSection>(fixed ?? 'friends');
   const [pages, setPages] = useState({ friends: 0, following: 0, favorites: 0, recommended: 0 });
   const [result, setResult] = useState<FeedPage>();
   const [error, setError] = useState('');
@@ -133,14 +134,14 @@ export function Feed({ active, openProfile, canInteract }: Props) {
     heading.current?.scrollIntoView({ block: 'start' });
   }
 
-  return <section className="social-feed" aria-label="Feed" ref={feed}>
+  return <section className="social-feed" aria-label={fixed ? sections[fixed][1] : 'Feed'} ref={feed}>
     <div className="social-card">
       <div className="social-row">
-        <h2 ref={heading} tabIndex={-1}>Feed</h2>
+        <h2 ref={heading} tabIndex={-1}>{fixed ? sections[fixed][1] : 'Feed'}</h2>
         <button type="button" className="btn btn-ghost" disabled={loading}
           onClick={() => setRevision(previous => previous + 1)}><RefreshCw size={16}/>Atualizar</button>
       </div>
-      <nav className="social-tabs feed-tabs" aria-label="Conteúdo do feed">
+      {!fixed && <nav className="social-tabs feed-tabs" aria-label="Conteúdo do feed">
         {feedSections.map(key => {
           const [Icon, label] = sections[key];
           return <button key={key} type="button" className="btn" aria-pressed={key === section}
@@ -148,7 +149,7 @@ export function Feed({ active, openProfile, canInteract }: Props) {
             <Icon size={16}/>{label}
           </button>;
         })}
-      </nav>
+      </nav>}
       <p className="social-empty">{!canInteract && (section === 'following' || section === 'favorites')
         ? 'Crie seu perfil na área Social para seguir e favoritar estantes.' : description}</p>
     </div>

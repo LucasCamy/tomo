@@ -142,6 +142,22 @@ export async function deleteMetaValue(key: string): Promise<void> {
   });
 }
 
+// Uma restauração ou entrada do Drive invalida autorizações anteriores de publicação.
+export const PUBLICATION_EPOCH = 'social:publication-epoch';
+
+// Ler a origem e sua geração na mesma transação, sem carregar capas das demais abas.
+export async function publicationSource(tabId: string) {
+  const db = await openShelfDb();
+  const tx = db.transaction([STORE_TABS, STORE_ITEMS, STORE_META], 'readonly');
+  const tab = tx.objectStore(STORE_TABS).get(tabId);
+  const items = tx.objectStore(STORE_ITEMS).index('by_tab').getAll(tabId);
+  const epoch = tx.objectStore(STORE_META).get(PUBLICATION_EPOCH);
+  return new Promise<{tab?: CollectionTab; items: SavedLinkItem[]; epoch?: string}>((resolve,reject) => {
+    tx.oncomplete = () => resolve({tab:tab.result, items:items.result, epoch:epoch.result?.value});
+    tx.onabort = () => reject(tx.error ?? new Error('Não foi possível consultar a aba.'));
+  });
+}
+
 export async function loadShelfState(): Promise<{
   tabs: CollectionTab[];
   items: SavedLinkItem[];
@@ -660,6 +676,7 @@ export async function importShelfBackupJson(
       itemStore.put(item);
     }
     metaStore.put({ key: 'seeded_v1', value: true });
+    metaStore.put({ key: PUBLICATION_EPOCH, value: crypto.randomUUID() });
 
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
@@ -746,6 +763,7 @@ export async function syncLocal(owner: string, incoming: Replica[], pairSecret?:
       }
       apply(tabs, localTabs, doc.tabs);
       apply(items, localItems, doc.items);
+      if (changed) meta.put({ key: PUBLICATION_EPOCH, value: crypto.randomUUID() });
       if (!same(prev?.doc, doc)) meta.put({ key: REPLICA_KEY, value: { node, doc } });
       if (pairSecret) meta.put({ key: PAIR_KEY, value: { secret: pairSecret, until: Number.MAX_SAFE_INTEGER, last: Date.now() } });
       tx.oncomplete = () => {

@@ -13,7 +13,7 @@ import { Feed } from './Feed';
 import { Explore } from './Explore';
 import { ProfileAvatar } from './ProfileShowcase';
 import { ProfileView } from './ProfileView';
-import { Shelves } from './Shelves';
+import { Shelves, type ShelfGroup } from './Shelves';
 import {
   changeFriendship, cleanHandle, getSocialState, saveProfile, validHandle,
   type SocialAction, type SocialProfile, type SocialState,
@@ -105,6 +105,7 @@ function DeleteAccountDialog({ email, close }: { email: string; close: () => voi
 
 function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> & { email: string }) {
   const [viewing, setViewing] = useState<{ handle: string; customize?: boolean; shelf?: string; visibility?: 'public' | 'friends' }>();
+  const [shelfGroup, setShelfGroup] = useState<ShelfGroup>('mine');
   const [destination, setDestination] = useState<NotificationItem>();
   const [state, setState] = useState<SocialState>();
   const [managing, setManaging] = useState(false);
@@ -343,7 +344,8 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
       </button>
     </section>}
     {deleting && <DeleteAccountDialog email={email} close={() => setDeleting(false)} />}
-    {tab === 'shelves' && !editing && <div className="social-card"><Shelves key={destination?.id} focusShelf={destination?.shelf ?? undefined}
+    {tab === 'shelves' && !editing && <div className="social-card"><Shelves group={shelfGroup} choose={setShelfGroup} active={!viewing} canInteract={!!profile}
+      openProfile={openProfile} key={destination?.id} focusShelf={destination?.shelf ?? undefined}
       focusItem={destination && ['comment','reply','reaction'].includes(destination.kind) ? destination.item : undefined} /></div>}
     {profile && state && !showForm && <>
       {(tab === 'friends' || blocking) && <form className="social-card" onSubmit={event => {

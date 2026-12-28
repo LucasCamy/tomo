@@ -1,3 +1,4 @@
+import { LinkedContext, LinkedTabs, PublicationNotice, useLinkedShelves } from '../social/LinkedShelves';
 import { useInbox } from '../social/notifications';
 import '../styles/social.css';
 import { SettingsDialog, useDashboardSettings } from './SettingsDialog';
@@ -126,6 +127,7 @@ function SocialLabel({ unread }: { unread: number }) {
 }
 
 const inExtension = isChromeExtensionEnv();
+const LinkedView = lazy(() => import('../social/LinkedView'));
 const SocialArea = lazy(() => import('../social/SocialArea')
   .then(module => ({ default: module.SocialArea }))
   .catch(() => ({ default: () => <main className="shelf-main">
@@ -181,7 +183,17 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
     const page = window.location.pathname + window.location.search;
     window.history.replaceState(window.history.state, '', page + (socialOpen ? '#social' : ''));
   }, [socialOpen]);
+  const [linkedId, setLinkedId] = useState('');
+  const linked = useLinkedShelves(tabs, items, id => {
+    setLinkedId(id);
+    setSocialOpen(false);
+    if (!id) setActiveTabId('ALL');
+  });
+  useEffect(() => {
+    if (socialOpen || !linked.session.account) setLinkedId('');
+  }, [socialOpen, linked.session.account]);
   function goToTab(id: string) {
+    setLinkedId('');
     setSocialOpen(false);
     setActiveTabId(id);
   }
@@ -333,7 +345,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
   // Atalhos rapidos de teclado na Estante ('/', 'n', 'g', '0..9', '?')
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (anyModalOpen || socialOpen) return;
+      if (anyModalOpen || socialOpen || linkedId) return;
       if (event.ctrlKey || event.metaKey || event.altKey) return;
 
       const el = document.activeElement;
@@ -386,7 +398,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [anyModalOpen, socialOpen, defaultTabId, tabs, savedUrls, openShortcutsModal]);
+  }, [anyModalOpen, socialOpen, linkedId, defaultTabId, tabs, savedUrls, openShortcutsModal]);
 
   const tabNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -898,6 +910,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
   );
 
   return (
+    <LinkedContext.Provider value={linked}>
     <div className="shelf-shell" data-platform={inExtension ? 'extension' : 'web'}>
       {/* Barra superior e trilho de abas para telas estreitas (< 1024px) */}
       <header className="mobile-top-bar">
@@ -952,8 +965,8 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
       <nav className="mobile-tabs-rail no-scrollbar" aria-label="Abas da estante">
         <button
           type="button"
-          className={`nav-tab ${!socialOpen && activeTabId === 'ALL' ? 'is-active' : ''}`}
-          aria-current={!socialOpen && activeTabId === 'ALL' ? 'page' : undefined}
+          className={`nav-tab ${!socialOpen && !linkedId && activeTabId === 'ALL' ? 'is-active' : ''}`}
+          aria-current={!socialOpen && !linkedId && activeTabId === 'ALL' ? 'page' : undefined}
           onClick={() => goToTab('ALL')}
         >
           <Layers size={16} className="nav-tab-icon" aria-hidden="true" />
@@ -970,8 +983,8 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
           <button
             key={tab.id}
             type="button"
-            className={`nav-tab ${!socialOpen && activeTabId === tab.id ? 'is-active' : ''}`}
-            aria-current={!socialOpen && activeTabId === tab.id ? 'page' : undefined}
+            className={`nav-tab ${!socialOpen && !linkedId && activeTabId === tab.id ? 'is-active' : ''}`}
+            aria-current={!socialOpen && !linkedId && activeTabId === tab.id ? 'page' : undefined}
             onClick={() => goToTab(tab.id)}
           >
             <TabCollectionIcon name={tab.icon} size={16} className="nav-tab-icon" />
@@ -979,6 +992,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
             <span className="tab-count">{countByTabId.get(tab.id) ?? 0}</span>
           </button>
         ))}
+        <LinkedTabs active={linkedId} mobile/>
       </nav>
 
       {/* Sidebar Desktop (>= 1024px) */}
@@ -1015,13 +1029,13 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
             <div className="sidebar-tabs-list">
               <div
                 className={`sidebar-tab-capsule ${
-                  !socialOpen && activeTabId === 'ALL' ? 'is-active' : ''
+                  !socialOpen && !linkedId && activeTabId === 'ALL' ? 'is-active' : ''
                 }`}
               >
                 <button
                   type="button"
                   className="sidebar-tab-trigger"
-                  aria-current={!socialOpen && activeTabId === 'ALL' ? 'page' : undefined}
+                  aria-current={!socialOpen && !linkedId && activeTabId === 'ALL' ? 'page' : undefined}
                   onClick={() => goToTab('ALL')}
                 >
                   <span className="nav-tab-main">
@@ -1059,7 +1073,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
 
           <div className="sidebar-tabs-scroll">
             {tabs.map((tab) => {
-              const isActive = !socialOpen && activeTabId === tab.id;
+              const isActive = !socialOpen && !linkedId && activeTabId === tab.id;
               return (
                 <div
                   key={tab.id}
@@ -1094,6 +1108,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
                 </div>
               );
             })}
+            <LinkedTabs active={linkedId}/>
           </div>
         </div>
 
@@ -1192,6 +1207,10 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
           <SocialArea onShare={(handle, reload) => setShareTarget({handle, reload})}
             inbox={inbox} extension={inExtension} onBack={() => setSocialOpen(false)} />
         </Suspense>
+      ) : linkedId ? (
+        <Suspense fallback={<main className="shelf-main" role="status">Carregando estante…</main>}>
+          <LinkedView id={linkedId} compact={density === 'compact'}/>
+        </Suspense>
       ) : (
       <main className="shelf-main">
         <div className="shelf-top-sticky">
@@ -1240,6 +1259,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
                 {filteredItems.length === 1 ? 'item exibido' : 'itens exibidos'} ·{' '}
                 {readingCountInView} em leitura ativa
               </p>
+              <PublicationNotice tabId={activeTabObj?.id}/>
             </div>
 
             <div className="shelf-header-actions">
@@ -1473,7 +1493,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
       </main>)}
 
       {/* Barra Inferior Mobile (< 1024px) */}
-      {!socialOpen && <nav className="mobile-bottom-nav" aria-label="Acoes rapidas">
+      {!socialOpen && !linkedId && <nav className="mobile-bottom-nav" aria-label="Acoes rapidas">
         <button
           type="button"
           className="mobile-bottom-btn is-primary"
@@ -1598,6 +1618,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
                 options={tabDropdownOptions}
                 onChange={setFormTabId}
               />
+              <PublicationNotice tabId={formTabId}/>
             </div>
 
             <div className="field-group">
@@ -2087,6 +2108,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
               options={tabDropdownOptions}
               onChange={setBatchTargetTabId}
             />
+            <PublicationNotice tabId={batchTargetTabId}/>
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -2436,5 +2458,6 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
 
       <SettingsDialog {...dialog} exportBackup={handleExportBackup} tabName={activeTabObj?.name} onOpenSocial={() => setSocialOpen(true)} />
     </div>
+    </LinkedContext.Provider>
   );
 }
