@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { available, grant, type Account } from './driveSession';
+import { useEffect, useState } from 'react';
 import { CircleAlert, CircleCheck, Cloud, Download, Upload } from 'lucide-react';
 import { parseAndValidateBackupJson } from '../lib/backup';
 import { exportShelfBackupJson, importShelfBackupJson } from '../lib/db';
@@ -11,6 +12,15 @@ import { Recovery } from '../sync/ExtensionPair';
 const scope = 'https://www.googleapis.com/auth/drive.appdata';
 
 interface GoogleAuth {
+  initCodeClient(options: {
+    client_id: string;
+    scope: string;
+    include_granted_scopes: false;
+    select_account: true;
+    ux_mode: 'popup';
+    callback: (response: { code?: string }) => void;
+    error_callback: () => void;
+  }): { requestCode(): void };
   initTokenClient(options: {
     client_id: string;
     scope: string;
@@ -55,11 +65,31 @@ function authorize(auth: GoogleAuth): Promise<string> {
   });
 }
 
+async function chooseAccount(remember: boolean): Promise<Account> {
+  const auth = getAuth()!;
+  if (!remember) return inspectAccount(await authorize(auth));
+  const code = await new Promise<string>((resolve, reject) => {
+    const cancel = () => reject(new Error('Autorização cancelada ou indisponível.'));
+    auth.initCodeClient({
+      client_id: import.meta.env.VITE_TOMO_GOOGLE_CLIENT_ID, scope,
+      select_account: true, include_granted_scopes: false, ux_mode: 'popup',
+      callback: result => result.code ? resolve(result.code) : cancel(), error_callback: cancel,
+    }).requestCode();
+  });
+  const access = await grant('exchange', code);
+  return { ...await inspectAccount(access.token), ...access };
+}
+
 export function DrivePanel({ drive }: { drive: ReturnType<typeof useDriveSync> }) {
-  const [account, setAccount] = useState<Awaited<ReturnType<typeof inspectAccount>>>();
+  const [account, setAccount] = useState<Account>();
   const [code, setCode] = useState('');
   const paired = Boolean(drive.prefs?.code);
   const [loaded, setLoaded] = useState(Boolean(getAuth()));
+  const [ready, setReady] = useState<boolean>();
+  const [remember, setRemember] = useState(true);
+  useEffect(() => {
+    if (loaded) void available().then(setReady);
+  }, [loaded]);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const [failed, setFailed] = useState(false);
@@ -110,7 +140,7 @@ export function DrivePanel({ drive }: { drive: ReturnType<typeof useDriveSync> }
     <section className="sync-section" aria-label="Google Drive">
       <h3 className="shortcuts-section-title">Google Drive · Sincronização</h3>
       <p className="field-hint">Se você já conectou o Google pela extensão, escolha a mesma conta aqui e deixe o código vazio. Para ver capas externas offline, use Incorporar capas externas na extensão.</p>
-      <p className="field-hint">O Tomo usa só a pasta privada do app. <a href="/privacidade.html" target="_blank" rel="noreferrer">Política de privacidade</a>. Mantenha esta aba aberta. Ao reabrir ou quando a autorização expirar, reconecte a conta. Sem conexão, as alterações ficam no dispositivo.</p>
+      <p className="field-hint">O Tomo usa só a pasta privada do app. <a href="/privacidade.html" target="_blank" rel="noreferrer">Política de privacidade</a>. A sincronização acontece enquanto o Tomo está aberto. Sem conexão, as alterações ficam no dispositivo.</p>
       {drive.prefs?.enabled && (
         <>
           <div role="status" className={`sync-alert sync-alert--${drive.warning || !drive.active ? 'warning' : 'success'}`}>
@@ -135,6 +165,7 @@ export function DrivePanel({ drive }: { drive: ReturnType<typeof useDriveSync> }
       ) : account ? (
         <>
           <strong>{account.label}</strong>
+          <p className="field-hint">{account.id ? 'Reconexão automática por até 30 dias neste dispositivo.' : 'Conexão temporária. Será preciso reconectar ao reabrir ou quando o acesso expirar.'}</p>
           <span>{account.local} links neste navegador · {account.remote} na sincronização</span>
           <p className="field-hint">Vamos unir as estantes e guardar uma cópia local anterior à ativação. Links, progresso, capas e notas serão enviados ao Drive. Após a união, exclusões também se propagam. Use sempre esta conta neste perfil.</p>
           {paired ? <span>A extensão continuará pareada.</span> : (
@@ -162,8 +193,12 @@ export function DrivePanel({ drive }: { drive: ReturnType<typeof useDriveSync> }
         </>
       ) : (
         <>
-          {(!drive.active || !paired) && <button className="btn btn-primary" disabled={busy || drive.working}
-            onClick={() => run(async () => setAccount(await inspectAccount(await authorize(getAuth()!))))}>
+          {ready && (!drive.active || !paired) && <label className="field-hint">
+            <input type="checkbox" checked={remember} disabled={busy} onChange={e => setRemember(e.target.checked)} />
+            Reconectar por até 30 dias neste dispositivo. O servidor do Tomo renova a autorização e guarda a credencial em um cookie criptografado. Os links vão diretamente ao Drive.
+          </label>}
+          {(!drive.active || !paired) && <button className="btn btn-primary" disabled={busy || drive.working || ready === undefined}
+            onClick={() => run(async () => setAccount(await chooseAccount(Boolean(ready && remember))))}>
             {drive.active ? 'Parear extensão' : drive.prefs?.enabled ? 'Reconectar Google Drive' : 'Escolher conta para sincronizar'}
           </button>}
           <Recovery />

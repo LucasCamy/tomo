@@ -87,7 +87,7 @@ export function VersionPanel({
           : distribution === 'atualizar' ? 'Seu ID depende da pasta. Use o ZIP atualizar.'
           : 'Confira o ID e o pacote indicado no guia do GitHub antes de continuar.'}</li>
         <li>Extraia o conteúdo na mesma pasta, substituindo o manifest.json no lugar original. Mantenha a extensão instalada no mesmo perfil do Chrome.</li>
-        <li>Recarregue e confira a versão, o ID e os links. A recarga encerra a sessão social desta aba.</li>
+        <li>Recarregue e confira a versão, o ID e os links. A recarga encerra sessões sociais temporárias.</li>
       </ol>
       <div className="sync-actions-wrap">
         {exportBackup && <button type="button" className="btn btn-secondary btn-sm" onClick={() => void saveBackup()} disabled={backup === 'saving'}>

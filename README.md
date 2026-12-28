@@ -31,7 +31,7 @@ O comando `npm run build` continua gerando a extensão em `dist/`. O pacote da e
 
 ### Entrar no Tomo Social
 
-Abra **Social** no menu da estante e clique em **Entrar com Google**. Na PWA também é possível abrir **Meu app** e escolher **Social**. Escolha uma conta Google com e-mail verificado. O primeiro acesso cria sua conta social. Não é necessário cadastrar o e-mail antes. A sessão é desta aba e dura até uma hora. **Sair do social** mantém o Drive conectado. Usar a estante e importar ou exportar JSON continuam disponíveis sem login. Consulte a [decisão sobre o login](docs/adr/0008-login-social.md).
+Abra **Social** no menu da estante e clique em **Entrar com Google**. Na PWA também é possível abrir **Meu app** e escolher **Social**. Escolha uma conta Google com e-mail verificado. O primeiro acesso cria sua conta social. Não é necessário cadastrar o e-mail antes. A sessão pode ser lembrada por até 30 dias. **Sair do social** mantém o Drive conectado. Usar a estante e importar ou exportar JSON continuam disponíveis sem login. Consulte a [decisão sobre o login](docs/adr/0023-sessoes.md).
 
 Crie um perfil com nome e @usuário. Em **Amigos**, digite o @usuário exato e envie um pedido. Em **Pedidos**, aceite, recuse ou cancele. Amigos atuais e futuros podem ler publicações para amigos. Remover a amizade encerra esse acesso e mantém os convites diretos. Bloquear revoga todos os convites e acessos entre vocês. Desbloquear não os restaura. Consulte a [decisão sobre perfis e amizades](docs/adr/0011-perfis-e-amizades.md).
 
@@ -40,6 +40,12 @@ O login direto na extensão usa o ID fixo ou o ID legado autorizado. Se o seu ID
 Cada conta pode ter 200 amigos, enviar 30 pedidos de amizade e 100 convites de leitura por dia UTC e publicar 20 estantes com até 50 convites diretos e 2 MiB cada. Esses limites não alteram sua estante local. Consulte a [decisão sobre cadastro e proteção](docs/adr/0012-cadastro-social.md).
 
 Para apagar sua conta, vá a **Social → Editar perfil → Excluir conta social**. Se ainda não criou o perfil, use **Meu perfil**. Confira a conta exibida e leia os efeitos da exclusão antes de confirmar.
+
+## O que mudou na 2.9.1
+
+Na extensão e na PWA, **Manter conectado por 30 dias** vem marcado no Social. Entre uma vez depois da atualização. O Tomo renova o acesso e recupera a sessão ao dar F5 ou reabrir a estante. Em um dispositivo compartilhado, desmarque a opção. **Sair do social** encerra a sessão salva.
+
+O **Drive** continua independente. Na extensão, o Chrome renova o acesso automaticamente quando possível. Na PWA, escolha a conta novamente e confirme a sincronização com **Reconectar por até 30 dias**. Se o Google não conceder renovação, o Tomo avisa que a conexão é temporária. Você pode continuar usando a estante local e o backup JSON sem entrar.
 
 ## O que mudou na 2.9.0
 
@@ -210,7 +216,7 @@ Funciona no **Google Chrome**, **Brave**, **Microsoft Edge**, **Opera** e **Viva
 
 1. **Exporte antes de mudar.** Na extensão antiga, abra a estante com `Alt+Shift+O`, anote os totais de links e abas e clique em **Exportar**. Confirme que o JSON foi salvo fora da pasta da extensão. Se já usa o Drive, confira a última sincronização.
 2. **Guarde a instalação antiga.** Em `chrome://extensions/`, desative o Tomo antigo pela chave do cartão. Mantenha a pasta e o cartão antigo para poder voltar. Não clique em **Remover**.
-3. **Instale em outra pasta.** Baixe o [ZIP instalar com ID fixo](https://github.com/LucasCamy/tomo/releases/download/v2.9.0/tomo-chrome-instalar-v2.9.0.zip). Extraia em uma pasta permanente nova, como `Documentos/Tomo-Fixo`. Clique em **Carregar sem compactação** e selecione a pasta que contém `manifest.json`. Confirme o ID fixo acima. É normal a nova estante abrir vazia porque cada ID tem dados próprios.
+3. **Instale em outra pasta.** Baixe o [ZIP instalar com ID fixo](https://github.com/LucasCamy/tomo/releases/download/v2.9.1/tomo-chrome-instalar-v2.9.1.zip). Extraia em uma pasta permanente nova, como `Documentos/Tomo-Fixo`. Clique em **Carregar sem compactação** e selecione a pasta que contém `manifest.json`. Confirme o ID fixo acima. É normal a nova estante abrir vazia porque cada ID tem dados próprios.
 4. **Recupere os links.** Se usava só a estante local, abra **Importar**, selecione o JSON e use **Substituir toda a estante atual** somente na nova estante vazia. Se já usava o Drive, conecte primeiro a mesma conta pelo passo 5 e confira o resultado antes de importar. Se faltarem links e já houver dados, exporte o estado atual e escolha **Mesclar com minha estante atual**.
 5. **Conecte cada serviço.** Para sincronizar, abra **Contas e backup → Drive → Conectar Google**, confira a conta e escolha **Ativar sincronização direta**. Para entrar no **Social**, clique em **Entrar com Google** e escolha a conta associada ao seu perfil. Cada serviço é opcional e tem autorização própria.
 6. **Confira antes de descartar qualquer coisa.** Compare abas, links, capítulos e capas. Se faltar algo, interrompa a sincronização, desative a extensão nova e reative a antiga. Guarde o JSON. Nas próximas atualizações do ID fixo, use **instalar** na mesma pasta nova.
@@ -223,9 +229,9 @@ Funciona no **Google Chrome**, **Brave**, **Microsoft Edge**, **Opera** e **Viva
 
 1. **Guarde a estante.** No perfil do Chrome em que usa o Tomo, abra a estante com `Alt+Shift+O`. Anote os totais de abas e links. Abra **Configurações → Versão → Exportar backup JSON** (ou **Exportar** na barra lateral). Confira se o arquivo foi salvo fora da pasta do Tomo.
 2. **Consulte a versão.** Em **Configurações → Versão**, clique em **Verificar nova versão**. Se aparecer **Você já usa a versão publicada**, não é preciso atualizar. Se houver uma atualização, anote o ID exibido no painel.
-3. **Baixe um ZIP.** Para a 2.9.0, clique em **Baixar ZIP instalar v2.9.0** ou **Baixar ZIP atualizar v2.9.0**, conforme o painel oferecer. Se o painel antigo não tiver esse botão, confira o ID e use a [tabela de downloads](docs/instalacao.md#qual-arquivo-baixar).
+3. **Baixe um ZIP.** Para a 2.9.1, clique em **Baixar ZIP instalar v2.9.1** ou **Baixar ZIP atualizar v2.9.1**, conforme o painel oferecer. Se o painel antigo não tiver esse botão, confira o ID e use a [tabela de downloads](docs/instalacao.md#qual-arquivo-baixar).
 4. **Substitua os arquivos.** Em `chrome://extensions/`, ative **Modo do desenvolvedor** e confira a pasta em **Detalhes** do Tomo. Guarde uma cópia dessa pasta. Extraia o ZIP em uma pasta temporária. Copie todo o conteúdo extraído para a **mesma pasta** usada pelo Chrome, aceitando substituir os arquivos. O novo `manifest.json` deve ficar exatamente onde estava o antigo. Evite criar uma subpasta. O painel não extrai o ZIP sozinho.
-5. **Recarregue o Tomo.** Volte a **Configurações → Versão**, marque **Já substituí os arquivos na pasta original** e clique em **Recarregar extensão**. Na 2.2.0, use **Aplicar e recarregar extensao**. A sessão social da aba será encerrada.
+5. **Recarregue o Tomo.** Volte a **Configurações → Versão**, marque **Já substituí os arquivos na pasta original** e clique em **Recarregar extensão**. Na 2.2.0, use **Aplicar e recarregar extensao**. Se você vem da 2.9.0 ou anterior, entre uma vez no Social para iniciar a sessão de até 30 dias.
 6. **Confira o resultado.** Abra a estante, confirme a versão indicada no painel, o mesmo ID, os totais, as capas e os capítulos. Se tudo estiver certo, guarde o JSON. Não é necessário importá-lo.
 
 **Não encontrou o painel ou ele fechou?** Após substituir os arquivos, abra `chrome://extensions/` e clique na seta circular **Recarregar** do cartão existente. Durante uma atualização, evite **Remover** e **Carregar sem compactação**.

@@ -1,8 +1,10 @@
 import { stopPush } from './pushDevice';
 import { stableId, legacyId } from '../lib/extensionIds';
 
+import { endpoint, forget, onRemoved, renew, requestSession, restoreSession, SessionEnded, startSession, type Session } from './session';
+
 const site = 'https://tomo.cloudlane.com.br';
-const endpoint = site + '/auth/v1/';
+
 const supportedIds = [stableId, legacyId];
 const entryError = 'Entrada não concluída. Confira se o Google verificou seu e-mail e tente novamente mais tarde.';
 
@@ -67,23 +69,14 @@ async function getCode(verifier: string, extension: boolean) {
 }
 
 export async function exchange(code: string, verifier: string) {
-  const res = await fetch(endpoint + 'token', {
-    method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store',
-    headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(15000),
-    body: JSON.stringify({ auth_code: code, code_verifier: verifier })
-  });
-  if (!res.ok) throw new Error(entryError);
-  const { user, access_token, expires_in } = await res.json();
-  if (user?.app_metadata?.provider !== 'google' || !user.email_confirmed_at ||
-      typeof user.email !== 'string' || !user.email || typeof access_token !== 'string' ||
-      !access_token || !Number.isFinite(expires_in) || expires_in <= 0) throw new Error('Sessão inválida.');
-  return { email: user.email as string, token: access_token, duration: Math.min(expires_in, 3600) * 1000 };
+  return requestSession('token', { auth_code: code, code_verifier: verifier });
 }
 
-type Status = { busy?: boolean; email?: string; error?: string; deleted?: boolean };
+type Status = { busy?: boolean; email?: string; error?: string; deleted?: boolean; remembered?: boolean };
 let state: Status = {};
-let token = '';
+let active: Session | undefined;
 let expiration: number | undefined;
+let pending: Promise<void> | undefined;
 const listeners = new Set<() => void>();
 function update(next: Status) {
   state = next;
@@ -106,10 +99,88 @@ const limits = new Map([
   ['invite_limit', 'O limite é de 100 convites de leitura por dia. Reduza a lista ou tente novamente após 00h UTC.'],
 ]);
 
-function endSession(next: Status) {
+function clearSession(next: Status) {
   clearTimeout(expiration);
-  token = '';
+  active = undefined;
+  pending = undefined;
   update(next);
+}
+
+async function endSession(next: Status) {
+  const session = active;
+  clearSession({ busy: true });
+  try {
+    if (session) await forget(session);
+    update(next);
+  } catch {
+    update({ error: 'Não foi possível limpar a sessão salva. Verifique o armazenamento deste navegador.' });
+  }
+}
+
+onRemoved(id => {
+  if (active?.remembered && active.id === id) clearSession({});
+});
+
+function schedule(session: Session, retry = false) {
+  clearTimeout(expiration);
+  const lead = session.refresh ? Math.min(60_000, Math.max(1000, (session.expires - Date.now()) / 5)) : 0;
+  const delay = retry ? 30_000 : Math.max(1000, session.expires - Date.now() - lead);
+  expiration = window.setTimeout(() => {
+    if (active?.id !== session.id) return;
+    if (Date.now() >= session.until || !session.refresh) {
+      void endSession({ error: 'Sessão encerrada. Entre novamente para usar o Social.' });
+    } else void refreshAccess(session).catch(() => {});
+  }, Math.min(delay, Math.max(0, session.until - Date.now())));
+}
+
+function connect(session: Session) {
+  active = session;
+  schedule(session);
+  update({ email: session.email, remembered: session.remembered });
+}
+
+// Não altera o snapshot na renovação. As consultas e os formulários pertencem à mesma sessão.
+async function refreshAccess(session: Session) {
+  if (active?.id !== session.id) throw new SessionEnded();
+  if (pending) return pending;
+  if (active !== session) return;
+  pending = renew(session).then(next => {
+    if (active !== session) throw new SessionEnded();
+    active = next;
+    schedule(next);
+  }).catch(async error => {
+    if (active === session) {
+      if (error instanceof SessionEnded) await endSession({ error: error.message });
+      else schedule(session, true);
+    }
+    throw error;
+  }).finally(() => { if (active?.id === session.id) pending = undefined; });
+  return pending;
+}
+
+let retryRestore = false;
+export async function resumeSocial() {
+  if (active || state.busy || !navigator.locks || !supportsSocialLogin(inExtension())) return;
+  retryRestore = false;
+  update({ busy: true });
+  try {
+    const saved = await restoreSession();
+    if (saved) connect(saved);
+    else update({});
+  } catch (error) {
+    retryRestore = !(error instanceof SessionEnded);
+    update({ error: retryRestore ? 'Sessão social indisponível. Confira sua conexão e tente novamente.' : 'Entre novamente no Social.' });
+  }
+}
+
+if (typeof window !== 'undefined' && window.addEventListener && (inExtension() || location.origin === site)) {
+  const resume = () => {
+    if (active && !state.busy && Date.now() >= active.expires - 30_000) void refreshAccess(active).catch(() => {});
+    else if (retryRestore) void resumeSocial();
+  };
+  window.addEventListener('online', resume);
+  window.addEventListener('focus', resume);
+  void resumeSocial();
 }
 
 type SocialOperation =
@@ -123,22 +194,33 @@ type SocialOperation =
   | 'admin_dashboard' | 'admin_action';
 
 export async function socialRequest(operation: SocialOperation, body: object): Promise<unknown> {
-  const active = token;
   if (!active) throw new Error('Entre no Tomo Social.');
+  const id = active.id;
+  if (Date.now() >= active.until || Date.now() >= active.expires - 5000) await refreshAccess(active);
+  if (active?.id !== id) throw new SessionEnded();
+  return send(operation, body, active, true);
+}
+
+async function send(operation: SocialOperation, body: object, session: Session, retry: boolean): Promise<unknown> {
   let res: Response;
   try {
     res = await fetch(site + '/social/v1/' + operation, {
       method:'POST', credentials:'omit', cache:'no-store', redirect:'error',
-      headers: { Authorization: 'Bearer ' + active, 'Content-Type':'application/json' },
+      headers: { Authorization: 'Bearer ' + session.token, 'Content-Type':'application/json' },
       body: JSON.stringify(body), signal: AbortSignal.timeout(10000)
     });
   } catch {
     throw new Error('Sem confirmação do servidor. Atualize a aba Social antes de tentar novamente.');
   }
-  if (token !== active) throw new Error('Sessão encerrada.');
+  if (active?.id !== session.id) throw new Error('Sessão encerrada.');
+  if (res.status === 401 && retry && session.refresh) {
+    await refreshAccess(session);
+    if (active?.id !== session.id) throw new SessionEnded();
+    return send(operation, body, active, false);
+  }
   if (res.status === 401 || res.status === 403) {
     const error = 'Sessão social encerrada ou acesso indisponível. Entre novamente.';
-    endSession({ error });
+    await endSession({ error });
     throw new Error(error);
   }
   if (res.status === 429) throw new Error('Muitas tentativas. Aguarde um pouco antes de tentar novamente.');
@@ -148,30 +230,29 @@ export async function socialRequest(operation: SocialOperation, body: object): P
     throw new Error(limit || 'O servidor não confirmou a operação. Atualize a aba Social.');
   }
   const data: unknown = await res.json();
-  if (token !== active) throw new Error('Sessão encerrada.');
+  if (active?.id !== session.id) throw new Error('Sessão encerrada.');
   return data;
 }
 
 export async function deleteSocialAccount(confirmation: string) {
   if (confirmation !== 'EXCLUIR') throw new Error('Digite EXCLUIR para confirmar.');
-  const active = token;
+  const id = active?.id;
   const deleted = await socialRequest('social_delete', { confirmation });
-  if (token !== active || deleted !== true) throw new Error('O servidor não confirmou a exclusão.');
-  endSession({ deleted: true });
+  if (active?.id !== id || deleted !== true) throw new Error('O servidor não confirmou a exclusão.');
+  await endSession({ deleted: true });
   // A exclusão já removeu o registro no servidor.
   await stopPush(inExtension(), async () => true).catch(() => {});
 }
 
-export async function signIn(extension: boolean) {
-  if (state.busy || token) return;
+export async function signIn(extension: boolean, remember = true) {
+  if (state.busy || active) return;
+  retryRestore = false;
   if (!navigator.onLine) return update({ error: 'Conecte-se à internet para entrar. Sua estante funciona offline.' });
   update({ busy: true });
   try {
     const verifier = encode(crypto.getRandomValues(new Uint8Array(48)));
     const session = await exchange(await getCode(verifier, extension), verifier);
-    token = session.token;
-    expiration = window.setTimeout(() => endSession({ error: 'Sessão encerrada. Entre novamente para usar o social.' }), session.duration);
-    update({ email: session.email });
+    connect(await startSession(session, remember));
   } catch (error) {
     update({ error: error instanceof Error && !(error instanceof TypeError) && !(error instanceof DOMException)
       ? error.message : 'Não foi possível conectar ao Tomo. Tente novamente.' });
@@ -183,13 +264,16 @@ function inExtension() {
 }
 
 export async function signOut() {
-  if (!token || state.busy) return;
-  const authorization = 'Bearer ' + token;
+  if (!active || state.busy) return;
+  const current = active;
+  clearTimeout(expiration);
   update({ busy:true });
   const warning = await stopPush(inExtension(), async endpoint =>
     await socialRequest('social_push_remove', { endpoint }) === true
   ).then(() => '', () => 'Saída concluída. Confira a permissão de avisos neste dispositivo.');
-  endSession({ busy: true });
+  const authorization = 'Bearer ' + (active ?? current).token;
+  await endSession({ busy: true });
+  if (state.error) return;
   try {
     const res = await fetch(endpoint + 'logout', {
       method: 'POST', credentials: 'omit', redirect: 'error', cache: 'no-store',
@@ -198,6 +282,6 @@ export async function signOut() {
     if (!res.ok && res.status !== 401) throw new Error();
     update(warning ? {error:warning} : {});
   } catch {
-    update({ error: 'Você saiu nesta aba. O servidor não confirmou a saída. A sessão expira em até uma hora.' });
+    update({ error: 'Sessão removida deste navegador. O servidor não confirmou a saída.' });
   }
 }

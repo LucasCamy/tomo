@@ -1,8 +1,9 @@
-import { useSyncExternalStore } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { CircleCheck, ExternalLink, LogIn } from 'lucide-react';
 import { signIn, snapshot, subscribe, supportsSocialLogin } from './login';
 
 export function SocialEntry({ extension }: { extension: boolean }) {
+  const [remember, setRemember] = useState(true);
   const { busy, deleted } = useSyncExternalStore(subscribe, snapshot);
   if (!supportsSocialLogin(extension)) return <>
     <p className="field-hint">
@@ -17,7 +18,12 @@ export function SocialEntry({ extension }: { extension: boolean }) {
     {deleted && <p role="status" className="social-success">
       <CircleCheck size={17} />Conta social excluída. Sua estante local e o Drive continuam intactos.
     </p>}
-    <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void signIn(extension)}>
+    <label className="share-choice">
+      <input type="checkbox" checked={remember} disabled={busy} onChange={event => setRemember(event.target.checked)}/>
+      Manter conectado por 30 dias neste dispositivo
+    </label>
+    <p className="field-hint">Em um computador compartilhado, desmarque para entrar só nesta aba.</p>
+    <button type="button" className="btn btn-primary" disabled={busy} onClick={() => void signIn(extension, remember)}>
       <LogIn size={17} />{busy ? 'Conectando…' : 'Entrar com Google'}
     </button>
   </>;

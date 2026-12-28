@@ -6,6 +6,7 @@ import { emptyReplica, materialize, mergeReplicas, same, type Replica } from './
 const SETTINGS = 'drive:auto';
 export interface Settings {
   enabled: boolean;
+  driveSession?: string;
   label: string;
   code?: string;
   last?: number;
@@ -30,17 +31,18 @@ const lock = <T>(fn: () => Promise<T>) => navigator.locks.request('tomo-drive', 
 export function disable() {
   return lock(async () => {
     const saved = await settings();
-    if (saved) await setMetaValue(SETTINGS, { ...saved, enabled: false, code: undefined });
+    if (saved) await setMetaValue(SETTINGS, { ...saved, enabled: false, driveSession: undefined, code: undefined });
   });
 }
 
-export function enable(session: Session, code: string) {
+export function enable(session: Session, code: string, activate?: () => Promise<string | undefined>) {
   return lock(async () => {
     const bound = await getMetaValue<string>(OWNER_KEY);
     if (bound && bound !== session.owner) throw new Error('A conta vinculada mudou.');
     if (code && !pairPattern.test(code)) throw new Error('Código de pareamento inválido.');
+    const driveSession = await activate?.();
     await syncLocal(session.owner, []);
-    await setMetaValue(SETTINGS, { enabled: true, label: session.label, code: code || undefined });
+    await setMetaValue(SETTINGS, { enabled: true, driveSession, label: session.label, code: code || undefined });
   });
 }
 

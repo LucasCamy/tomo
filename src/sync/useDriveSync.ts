@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { subscribeShelfUpdates } from '../lib/db';
-import { disable, enable, inspectAccount, settings, synchronizer, type Settings } from './auto';
+import { disable, enable, settings, synchronizer, type Settings } from './auto';
+
+import { activate, renewable, stop as clearCookie, type Account } from '../web/driveSession';
 
 export function useDriveSync() {
   const [prefs, setPrefs] = useState<Settings>();
@@ -8,7 +10,15 @@ export function useDriveSync() {
   const [warning, setWarning] = useState('');
   const [working, setWorking] = useState(false);
   const [generation, setGeneration] = useState(0);
-  useEffect(() => { void settings().then(setPrefs); }, []);
+  useEffect(() => {
+    let live = true;
+    void settings().then(saved => {
+      if (!live) return;
+      setPrefs(saved);
+      if (saved?.enabled && saved.driveSession) setSync(() => renewable(saved.driveSession!));
+    });
+    return () => { live = false; };
+  }, []);
   useEffect(() => {
     if (!sync) return;
     let live = true, busy = false, again = false;
@@ -62,11 +72,13 @@ export function useDriveSync() {
   return {
     prefs, warning, working, active: Boolean(sync),
     refresh: () => setGeneration(v => v + 1),
-    async start(session: Awaited<ReturnType<typeof inspectAccount>>, code: string) {
-      await enable(session, code);
+    async start(session: Account, code: string) {
+      const { id } = session;
+      await enable(session, code, id ? () => activate(id) : undefined);
+      if (!id && prefs?.driveSession) await clearCookie().catch(() => {});
       setPrefs(await settings());
       setWarning('');
-      setSync(() => synchronizer(session));
+      setSync(() => id ? renewable(id, session) : synchronizer(session));
     },
     async stop() {
       setSync(undefined);
@@ -74,6 +86,7 @@ export function useDriveSync() {
       setPrefs(await settings());
       setWarning('');
       setWorking(false);
+      if (prefs?.driveSession) await clearCookie().catch(() => setWarning('Desativado localmente. O cookie expira em até 30 dias.'));
     },
   };
 }

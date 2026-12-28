@@ -65,7 +65,26 @@ spec:
               port: http
             periodSeconds: 15
             timeoutSeconds: 3
+        - name: drive-auth
+          image: node:22-alpine
+          command: ["node", "/app/drive.mjs"]
+          securityContext:
+            runAsUser: 1000
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests: {cpu: 5m, memory: 32Mi}
+            limits: {cpu: 100m, memory: 96Mi}
+          volumeMounts:
+            - {name: drive-auth, mountPath: /app, readOnly: true}
+            - {name: drive-secret, mountPath: /secrets, readOnly: true}
       volumes:
+        - name: drive-auth
+          configMap: {name: tomo-drive-auth}
+        - name: drive-secret
+          secret: {secretName: tomo-drive-web, optional: true}
         - name: tmp
           emptyDir:
             sizeLimit: 16Mi

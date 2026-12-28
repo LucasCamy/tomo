@@ -162,7 +162,6 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
   useEffect(() => {
     function openFromAlert() {
       if (window.location.hash !== '#social') return;
-      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
       setSocialOpen(true);
     }
     function receive(event: MessageEvent) {
@@ -177,6 +176,11 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
       worker?.removeEventListener('message', receive);
     };
   }, []);
+  useEffect(() => {
+    if (!socialOpen && window.location.hash !== '#social') return;
+    const page = window.location.pathname + window.location.search;
+    window.history.replaceState(window.history.state, '', page + (socialOpen ? '#social' : ''));
+  }, [socialOpen]);
   function goToTab(id: string) {
     setSocialOpen(false);
     setActiveTabId(id);

@@ -87,10 +87,10 @@ test('recusa erros e retornos fora da origem e caminho exatos', () => {
 test('retém só a sessão privada e não usa o Drive', async () => {
   const fetch = vi.fn().mockResolvedValue(Response.json({
     user:{app_metadata:{provider:'google'}, email:'a@example.org',email_confirmed_at:'today'},
-    access_token:'social',provider_token:'discard',refresh_token:'discard',expires_in:7200
+    access_token:'social',provider_token:'discard',refresh_token:'rotation',expires_in:7200
   }));
   vi.stubGlobal('fetch',fetch);
-  expect(await exchange('code','verifier')).toEqual({token:'social',email:'a@example.org',duration:3600000});
+  expect(await exchange('code','verifier')).toEqual({token:'social',refresh:'rotation',email:'a@example.org',duration:3600000});
   expect(fetch).toHaveBeenCalledTimes(1);
   expect(fetch).toHaveBeenCalledWith('https://tomo.cloudlane.com.br/auth/v1/token',expect.objectContaining({
     credentials:'omit',cache:'no-store',redirect:'error',body:JSON.stringify({auth_code:'code',code_verifier:'verifier'})

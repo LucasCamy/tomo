@@ -20,7 +20,7 @@ Use clientes OAuth do tipo Extensão do Chrome no mesmo projeto da PWA, com o es
 2. Abra [Tomo Web](https://tomo.cloudlane.com.br/) no mesmo perfil, em uma janela normal. Se a nova interface não aparecer, feche as abas antigas do Tomo Web e abra novamente. Entre em **Backup e manutenção → Drive → Carregar conexão com o Google → Escolher conta para sincronizar**.
 3. Confira a conta e as contagens da web e da sincronização. As cópias manuais e os links ainda não pareados da extensão não entram nessa contagem. Cole o código e confirme. Se precisar parear depois, use **Parear extensão** na web. Para usar só a web, deixe o código vazio.
 4. No celular, repita a conexão na PWA com a mesma conta, sem código. Em outro computador use um código gerado pela extensão daquele perfil.
-5. A página consulta o Drive e a extensão a cada 45 segundos quando o navegador permite. Uma alteração na PWA, o retorno da rede ou o foco da janela antecipam a consulta. O navegador pode suspender abas. É preciso manter a PWA aberta e autorizada no computador para integrar a extensão. Reconecte após fechar ou quando o token expirar. **Sincronizar agora** força a consulta.
+5. A página consulta o Drive e a extensão a cada 45 segundos quando o navegador permite. Uma alteração na PWA, o retorno da rede ou o foco da janela antecipam a consulta. O navegador pode suspender abas. É preciso manter a PWA aberta e autorizada no computador para integrar a extensão. Com a reconexão de até 30 dias, a PWA retoma a sincronização ao abrir. Se o Google não conceder renovação ou revogar o acesso, reconecte. **Sincronizar agora** força a consulta.
 6. Em **Desativar sem apagar dados**, a PWA para de sincronizar. Na extensão, **Desparear** invalida o vínculo local. Nenhuma opção remove cópias do Drive. A conta original permanece associada à estante para impedir troca acidental. Use perfis separados para contas diferentes.
 
 ## Preservação dos dados
@@ -47,6 +47,17 @@ Configure o ID público como variável de repositório do GitHub Actions `TOMO_G
 1. Feche todas as janelas do Tomo após o download da atualização e reabra o app. Use uma estante de teste e exporte o JSON antes de mesclar.
 2. Abra **Backup e manutenção → Drive**. A biblioteca de autenticação só é solicitada ao clicar em **Carregar conexão com o Google**. Escolha **Revisar cópia para envio** e confirme o envio na conta desejada.
 3. Em outro perfil, escolha a mesma conta e leia a última cópia. Confira a prévia e teste cancelar antes de mesclar. Valide links, capítulos, notas e capas após reabrir.
-4. Teste também cancelamento do login, ausência de rede e outra conta sem cópias. O Tomo não grava tokens em IndexedDB, JSON ou cache offline.
+4. Teste também cancelamento do login, ausência de rede e outra conta sem cópias. O Tomo não grava tokens do Drive em IndexedDB, JSON ou cache offline.
 
 Cada envio manual cria um novo JSON com todos os links, capas, progresso e notas. As cópias consomem espaço na conta e não recebem criptografia adicional do Tomo. Mesclar preserva os itens locais ausentes na cópia e atualiza links por ID ou URL conforme a data de edição. Exclusões não se propagam. A autorização da conta pode ser revista nas [conexões do Google](https://myaccount.google.com/connections).
+
+## Renovação da PWA
+
+O cliente Web precisa da origem HTTPS exata da PWA. No primeiro deploy, rode `pwsh -File scripts/configurar-drive.ps1` com o contexto do homelab. O script cria o Secret uma única vez. Preserve a chave do cookie ao atualizar. Publique o serviço antes da imagem web e repita ao alterar o script.
+
+```powershell
+kubectl -n tomo create configmap tomo-drive-auth --from-file=drive.mjs=scripts/drive.mjs --dry-run=client -o yaml | kubectl apply -f -
+kubectl apply -f k8s/deploy.yaml
+kubectl -n tomo rollout restart deployment/tomo-web
+kubectl -n tomo rollout status deployment/tomo-web
+```

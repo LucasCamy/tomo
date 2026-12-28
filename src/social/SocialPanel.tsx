@@ -4,7 +4,7 @@ import { signOut, snapshot, subscribe } from './login';
 import { SocialEntry } from './SocialEntry';
 
 export function SocialPanel({ extension, onOpen }: { extension: boolean; onOpen: () => void }) {
-  const { busy, email, error } = useSyncExternalStore(subscribe, snapshot);
+  const { busy, email, error, remembered } = useSyncExternalStore(subscribe, snapshot);
   return (
     <section className="sync-section" aria-label="Tomo Social">
       <h3 className="shortcuts-section-title">Tomo Social</h3>
@@ -30,7 +30,7 @@ export function SocialPanel({ extension, onOpen }: { extension: boolean; onOpen:
       {email ? <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void signOut()}>
         <LogOut size={16} aria-hidden="true" />Sair do social
       </button> : <SocialEntry extension={extension} />}
-      <p className="field-hint"><LockKeyhole size={13} aria-hidden="true" /> A sessão dura até uma hora e termina ao recarregar ou fechar esta aba.</p>
+      <p className="field-hint"><LockKeyhole size={13} aria-hidden="true" /> {email ? remembered ? 'Sessão renovada automaticamente por até 30 dias. Use Sair para encerrar neste navegador.' : 'A sessão termina ao recarregar ou fechar esta aba.' : 'O login do Social é independente do Drive.'}</p>
     </section>
   );
 }

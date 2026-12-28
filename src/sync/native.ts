@@ -22,17 +22,20 @@ export async function auth(interactive: boolean) {
   throw new Error('Reconecte o Google Drive na extensão.');
 }
 
-export async function preview() {
-  const token = await auth(true);
+async function withToken<T>(interactive: boolean, use: (token: string) => Promise<T>) {
+  const token = await auth(interactive);
   try {
-    const { owner, label, local, remote } = await inspectAccount(token);
-    return { owner, label, local, remote };
+    return await use(token);
   } catch (error) {
-    if (error instanceof Error && error.message.startsWith('Reconecte')) {
-      await chrome.identity.removeCachedAuthToken({ token });
-    }
-    throw error;
+    if (!(error instanceof Error) || !error.message.startsWith('Reconecte')) throw error;
+    await chrome.identity.removeCachedAuthToken({ token });
+    return use(await auth(false));
   }
+}
+
+export async function preview() {
+  const { owner, label, local, remote } = await withToken(true, inspectAccount);
+  return { owner, label, local, remote };
 }
 
 export async function nativeStatus() {
@@ -49,20 +52,12 @@ async function updateAlarm() {
 
 async function cycle() {
   if (!(await settings())?.enabled) return;
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const token = await auth(false);
-    try {
-      const identity = await driveIdentity(token);
-      if (identity.owner !== await getMetaValue(OWNER_KEY)) throw new Error('Conta diferente. Reconecte o perfil original.');
-      await synchronizer({ ...identity, token }, true)();
-      await deleteMetaValue(failure);
-      return;
-    } catch (e) {
-      if (!(e instanceof Error) || !e.message.startsWith('Reconecte')) throw e;
-      await chrome.identity.removeCachedAuthToken({ token });
-      if (attempt) throw e;
-    }
-  }
+  await withToken(false, async token => {
+    const identity = await driveIdentity(token);
+    if (identity.owner !== await getMetaValue(OWNER_KEY)) throw new Error('Conta diferente. Reconecte o perfil original.');
+    await synchronizer({ ...identity, token }, true)();
+    await deleteMetaValue(failure);
+  });
 }
 
 async function run(action: string, owner?: string) {
@@ -73,8 +68,7 @@ async function run(action: string, owner?: string) {
     return;
   }
   if (action === 'start') {
-    const token = await auth(false);
-    const identity = await driveIdentity(token);
+    const { token, ...identity } = await withToken(false, async token => ({ token, ...await driveIdentity(token) }));
     if (identity.owner !== owner) throw new Error('A conta mudou. Confira a conta novamente.');
     await enable({ ...identity, token }, '');
     await deleteMetaValue(PAIR_KEY);
@@ -96,7 +90,7 @@ export function listenNative() {
     }
   });
   chrome.runtime.onMessage.addListener((msg, sender, respond) => {
-    if (sender.id !== chrome.runtime.id || sender.url !== chrome.runtime.getURL('dashboard.html') ||
+    if (sender.id !== chrome.runtime.id || sender.url?.split(/[?#]/)[0] !== chrome.runtime.getURL('dashboard.html') ||
         msg?.kind !== 'tomo-native' || !['start','stop','sync'].includes(msg.action)) return;
     void queue(msg.action, msg.owner).then(respond);
     return true;
