@@ -1,5 +1,7 @@
 # Tomo 2.9.0 · Atualize suas cópias de estantes
 
+> **Tomo antigo sem login no Social ou no Drive?** [Confira seu ID e migre com backup](https://github.com/LucasCamy/tomo/blob/main/docs/instalacao.md#quero-migrar-para-o-id-fixo). Para trocar de ID, use o ZIP **instalar** em outra pasta e mantenha a extensão antiga até conferir seus links.
+
 Abra uma estante pública, de amigos ou recebida por convite aceito. Em **Salvar uma cópia**, escolha uma aba existente para comparar ou **Nova aba** para começar uma coleção. Revise os links e adicione todos ou apenas os selecionados.
 
 A comparação usa o endereço completo. Dois capítulos da mesma obra podem aparecer como links diferentes. A cópia continua disponível mesmo após uma revogação. O Tomo preserva os cartões existentes, incluindo capas, notas e progresso.
@@ -16,7 +18,7 @@ Se já usa o Tomo, abra `chrome://extensions/` no mesmo perfil do Chrome, ative 
 | --- | --- |
 | Vou instalar pela primeira vez | [**Instalar com ID fixo**](https://github.com/LucasCamy/tomo/releases/download/v2.9.0/tomo-chrome-instalar-v2.9.0.zip) |
 | Já uso o ID `dimiioaaioepjhilifencdkphicimkah` | [**Atualizar meu ID fixo** · pacote instalar](https://github.com/LucasCamy/tomo/releases/download/v2.9.0/tomo-chrome-instalar-v2.9.0.zip) |
-| Já uso o Tomo carregado por pasta com outro ID | [**Manter meu ID atual** · pacote atualizar](https://github.com/LucasCamy/tomo/releases/download/v2.9.0/tomo-chrome-atualizar-v2.9.0.zip) |
+| Quero manter meu ID por pasta, mesmo que ele não permita login direto | [**Manter meu ID atual** · pacote atualizar](https://github.com/LucasCamy/tomo/releases/download/v2.9.0/tomo-chrome-atualizar-v2.9.0.zip) |
 
 **Atenção ao nome do ZIP.** Quem já usa o ID fixo continua usando o pacote **instalar**, inclusive para atualizar. Ignore os arquivos **Source code**.
 
@@ -40,4 +42,21 @@ Se já usa o Tomo, abra `chrome://extensions/` no mesmo perfil do Chrome, ative 
 
 > **A estante apareceu vazia?** Antes de sincronizar ou importar, confira o perfil do Chrome, o ID e o caminho da pasta. Se o ID mudou, restaure os arquivos anteriores no caminho original e recarregue. Se precisar recuperar dados pelo JSON em uma estante com links, exporte o estado atual e use **Importar → Mesclar com minha estante atual**. Evite **Substituir** se houver dados que deseja manter.
 
-[Guia completo e migração opcional para o ID fixo](https://github.com/LucasCamy/tomo/blob/v2.9.0/docs/instalacao.md#quero-migrar-para-o-id-fixo)
+## Quero migrar para o ID fixo
+
+**Usa o Tomo antigo e quer entrar no Social e sincronizar pelo Google Drive na extensão?** Abra `chrome://extensions/`, ative **Modo do desenvolvedor** e confira o ID do Tomo no perfil do Chrome em que estão seus links.
+
+| ID atual | O que fazer |
+| --- | --- |
+| `dimiioaaioepjhilifencdkphicimkah` | Já tem o ID fixo. Use **instalar** na mesma pasta para atualizar. |
+| `dbeeajlbgjoljicnnoekfbjoofiagfco` | ID antigo autorizado para Social e Drive. Pode usar **atualizar** na mesma pasta, sem migrar. |
+| Outro ID gerado pela pasta | Para os dois logins diretos, migre com **instalar** em **outra pasta**. O ZIP **atualizar** preserva o ID antigo e suas limitações. |
+
+### Migrar com uma cópia de segurança
+
+1. **Exporte antes de mudar.** Na extensão antiga, abra a estante com `Alt+Shift+O`, anote os totais de links e abas e clique em **Exportar**. Confirme que o JSON foi salvo fora da pasta da extensão. Se já usa o Drive, confira a última sincronização.
+2. **Guarde a instalação antiga.** Em `chrome://extensions/`, desative o Tomo antigo pela chave do cartão. Mantenha a pasta e o cartão antigo para poder voltar. Não clique em **Remover**.
+3. **Instale em outra pasta.** Baixe o [ZIP instalar com ID fixo](https://github.com/LucasCamy/tomo/releases/download/v2.9.0/tomo-chrome-instalar-v2.9.0.zip). Extraia em uma pasta permanente nova, como `Documentos/Tomo-Fixo`. Clique em **Carregar sem compactação** e selecione a pasta que contém `manifest.json`. Confirme o ID fixo acima. É normal a nova estante abrir vazia porque cada ID tem dados próprios.
+4. **Recupere os links.** Se usava só a estante local, abra **Importar**, selecione o JSON e use **Substituir toda a estante atual** somente na nova estante vazia. Se já usava o Drive, conecte primeiro a mesma conta pelo passo 5 e confira o resultado antes de importar. Se faltarem links e já houver dados, exporte o estado atual e escolha **Mesclar com minha estante atual**.
+5. **Conecte cada serviço.** Para sincronizar, abra **Contas e backup → Drive → Conectar Google**, confira a conta e escolha **Ativar sincronização direta**. Para entrar no **Social**, clique em **Entrar com Google** e escolha a conta associada ao seu perfil. Cada serviço é opcional e tem autorização própria.
+6. **Confira antes de descartar qualquer coisa.** Compare abas, links, capítulos e capas. Se faltar algo, interrompa a sincronização, desative a extensão nova e reative a antiga. Guarde o JSON. Nas próximas atualizações do ID fixo, use **instalar** na mesma pasta nova.
