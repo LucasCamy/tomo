@@ -1,13 +1,11 @@
-import { useState } from 'react';
+import { useState, type Ref } from 'react';
 import {
-  Copy,
   ExternalLink,
   Globe,
   Pencil,
   Pin,
   RefreshCw,
   Star,
-  Sparkles,
   Tags,
   Trash2,
 } from 'lucide-react';
@@ -17,6 +15,7 @@ import { canDisplayShelfImage } from '../lib/chromeBridge';
 import { StatusBadge } from './ShelfIcons';
 
 interface LinkCardProps {
+  cardRef?: Ref<HTMLElement>;
   item: SavedLinkItem;
   tabName?: string;
   showTabBadge: boolean;
@@ -24,18 +23,10 @@ interface LinkCardProps {
   onStepProgress: (item: SavedLinkItem, delta: number) => void;
   onCycleStatus: (item: SavedLinkItem) => void;
   onTogglePin: (item: SavedLinkItem) => void;
-  onEdit: (item: SavedLinkItem) => void;
-}
-
-type CardActions = {
-  onCopy: (item: SavedLinkItem) => void;
-  onDelete?: never;
-  onQuickUpdateStop?: never;
-} | {
-  onCopy?: never;
-  onDelete: (item: SavedLinkItem) => void;
   onQuickUpdateStop: (item: SavedLinkItem) => void;
-};
+  onEdit: (item: SavedLinkItem) => void;
+  onDelete: (item: SavedLinkItem) => void;
+}
 
 function formatUpdatedRelative(isoDate: string): string {
   const timestamp = Date.parse(isoDate);
@@ -59,7 +50,7 @@ function formatUpdatedRelative(isoDate: string): string {
   });
 }
 
-function buildMonogram(title: string): string {
+export function buildMonogram(title: string): string {
   const words = title
     .trim()
     .split(/\s+/)
@@ -70,6 +61,7 @@ function buildMonogram(title: string): string {
 }
 
 export function LinkCard({
+  cardRef,
   item,
   tabName,
   showTabBadge,
@@ -80,9 +72,7 @@ export function LinkCard({
   onQuickUpdateStop,
   onEdit,
   onDelete,
-  onCopy,
-}: LinkCardProps & CardActions) {
-  const shared = Boolean(onCopy);
+}: LinkCardProps) {
   const [brokenSource, setBrokenSource] = useState<string>();
   const [faviconBroken, setFaviconBroken] = useState(false);
 
@@ -92,7 +82,7 @@ export function LinkCard({
   const canDecrement = numericProgress === null || numericProgress > 0;
 
   return (
-    <article className={`link-card ${item.pinned ? 'is-pinned' : ''}`}>
+    <article ref={cardRef} tabIndex={-1} aria-label={item.title} className={`link-card ${item.pinned ? 'is-pinned' : ''}`}>
       <div className="card-cover-wrap">
         {hasValidCover ? (
           <img
@@ -175,7 +165,7 @@ export function LinkCard({
               )}
               <span>{item.domain}</span>
             </span>
-            <span className="font-data">{item.updatedAt ? formatUpdatedRelative(item.updatedAt) : 'Sem registro'}</span>
+            <span className="font-data">{formatUpdatedRelative(item.updatedAt)}</span>
           </div>
 
           <a
@@ -205,7 +195,7 @@ export function LinkCard({
           {item.notes ? <p className="card-notes">{item.notes}</p> : null}
 
           {showTabBadge && tabName ? (
-            <span className="card-tab-pill">{shared && <Sparkles size={13}/>} {tabName}</span>
+            <span className="card-tab-pill">{tabName}</span>
           ) : null}
         </div>
 
@@ -219,7 +209,7 @@ export function LinkCard({
             <span>{item.progressLabel ? 'Continuar' : 'Abrir site'}</span>
           </button>
 
-          {onQuickUpdateStop && <button
+          <button
             type="button"
             className="btn btn-card-tool"
             onClick={() => onQuickUpdateStop(item)}
@@ -227,26 +217,26 @@ export function LinkCard({
             title="Atualizar parada (capitulo e link)"
           >
             <RefreshCw size={16} aria-hidden="true" />
-          </button>}
+          </button>
 
           <button
             type="button"
             className="btn btn-card-tool"
             onClick={() => onEdit(item)}
-            aria-label={shared ? 'Minha leitura de ' + item.title : `Editar ${item.title}`}
-            title={shared ? 'Minha leitura' : 'Editar detalhes'}
+            aria-label={`Editar ${item.title}`}
+            title="Editar detalhes"
           >
             <Pencil size={16} aria-hidden="true" />
           </button>
 
           <button
             type="button"
-            className={shared ? 'btn btn-card-tool' : 'btn btn-card-tool btn-card-tool--danger'}
-            onClick={() => (onCopy ?? onDelete)(item)}
-            aria-label={shared ? 'Salvar na minha estante ' + item.title : `Remover ${item.title}`}
-            title={shared ? 'Salvar na minha estante' : 'Remover da estante'}
+            className="btn btn-card-tool btn-card-tool--danger"
+            onClick={() => onDelete(item)}
+            aria-label={`Remover ${item.title}`}
+            title="Remover da estante"
           >
-            {shared ? <Copy size={16}/> : <Trash2 size={16} aria-hidden="true" />}
+            <Trash2 size={16} aria-hidden="true" />
           </button>
         </div>
       </div>

@@ -1,5 +1,4 @@
 import { getMetaValue, publicationSource, setMetaValue } from '../lib/db';
-import { savedProgress, sanitizeRating, sanitizeTags } from '../lib/reading';
 import type { CollectionTab, SavedLinkItem } from '../types/shelf';
 import { snapshot } from './login';
 import { draftFor, reviewShare, type SharePreview } from './preview';
@@ -31,9 +30,9 @@ export async function preferences(session: Account): Promise<Preferences> {
   return await getMetaValue<Preferences>(key(session)) ?? { pins: {}, bindings: {} };
 }
 
-function signal(kind = 'refresh') {
+function signal() {
   const channel = new BroadcastChannel(channelName);
-  channel.postMessage(kind);
+  channel.postMessage('refresh');
   channel.close();
 }
 
@@ -50,8 +49,7 @@ export function received(row: Shelf) {
   return !row.mine && !row.pending && row.visibility === 'specific' && row.items.length > 0;
 }
 
-// A publicação não fornece IDs de obra. A mesma URL, mesmo renomeada ou
-// reordenada, conserva a leitura. Não persistir os links recebidos.
+// Identificar novidades e recuperar registros da 2.10 sem guardar URLs recebidas.
 export async function workIds(row: Shelf) {
   return Promise.all(row.items.map(async ({url}) => {
     const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(row.id + ':' + url));
@@ -66,25 +64,6 @@ export function newWorks(ids: string[], seen: string[]) {
 
 export async function readings(session: Account, shelf: string): Promise<Readings> {
   return await getMetaValue<Readings>(key(session) + ':' + shelf) ?? {};
-}
-
-export function saveReading(session: Account, item: SavedLinkItem, edit: (current: SavedLinkItem) => Partial<Reading>) {
-  const id = key(session) + ':' + item.tabId;
-  return navigator.locks.request(id, async () => {
-    const values = await readings(session, item.tabId);
-    const current = {...item, ...values[item.id]};
-    const next = {...current, ...edit(current)};
-    const updatedAt = new Date().toISOString();
-    values[item.id] = {
-      updatedAt, status: next.status, pinned: next.pinned, notes: next.notes?.trim().slice(0, 2000),
-      rating: sanitizeRating(next.rating), tags: sanitizeTags(next.tags),
-      ...savedProgress(next.progressLabel, updatedAt, current),
-    };
-    key(session);
-    await setMetaValue(id, values);
-    signal('reading');
-    return values;
-  });
 }
 
 export function previewTab(row: Shelf, tab: CollectionTab, items: SavedLinkItem[]) {

@@ -56,7 +56,7 @@ Verificado por execucao via `node scripts/verify-contrast.mjs` (todos os pares >
 
 ### Estantes compartilhadas
 
-A seção **Compartilhadas comigo** usa o ícone de pessoas em `--action` e mostra o título da publicação. O indicador de novidades combina o ícone Sparkles, a quantidade e o texto em `--success`. No celular, a aba ativa fica à vista na faixa horizontal. Um cartão compartilhado oferece leitura privada e cópia, com a edição da publicação separada em **Colaboração**. Abas com publicação automática exibem um aviso junto ao título e na escolha do destino.
+A seção **Compartilhadas comigo** usa o ícone de pessoas em `--action` e mostra o título da publicação. O indicador de novidades combina o ícone Sparkles, a quantidade e o texto em `--success`. No celular, a aba ativa fica à vista na faixa horizontal. Os cartões compartilhados mostram título, domínio, **Abrir** e **Salvar**. O ícone BookmarkCheck e o texto **Já salvo** em `--success` acompanham o atalho para a cópia pessoal. Ao navegar, o cartão recebe foco e contorno em `--focus`. Controles de leitura pertencem aos cartões pessoais. Editores alteram a publicação em **Colaboração**. Abas com publicação automática exibem um aviso junto ao título e na escolha do destino.
 
 ## 3. Tipografia Tripla e Dados (`font-data`)
 

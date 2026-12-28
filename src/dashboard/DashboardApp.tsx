@@ -184,11 +184,29 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
     window.history.replaceState(window.history.state, '', page + (socialOpen ? '#social' : ''));
   }, [socialOpen]);
   const [linkedId, setLinkedId] = useState('');
+  const [copyId, setCopyId] = useState('');
+  const copyRef = useRef<HTMLElement>(null);
   const linked = useLinkedShelves(tabs, items, id => {
     setLinkedId(id);
     setSocialOpen(false);
     if (!id) setActiveTabId('ALL');
+  }, copy => {
+    clearFilters();
+    setFiltersOpen(false);
+    goToTab(copy.tabId);
+    setCopyId(copy.id);
   });
+  useEffect(() => {
+    if (!copyId) return;
+    const card = copyRef.current;
+    if (card) {
+      document.querySelectorAll('.mobile-tabs-rail [aria-current="page"], .shelf-sidebar [aria-current="page"]')
+        .forEach(tab => tab.scrollIntoView({block:'nearest',inline:'center'}));
+      card.focus({preventScroll:true});
+      card.scrollIntoView({block:'center', inline:'nearest'});
+    }
+    setCopyId('');
+  }, [copyId]);
   useEffect(() => {
     if (socialOpen || !linked.session.account) setLinkedId('');
   }, [socialOpen, linked.session.account]);
@@ -1474,6 +1492,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
             >
               {filteredItems.map((item) => (
                 <LinkCard
+                  cardRef={copyId === item.id ? copyRef : undefined}
                   key={item.id}
                   item={item}
                   tabName={tabNameById.get(item.tabId)}

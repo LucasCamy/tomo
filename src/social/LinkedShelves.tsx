@@ -1,5 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { BookOpen, CircleAlert, Pin, PinOff, Radio, UsersRound, Sparkles } from 'lucide-react';
+import { indexCopies, type LocalCopy } from '../lib/shelfCopy';
 import { subscribeShelfUpdates } from '../lib/db';
 import type { CollectionTab, SavedLinkItem } from '../types/shelf';
 import { snapshot, subscribe } from './login';
@@ -13,7 +14,8 @@ import '../styles/linked.css';
 export type Pinned = { row: Shelf; ids: string[]; seen: string[] };
 type Result = { session: Account; prefs: Preferences; pinned: Pinned[]; issues: Record<string,string> };
 
-export function useLinkedShelves(tabs: CollectionTab[], items: SavedLinkItem[], open: (id: string) => void) {
+export function useLinkedShelves(tabs: CollectionTab[], items: SavedLinkItem[], open: (id: string) => void,
+  goToCopy: (copy: LocalCopy) => void) {
   const session = useSyncExternalStore(subscribe, snapshot);
   const [result, setResult] = useState<Result>();
   const [error, setError] = useState('');
@@ -111,7 +113,9 @@ export function useLinkedShelves(tabs: CollectionTab[], items: SavedLinkItem[], 
     setOpening(id);
     if (id) void refresh();
   }
-  return { session, tabs, items, open:visit, opening, refresh, error, ...current };
+  const copies = useMemo(() => session.account ? indexCopies(tabs,items) : new Map<string,LocalCopy[]>(),
+    [tabs,items,session.account]);
+  return { session, tabs, items, copies, goToCopy, open:visit, opening, refresh, error, ...current };
 }
 
 export const LinkedContext = createContext<ReturnType<typeof useLinkedShelves> | null>(null);

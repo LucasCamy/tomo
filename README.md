@@ -41,7 +41,7 @@ Cada conta pode ter 200 amigos, enviar 30 pedidos de amizade e 100 convites de l
 
 Para apagar sua conta, vá a **Social → Editar perfil → Excluir conta social**. Se ainda não criou o perfil, use **Meu perfil**. Confira a conta exibida e leia os efeitos da exclusão antes de confirmar.
 
-## Estantes vinculadas na 2.10.0
+## Estantes vinculadas na 2.11.0
 
 Em **Social → Estantes**, escolha **Minhas publicações**, **Compartilhadas comigo**, **Seguindo** ou **Favoritas**. As duas últimas seções também continuam no Feed.
 
@@ -49,8 +49,12 @@ Em **Social → Estantes**, escolha **Minhas publicações**, **Compartilhadas c
 
 1. Entre em **Compartilhadas comigo**, aceite o convite direto e escolha **Fixar na minha estante**. A aba com o ícone de pessoas aparece na lateral ou na faixa de abas do celular. Desafixar mantém o convite aceito.
 2. Abra a aba para conferir o acesso e ver a publicação atual. O Tomo verifica as mudanças a cada 30 segundos com o painel visível. **Ver novidades** filtra endereços incluídos desde a última visita. Em **Colaboração**, editores podem alterar a publicação para todos.
-3. Use o lápis no cartão para registrar seu progresso, estado, avaliação, tags e notas pessoais. O histórico guarda até 100 registros de progresso. A leitura fica no navegador atual, separada por conta social, publicação e endereço. Um endereço novo começa sem progresso. Mudar o título ou a ordem preserva a leitura.
-4. Para guardar os links mesmo sem acesso, use **Salvar uma cópia** ou o ícone de cópia em uma obra. A cópia leva o título e o endereço. Ela fica independente e participa dos seus backups. As fixações e a leitura privada da aba compartilhada ficam fora do JSON e do Drive.
+3. Use **Abrir** para visitar o site ou **Salvar** para escolher uma aba pessoal ou criar outra. **Salvar uma cópia** permite escolher várias obras. As cópias são independentes e continuam disponíveis se o acesso mudar. Registre seus capítulos, status, avaliações, tags e notas na sua cópia pessoal.
+4. **Já salvo** indica que o endereço completo está em alguma aba sua. **Minha cópia** abre a aba, limpa a busca e os filtros e destaca o cartão. Se houver várias cópias, **Minhas cópias** permite escolher a desejada. Use **+** para guardar o link em outra aba. O mesmo atalho aparece em **Ver links** no Social.
+
+O Tomo compara endereços completos normalizados no navegador. Renomear uma obra mantém a identificação. Um endereço de outro capítulo, mesmo com título igual, conta como outro link.
+
+Se você registrou leituras em uma estante fixada na 2.10.0, abra a mesma estante com a mesma conta no mesmo navegador e escolha **Baixar leituras da 2.10** para guardar o registro em texto. Esses dados continuam locais, fora do JSON e do Drive. O Tomo não altera suas cópias pessoais ao atualizar.
 
 ### Publicar uma aba automaticamente
 
@@ -235,7 +239,7 @@ Funciona no **Google Chrome**, **Brave**, **Microsoft Edge**, **Opera** e **Viva
 
 1. **Exporte antes de mudar.** Na extensão antiga, abra a estante com `Alt+Shift+O`, anote os totais de links e abas e clique em **Exportar**. Confirme que o JSON foi salvo fora da pasta da extensão. Se já usa o Drive, confira a última sincronização.
 2. **Guarde a instalação antiga.** Em `chrome://extensions/`, desative o Tomo antigo pela chave do cartão. Mantenha a pasta e o cartão antigo para poder voltar. Não clique em **Remover**.
-3. **Instale em outra pasta.** Baixe o [ZIP instalar com ID fixo](https://github.com/LucasCamy/tomo/releases/download/v2.10.0/tomo-chrome-instalar-v2.10.0.zip). Extraia em uma pasta permanente nova, como `Documentos/Tomo-Fixo`. Clique em **Carregar sem compactação** e selecione a pasta que contém `manifest.json`. Confirme o ID fixo acima. É normal a nova estante abrir vazia porque cada ID tem dados próprios.
+3. **Instale em outra pasta.** Baixe o [ZIP instalar com ID fixo](https://github.com/LucasCamy/tomo/releases/download/v2.11.0/tomo-chrome-instalar-v2.11.0.zip). Extraia em uma pasta permanente nova, como `Documentos/Tomo-Fixo`. Clique em **Carregar sem compactação** e selecione a pasta que contém `manifest.json`. Confirme o ID fixo acima. É normal a nova estante abrir vazia porque cada ID tem dados próprios.
 4. **Recupere os links.** Se usava só a estante local, abra **Importar**, selecione o JSON e use **Substituir toda a estante atual** somente na nova estante vazia. Se já usava o Drive, conecte primeiro a mesma conta pelo passo 5 e confira o resultado antes de importar. Se faltarem links e já houver dados, exporte o estado atual e escolha **Mesclar com minha estante atual**.
 5. **Conecte cada serviço.** Para sincronizar, abra **Contas e backup → Drive → Conectar Google**, confira a conta e escolha **Ativar sincronização direta**. Para entrar no **Social**, clique em **Entrar com Google** e escolha a conta associada ao seu perfil. Cada serviço é opcional e tem autorização própria.
 6. **Confira antes de descartar qualquer coisa.** Compare abas, links, capítulos e capas. Se faltar algo, interrompa a sincronização, desative a extensão nova e reative a antiga. Guarde o JSON. Nas próximas atualizações do ID fixo, use **instalar** na mesma pasta nova.
@@ -248,7 +252,7 @@ Funciona no **Google Chrome**, **Brave**, **Microsoft Edge**, **Opera** e **Viva
 
 1. **Guarde a estante.** No perfil do Chrome em que usa o Tomo, abra a estante com `Alt+Shift+O`. Anote os totais de abas e links. Abra **Configurações → Versão → Exportar backup JSON** (ou **Exportar** na barra lateral). Confira se o arquivo foi salvo fora da pasta do Tomo.
 2. **Consulte a versão.** Em **Configurações → Versão**, clique em **Verificar nova versão**. Se aparecer **Você já usa a versão publicada**, não é preciso atualizar. Se houver uma atualização, anote o ID exibido no painel.
-3. **Baixe um ZIP.** Para a 2.10.0, clique em **Baixar ZIP instalar v2.10.0** ou **Baixar ZIP atualizar v2.10.0**, conforme o painel oferecer. Se o painel antigo não tiver esse botão, confira o ID e use a [tabela de downloads](docs/instalacao.md#qual-arquivo-baixar).
+3. **Baixe um ZIP.** Para a 2.11.0, clique em **Baixar ZIP instalar v2.11.0** ou **Baixar ZIP atualizar v2.11.0**, conforme o painel oferecer. Se o painel antigo não tiver esse botão, confira o ID e use a [tabela de downloads](docs/instalacao.md#qual-arquivo-baixar).
 4. **Substitua os arquivos.** Em `chrome://extensions/`, ative **Modo do desenvolvedor** e confira a pasta em **Detalhes** do Tomo. Guarde uma cópia dessa pasta. Extraia o ZIP em uma pasta temporária. Copie todo o conteúdo extraído para a **mesma pasta** usada pelo Chrome, aceitando substituir os arquivos. O novo `manifest.json` deve ficar exatamente onde estava o antigo. Evite criar uma subpasta. O painel não extrai o ZIP sozinho.
 5. **Recarregue o Tomo.** Volte a **Configurações → Versão**, marque **Já substituí os arquivos na pasta original** e clique em **Recarregar extensão**. Na 2.2.0, use **Aplicar e recarregar extensao**. Se você vem da 2.9.0 ou anterior, entre uma vez no Social para iniciar a sessão de até 30 dias.
 6. **Confira o resultado.** Abra a estante, confirme a versão indicada no painel, o mesmo ID, os totais, as capas e os capítulos. Se tudo estiver certo, guarde o JSON. Não é necessário importá-lo.

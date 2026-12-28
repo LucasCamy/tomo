@@ -1,5 +1,7 @@
 # ADR-0024 · Estantes vinculadas e publicação automática
 
+> A partir da 2.11, a leitura individual fica nos cartões pessoais. Os registros de leitura da 2.10 continuam disponíveis para download local. As regras de fixação, autorização e publicação automática permanecem em vigor.
+
 ## Contexto
 
 A [ADR-0010](0010-colecoes-e-leitores.md) define cópias independentes e a [ADR-0022](0022-colaboracao.md) protege alterações concorrentes. Leitores também querem acompanhar publicações recebidas sem importar cada revisão. Proprietários querem publicar alterações futuras de uma aba específica mediante autorização.

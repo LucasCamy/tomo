@@ -1,13 +1,13 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import {
-  createCollectionTab, createSavedLink, exportShelfBackupJson, getMetaValue, importShelfBackupJson,
+  setMetaValue, createCollectionTab, createSavedLink, exportShelfBackupJson, getMetaValue, importShelfBackupJson,
   loadShelfState, PUBLICATION_EPOCH, updateSavedLink,
 } from '../lib/db';
 import { snapshot, socialRequest } from './login';
 import type { Shelf } from './sharing';
 import {
-  changePreferences, newWorks, preferences, previewTab, readings, received, saveReading,
+  changePreferences, newWorks, preferences, previewTab, readings, received, channelName,
   syncPublication, workIds, type Account,
 } from './linked';
 
@@ -41,13 +41,13 @@ it('só vincula convites aceitos e identifica novidades por estante e URL', asyn
   expect(JSON.stringify(ids)).not.toContain('example.org');
 });
 
-it('preserva leitura ao desafixar e isola vínculos e dados privados da conta, da estante e do JSON',async () => {
+it('preserva leitura antiga ao desafixar e isola vínculos e dados privados da conta, da estante e do JSON',async () => {
   const ids = await workIds(row);
   await changePreferences(account,prefs => {prefs.pins[row.id] = ids;});
-  const card = {id:ids[0],tabId:row.id,...row.items[0],status:'planned' as const,
-    pinned:false,domain:'example.org',createdAt:'',updatedAt:''};
-  await saveReading(account,card,()=>({status:'reading',notes:'Privado',rating:5,progressLabel:'Cap. 10'}));
-  await saveReading(account,card,()=>({progressLabel:'Cap. 11'}));
+  await setMetaValue(channelName + ':' + account.account + ':' + row.id, {
+    [ids[0]]: {status:'reading',notes:'Privado',rating:5,progressLabel:'Cap. 11',
+      readingHistory:[{progress:'Cap. 10'},{progress:'Cap. 11'}]},
+  });
   const {jsonString} = await exportShelfBackupJson();
   expect(jsonString).not.toMatch(/Privado|Cap\. 11|example\.org\/shared|4824fd44/);
   expect((await loadShelfState()).items.some(item => item.tabId === row.id)).toBe(false);

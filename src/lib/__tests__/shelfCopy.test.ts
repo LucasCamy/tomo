@@ -4,7 +4,7 @@ import {
   createCollectionTab, createSavedLink, deleteCollectionTab, exportShelfBackupJson,
   importShelfBackupJson, loadShelfState, savePrivateCopy, updateCollectionTab,
 } from '../db';
-import { planCopy } from '../shelfCopy';
+import { indexCopies, planCopy } from '../shelfCopy';
 
 const first = { title: 'Leitura', url: 'https://example.org/1' };
 const second = { title: 'Leitura', url: 'https://example.org/2' };
@@ -89,4 +89,21 @@ it('serializa duas atualizações simultâneas e só avisa quando há novidades'
   } finally {
     notify.mockRestore();
   }
+});
+
+it('localiza todas as cópias pelo endereço completo e acompanha remoção, mudança de aba e título', async () => {
+  const a = await createCollectionTab({name:'A',icon:'folder'});
+  const b = await createCollectionTab({name:'B',icon:'folder'});
+  const one = await createSavedLink({...first,tabId:a.id,notes:'pessoal'});
+  const two = {...one,id:'outro',title:'Título do leitor',url:'https://EXAMPLE.ORG:443/1',tabId:b.id};
+  const index = indexCopies([a,b],[one,two,{...one,id:'variante',url:first.url+'?pagina=2'},
+    {...one,id:'outra',url:second.url},{...one,id:'inválido',url:'javascript:alert(1)'}]);
+  expect(index.get(first.url)).toEqual([
+    {id:one.id,tabId:a.id,tabName:'A',title:first.title},
+    {id:'outro',tabId:b.id,tabName:'B',title:two.title},
+  ]);
+  expect(index.size).toBe(3);
+  expect(indexCopies([b],[one,two]).get(first.url)).toHaveLength(1);
+  expect(indexCopies([b],[{...one,tabId:b.id}]).get(first.url)?.[0].tabName).toBe('B');
+  expect(indexCopies([a,b],[]).has(first.url)).toBe(false);
 });

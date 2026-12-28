@@ -20,10 +20,7 @@
   font-size: 11px;
   gap: 3px;
 }
-.linked-fields { display: grid; gap: 16px; overflow-wrap: anywhere; }
-.linked-fields summary, .linked-heading summary { cursor: pointer; }
-.linked-fields svg { vertical-align: middle; }
-.linked-fields textarea.text-input { min-height: 82px; resize: vertical; }
+.linked-heading summary { cursor: pointer; }
 .linked-content .linked-heading { background: var(--surface); padding: clamp(14px, 2vw, 24px); overflow-wrap: anywhere; }
 .linked-heading .team-section { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
 .linked-heading .team-section:has([aria-expanded="true"]) { display: grid; }
@@ -64,4 +61,54 @@
 @media (max-width: 480px) {
   .social-tabs.linked-groups .btn { flex-direction: column; font-size: 12px; overflow-wrap: anywhere; }
   .linked-heading .share-actions > .btn { flex: 1 1 auto; }
+}
+
+.link-card:focus {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.link-card[tabindex="-1"] { scroll-margin-block: 120px 80px; }
+.shared-work { min-width: 0; }
+.shared-work .card-cover-wrap { aspect-ratio: 2.2; }
+.shared-work .card-title-link, .copy-source, .copy-options { overflow-wrap: anywhere; }
+.shared-work .domain-chip svg, .shared-actions svg, .copy-options svg { flex: none; }
+.shared-saved, .shared-fresh {
+  display: inline-flex;
+  flex: none;
+  gap: 5px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--success);
+}
+.shared-fresh {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  padding: 5px 9px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-pill);
+}
+.shared-list-item, .shared-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.shared-list-item { justify-content: space-between; padding-block: 4px; }
+.shared-list-item > div:first-child { min-width: 0; flex: 1 1 200px; }
+.shared-actions .btn { gap: 6px; font-size: 13px; padding-inline: 10px; }
+.shared-actions .btn-open { flex: 1 1 75px; }
+.shared-actions .btn-secondary { flex: 1 0 auto; }
+.shared-actions .btn-card-tool { padding: 0; }
+.cards-grid.is-compact .shared-work .card-cover-wrap { width: 86px; aspect-ratio: auto; }
+.cards-grid.is-compact .shared-fresh { left: 5px; top: 5px; }
+.copy-options { display: grid; gap: 8px; }
+.copy-options .btn { white-space: normal; text-align: left; padding-block: 8px; }
+.copy-options span { flex: 1; }
+.copy-source small { margin-top: 4px; user-select: text; }
+@media (max-width: 480px) {
+  .cards-grid.is-compact .shared-work { flex-direction: column; }
+  .cards-grid.is-compact .shared-work .card-cover-wrap { width: 100%; height: 96px; }
 }

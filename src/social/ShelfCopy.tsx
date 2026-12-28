@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { CircleAlert, CircleCheck, Copy, Folder, FolderPlus, ListPlus } from 'lucide-react';
 import { SelectDropdown } from '../components/SelectDropdown';
 import { loadShelfState, savePrivateCopy, subscribeShelfUpdates } from '../lib/db';
 import { planCopy, type CopyEntry } from '../lib/shelfCopy';
-import { PublicationNotice } from './LinkedShelves';
+import { LinkedContext, PublicationNotice } from './LinkedShelves';
 import { snapshot } from './login';
 import { loadProfile } from './profileApi';
 import { loadShelves, type Shelf } from './sharing';
@@ -43,8 +43,9 @@ export function ShelfCopy({ row, reload }: Props) {
   </details>;
 }
 
-export function CopyForm({ row, reload, only }: Props & { only?: string }) {
+export function CopyForm({ row, reload, only }: Props & { only?: CopyEntry }) {
   const id = useId();
+  const linked = useContext(LinkedContext);
   const [session] = useState(snapshot);
   const [tabs, setTabs] = useState<Destination[]>();
   const [target, setTarget] = useState('');
@@ -78,7 +79,8 @@ export function CopyForm({ row, reload, only }: Props & { only?: string }) {
 
   const tab = tabs?.find(entry => entry.id === target);
   const missing = Boolean(target && !tab);
-  const { entries, duplicates } = useMemo(() => planCopy(only ? row.items.filter(item => item.url === only) : row.items, tab?.links ?? []), [row.items, tab, only]);
+  const { entries, duplicates } = useMemo(() => planCopy(only ? [only] : row.items, tab?.links ?? []), [row.items, tab, only]);
+  const currentCopy = only && linked?.copies.get(only.url)?.find(copy => copy.tabId === target);
   const selected = entries.filter(item => !ignored.has(item.url));
   const all = selected.length === entries.length;
 
@@ -117,6 +119,7 @@ export function CopyForm({ row, reload, only }: Props & { only?: string }) {
 
   return <>
     {tabs ? <fieldset className="copy-form" disabled={busy}>
+      {only && <div className="copy-source"><strong>{only.title}</strong><small>{only.url}</small></div>}
       <div className="field-group">
         <label className="field-label" htmlFor={id}>Destino da cópia</label>
         <SelectDropdown id={id} ariaLabel="Destino da cópia" value={target} onChange={changeTarget}
@@ -134,6 +137,7 @@ export function CopyForm({ row, reload, only }: Props & { only?: string }) {
         <input className="text-input" maxLength={60} value={name} onChange={event => setName(event.target.value)}/>
       </label>}
       {missing ? <p className="field-error" role="alert"><CircleAlert size={15}/> Escolha outra aba. A anterior foi removida.</p> : <>
+        {only ? <p className="field-hint">A cópia é independente. Registre sua leitura na aba pessoal escolhida.</p> : <>
         <p className="field-hint">Escolha uma aba existente para trazer só as novidades. Endereços diferentes contam como links distintos, mesmo com o mesmo título.</p>
         <div className="share-actions">
           <span role="status">
@@ -158,9 +162,13 @@ export function CopyForm({ row, reload, only }: Props & { only?: string }) {
           </label>)}
         </div>}
         <p className="field-hint">Seus links e seu progresso ficam intactos. A cópia é independente e sincroniza com o Drive se ele estiver ativo.</p>
+        </>}
+        {only && !entries.length && !notice && <p className="share-success" role="status"><CircleCheck size={15}/> Já salvo nesta aba.</p>}
+        {currentCopy && <button type="button" className="btn btn-secondary" onClick={() => linked?.goToCopy(currentCopy)}>
+          <Folder size={16}/> Ir para minha cópia</button>}
         {!!entries.length && <button className="btn btn-primary btn-sm" type="button" onClick={() => void save()}
           disabled={!selected.length || (!target && !name.trim())}>
-          <ListPlus size={16}/>{busy ? 'Salvando…' : (target ? 'Adicionar à aba' : 'Salvar na estante') + ' (' + selected.length + ')'}
+          <ListPlus size={16}/>{busy ? 'Salvando…' : only ? 'Salvar' : (target ? 'Adicionar à aba' : 'Salvar na estante') + ' (' + selected.length + ')'}
         </button>}
       </>}
     </fieldset> : !error && <p role="status" className="field-hint">Consultando abas…</p>}

@@ -1,5 +1,6 @@
 import { Feed, type FeedProps } from './Feed';
 import { AutoPublish } from './AutoPublish';
+import { SharedWork } from './SharedWork';
 import { PinControls } from './LinkedShelves';
 import { Bell, Bookmark, Inbox, Library } from 'lucide-react';
 import { Collaboration } from './Collaboration';
@@ -167,11 +168,13 @@ export function ShelfCard({row, preview, reload, onNotice, cardRef, initialItem,
       {' · '}{row.count} {row.count === 1 ? 'link' : 'links'}
     </span>
     {row.visibility === 'public' && <InteractionBar id={row.id} title={row.title}/>}
-    {row.items.length > 0 && <details open={expandLinks || undefined}>
+    {!row.pending && row.items.length > 0 && <details open={expandLinks || undefined}>
       <summary>Ver links</summary>
       <ul>{row.items.map(({title,url},index) => <li key={index}>
-        <a href={url} target="_blank" rel="noopener noreferrer">{title} <ExternalLink size={13}/></a>
-        <div className="field-hint">{url}</div>
+        {preview || row.mine ? <>
+          <a href={url} target="_blank" rel="noopener noreferrer">{title} <ExternalLink size={13}/></a>
+          <div className="field-hint">{url}</div>
+        </> : <SharedWork key={row.revision} row={row} index={index} reload={reload} inline/>}
       </li>)}</ul>
     </details>}
     {!preview && <>

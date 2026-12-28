@@ -175,6 +175,9 @@ export function Collaboration({row,reload, showRole}: {row:Shelf; reload:()=>voi
   }
 
   const [label,Icon] = roles[team?.role ?? 'reader'];
+  if (showRole && !error && (!team || team.revision !== row.revision || team.role === 'reader')) {
+    return team?.revision === row.revision ? <span className="social-success"><Icon size={16}/> {label}</span> : null;
+  }
   return <div className="team-section">
     {showRole && !open && team?.revision === row.revision && <span className="social-success"><Icon size={16}/> {label}</span>}
     <button className="btn btn-secondary" aria-expanded={open} onClick={() => {
