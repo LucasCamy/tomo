@@ -183,6 +183,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
     const page = window.location.pathname + window.location.search;
     window.history.replaceState(window.history.state, '', page + (socialOpen ? '#social' : ''));
   }, [socialOpen]);
+  const [socialProfile,setSocialProfile] = useState<string>();
   const [linkedId, setLinkedId] = useState('');
   const [copyId, setCopyId] = useState('');
   const copyRef = useRef<HTMLElement>(null);
@@ -195,7 +196,11 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
     setFiltersOpen(false);
     goToTab(copy.tabId);
     setCopyId(copy.id);
+  }, handle => {
+    setSocialProfile(handle);
+    setSocialOpen(true);
   });
+  useEffect(() => { if (!socialOpen) setSocialProfile(undefined); }, [socialOpen]);
   useEffect(() => {
     if (!copyId) return;
     const card = copyRef.current;
@@ -1222,7 +1227,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
       {/* Area Principal da Estante */}
       {socialOpen ? (
         <Suspense fallback={<main className="shelf-main" role="status">Carregando o Social…</main>}>
-          <SocialArea onShare={(handle, reload) => setShareTarget({handle, reload})}
+          <SocialArea initialProfile={socialProfile} onShare={(handle, reload) => setShareTarget({handle, reload})}
             inbox={inbox} extension={inExtension} onBack={() => setSocialOpen(false)} />
         </Suspense>
       ) : linkedId ? (

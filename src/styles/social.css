@@ -169,11 +169,6 @@
   .social-tabs { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .social-tabs .btn { font-size: 13px; gap: 5px; }
   .social-target { gap: 6px; }
-  .social-area .btn:not(:where(.btn-icon, .account-action, .account-exit, .social-tabs .btn, .shelf-toggles .btn)) {
-    padding-inline: 9px;
-    font-size: 13px;
-    gap: 5px;
-  }
   .social-area .btn, .social-area .private-shelf .btn {
     min-width: 44px;
     max-width: 100%;
@@ -221,7 +216,7 @@
 }
 
 
-.social-account > .social-identity { flex: 1 1 210px; }
+.social-account > .social-identity { flex: 1 1 0; }
 .social-account .social-identity > div { min-width: 0; }
 .account-actions {
   display: flex;
@@ -264,7 +259,6 @@
   pointer-events: none;
 }
 .account-action:first-child:focus-visible::after { left: 0; }
-.account-actions .account-exit { padding-inline: 10px; }
 .community-tabs { container: community / inline-size; display: flex; flex-wrap: wrap; }
 .community-tabs .btn { flex: 1 1 0; min-width: 0; position: relative; }
 @container community (max-width: 700px) {
@@ -279,16 +273,45 @@
   }
   .community-tabs .social-count { position: absolute; top: 1px; right: 1px; padding: 1px 4px; }
 }
-@media (max-width: 640px) {
-  .social-account .account-actions { width: 100%; gap: 4px; }
-  .account-actions .account-exit { margin-left: auto; gap: 4px; padding-inline: 4px; }
-
-}
 @media (max-width: 360px) {
   .social-account { padding-inline: 12px; }
-  .account-exit svg { display: none; }
-  .account-actions .account-exit { min-width: 44px; }
 }
 @container community (max-width: 700px) {
   .community-tabs:has(> :nth-child(4):last-child) .btn { flex-basis: calc(50% - 3px); }
+}
+
+.social-area .social-card, .social-area .sync-section { gap: 16px; border-color: var(--line); }
+.social-area .social-tabs:not(.community-tabs) { background: var(--subtle); border: 0; padding: 4px; gap: 4px; }
+.social-area .social-tabs:not(.community-tabs) .btn[aria-pressed="true"] {
+  color: var(--ink);
+  border-color: var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+.social-area .community-tabs .btn[aria-pressed="true"] { border-color: transparent; }
+.social-controls > .btn-icon { flex: 0 0 44px; }
+.social-area .social-controls .btn { font-size: 13px; }
+.social-area .social-controls, .social-area .account-actions { gap: 6px; }
+.social-area .social-row:not(.social-account) > .social-profile-link { flex: 1 1 150px; }
+.social-area .social-row > .social-profile-link > span:last-child { min-width: 0; }
+.social-area .shelf-interactions { border-top: 1px solid var(--line); padding-top: 12px; }
+.social-area .shelf-toggles .btn:not([aria-pressed="true"]) { background: transparent; border-color: transparent; }
+.social-area .shelf-toggles .btn:hover { background: var(--subtle); }
+.social-area .feed-meta > span, .social-area .shelf-totals > span { font-size: 12px; font-weight: 600; }
+.social-area .feed-shelf, .social-area .explore-result { border-radius: var(--radius-md); }
+@media (max-width: 640px) {
+  .social-area .social-card { gap: 12px; padding: 12px; }
+  .social-area .social-row { gap: 10px; }
+  .social-area .social-account .account-actions { gap: 3px; }
+}
+
+.publication-intro > .field-hint { flex: 1; margin: 0; }
+.social-account > .social-identity { cursor: pointer; }
+@media (max-width: 640px) {
+  .social-area .sync-section { gap: 12px; }
+  .social-area .social-account > .social-identity { gap: 8px; }
+  .social-area .social-account .social-avatar { width: 38px; height: 38px; }
+  .social-area .social-account .field-hint { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .social-area .linked-groups .btn { padding-block: 5px; }
+  .social-area .social-account .social-handle { font-size: 12px; }
 }

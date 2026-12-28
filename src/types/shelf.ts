@@ -31,6 +31,7 @@ export interface SavedLinkItem {
   tabId: string;
   title: string;
   url: string;
+  originalUrl?: string;
   domain: string;
   faviconUrl?: string;
   coverImage?: string;

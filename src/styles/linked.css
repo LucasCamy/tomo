@@ -22,25 +22,7 @@
 }
 .linked-heading summary { cursor: pointer; }
 .linked-content .linked-heading { background: var(--surface); padding: clamp(14px, 2vw, 24px); overflow-wrap: anywhere; }
-.linked-heading .team-section { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-.linked-heading .team-section:has([aria-expanded="true"]) { display: grid; }
 .linked-heading .btn { white-space: normal; }
-.linked-heading h1 { width: fit-content; max-width: 100%; }
-.linked-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.linked-tools > .team-section:has([aria-expanded="true"]), .linked-tools > details[open] {
-  flex: 0 0 100%;
-  min-width: 0;
-}
-.linked-tools > details[open] { order: 1; }
-.linked-tools summary {
-  color: var(--ink);
-  background: var(--subtle);
-  border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
-  width: fit-content;
-  padding: 12px;
-  font-size: 13px;
-}
 .linked-notice { margin: 5px 0 0; font-size: 12px; }
 .linked-notice svg { flex: none; }
 .linked-preview {
@@ -112,3 +94,94 @@
   .cards-grid.is-compact .shared-work { flex-direction: column; }
   .cards-grid.is-compact .shared-work .card-cover-wrap { width: 100%; height: 96px; }
 }
+
+.private-shelf:has(.publication-title) {
+  container: publication / inline-size;
+  gap: 16px;
+  padding: clamp(14px, 2vw, 20px);
+  border-color: var(--line);
+  overflow-wrap: anywhere;
+}
+.publication-title, .publication-meta, .publication-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.publication-title { align-items: flex-start; }
+.publication-title > div:first-child { flex: 1; min-width: 0; }
+.publication-title h1, .publication-title h3 { margin: 0; font: 700 20px/1.2 var(--font-display); }
+.publication-title h1 { font-size: clamp(26px, 2.5vw, 34px); }
+.publication-title .btn-icon { flex: 0 0 44px; height: 44px; }
+.publication-meta, .publication-actions { flex-wrap: wrap; }
+.publication-meta { margin-top: 7px; color: var(--muted); gap: 6px 14px; }
+.publication-meta > span, .social-area .publication-meta > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.publication-meta > span:is(.social-success, .share-warning) {
+  background: var(--success-soft);
+  border-radius: var(--radius-pill);
+  padding: 2px 9px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.publication-meta > span.share-warning { background: var(--warning-soft); }
+.publication-actions > .btn { min-height: 44px; }
+.publication-actions > .btn[aria-expanded="true"] { color: var(--action); background: var(--action-soft); }
+.publication-panel, .linked-auto {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.publication-panel { padding-top: 10px; border-top: 1px solid var(--line); }
+.publication-panel > .btn, .linked-auto > .btn { justify-self: start; }
+.publication-panel > ul { list-style: none; margin: 0; padding: 0; }
+.publication-panel > ul > li + li { border-top: 1px solid var(--line); padding-top: 10px; }
+.private-shelf summary { display: flex; gap: 8px; align-items: center; min-height: 44px; }
+.private-shelf summary::after { content: ''; width: 7px; height: 7px; border: solid currentColor; border-width: 0 2px 2px 0; transform: rotate(45deg); margin-left: 4px; }
+.private-shelf details[open] > summary::after { transform: rotate(225deg); }
+@container publication (max-width: 400px) {
+  .publication-actions > .btn { flex: 1 1 auto; font-size: 13px; gap: 6px; padding-inline: 9px; }
+  .publication-meta { gap: 5px 9px; }
+  .publication-title { gap: 4px; }
+}
+@container publication (max-width: 275px) {
+  .publication-actions > .btn { flex-basis: 100%; }
+}
+.social-more {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  padding: 6px;
+  width: min(266px, 100vw - 20px);
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-dialog);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.social-more > button, .social-more > button.btn {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-sm);
+  text-align: left;
+  color: inherit;
+  font: 600 13px/1.4 var(--font-sans);
+  cursor: pointer;
+}
+.social-more > button:is(:hover,:focus-visible) { background: var(--selected); }
+.social-more > button.is-danger { color: var(--destructive); }
+.social-more svg { width: 17px; height: 17px; flex: none; }

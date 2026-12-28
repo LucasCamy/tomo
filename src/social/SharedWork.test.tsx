@@ -15,7 +15,7 @@ function render(count = 0, inline = false, patch: Partial<Shelf> = {}) {
     id:'item-' + i,tabId:'tab-' + i,tabName:'Favoritos',title:'Nome particular',
   }))]]);
   return renderToStaticMarkup(<LinkedContext.Provider value={{
-    session:{},tabs:[],items:[],copies,goToCopy:vi.fn(),open:vi.fn(),opening:'',refresh:vi.fn(),error:'',
+    session:{},tabs:[],items:[],copies,goToCopy:vi.fn(),viewProfile:vi.fn(),open:vi.fn(),opening:'',refresh:vi.fn(),error:'',
   }}>
     <SharedWork row={{...row,...patch}} index={0} reload={vi.fn()} inline={inline} fresh/>
   </LinkedContext.Provider>);

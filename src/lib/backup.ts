@@ -165,6 +165,8 @@ export function parseAndValidateBackupJson(rawText: string): ShelfBackupPayload 
       tabId,
       title,
       url: safeUrl,
+      ...(typeof it.originalUrl === 'string' && /^https?:\/\//i.test(it.originalUrl) &&
+        sanitizeHttpUrl(it.originalUrl) ? { originalUrl: sanitizeHttpUrl(it.originalUrl)! } : {}),
       domain,
       faviconUrl:
         typeof it.faviconUrl === 'string' ? sanitizeCoverSource(it.faviconUrl) : undefined,
@@ -259,6 +261,7 @@ export function reconcileBackupImport(
         ...preferred,
         id: existing.id,
         tabId: shouldPreferIncoming ? resolvedTabId : existing.tabId,
+        originalUrl: existing.originalUrl ?? incItem.originalUrl,
         rating: preferred.rating ?? existing.rating,
         tags: preferred.tags ?? existing.tags,
         readingHistory: mergeHistory(existing.readingHistory, incItem.readingHistory),

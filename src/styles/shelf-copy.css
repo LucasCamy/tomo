@@ -1,12 +1,8 @@
-.shelf-copy {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 .copy-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 12px;
+  gap: 16px;
+  overflow-wrap: anywhere;
   min-width: 0;
   margin: 0;
   padding: 0;
@@ -20,3 +16,23 @@
 .copy-form small { display: block; color: var(--muted); font-size: 12px; user-select: text; }
 .copy-form .btn { justify-self: start; white-space: normal; max-width: 100%; }
 .copy-form .btn svg { flex: none; }
+
+.copy-form .field-group { margin: 0; }
+.copy-form .field-hint { margin: 0; line-height: 1.55; }
+.copy-stats {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  background: var(--subtle);
+  border-radius: var(--radius-md);
+  padding: 12px 0;
+}
+.copy-stats span { display: grid; gap: 2px; text-align: center; font-size: 12px; color: var(--muted); }
+.copy-stats span + span { border-left: 1px solid var(--line-strong); }
+.copy-stats strong { color: var(--ink); font: 700 22px/1.2 var(--font-display); }
+.copy-footer, .copy-review { display: flex; flex-wrap: wrap; gap: 8px; }
+.copy-footer { justify-content: flex-end; border-top: 1px solid var(--line); padding-top: 16px; }
+.copy-review { justify-content: space-between; }
+.copy-footer .btn, .copy-review .btn { min-height: 44px; }
+@media (max-width: 480px) {
+  .copy-footer .btn, .copy-review .btn { font-size: 13px; padding-inline: 9px; flex: 1 1 auto; }
+}

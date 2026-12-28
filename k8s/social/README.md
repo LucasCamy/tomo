@@ -1,5 +1,9 @@
 # Operação do Supabase do Tomo
 
+## 2.12.0
+
+Faça um backup da 016 e execute `node scripts/provision-social.mjs pins` antes de publicar a imagem Web com a rota `shelf_pins`. A migração 017 é transacional e pode ser reaplicada. As preferências ficam em `tomo_private.readers`, já incluída no backup. Restaure dumps da 2.12 com o esquema atualizado. A migração preserva convites existentes e dispensa alterações no serviço de notificações.
+
 ## 2.8.0
 
 Após o backup da 015 execute `node scripts/provision-social.mjs collaboration`. A migração 016 mantém os convites existentes como leitores e acrescenta atribuição, histórico e contadores de edição. Atualize o CronJob com `kubectl apply -f k8s/social/backup.yaml` e verifique as 22 tabelas e a sequência de ordenação do histórico no banco e na cópia protegida. Aplique o esquema completo antes de restaurar os dados. O serviço de avisos continua usando a imagem da 2.7.0.

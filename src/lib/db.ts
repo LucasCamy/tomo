@@ -428,7 +428,7 @@ export async function savePrivateCopy(title: string, links: CopyEntry[], targetT
         for (const entry of entries) {
           const card = prepareLink({ tabId, ...entry }, now);
           if (!card) throw new Error('Endereço inválido. Nenhum link salvo.');
-          items.add(card);
+          items.add({ ...card, originalUrl: card.url });
         }
         result.added = entries.length;
         result.skipped = duplicates;
@@ -463,7 +463,7 @@ export async function savePrivateCopy(title: string, links: CopyEntry[], targetT
   return result;
 }
 
-type LinkPatch = Partial<Omit<SavedLinkItem, 'id' | 'createdAt' | 'domain' | 'readingHistory'>>;
+type LinkPatch = Partial<Omit<SavedLinkItem, 'id' | 'createdAt' | 'domain' | 'readingHistory' | 'originalUrl'>>;
 
 function applyLinkPatch(existing: SavedLinkItem, patch: LinkPatch): SavedLinkItem {
   const now = new Date().toISOString();

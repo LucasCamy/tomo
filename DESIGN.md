@@ -83,7 +83,9 @@ A guia Drive separa o pareamento da extensão, a sincronização da web e as có
 
 ## Ações da conta social
 
-Os atalhos de perfil, edição, notificações e administração usam ícones com nome acessível, descrição ao passar o mouse e rótulo no foco pelo teclado. O alvo mínimo é 44 × 44 px. Sair mantém o texto. As abas mantêm ícone e texto e se reorganizam conforme a largura disponível.
+O nome da conta abre o perfil. Notificações ficam ao lado de Mais ações, que reúne edição, administração e saída com ícone e texto. Os botões de ícone têm nome acessível e alvo de pelo menos 44 × 44 px. A navegação principal usa a cor de ação. As categorias internas usam fundo neutro com seleção em superfície elevada.
+
+A publicação apresenta título, autoria, contagem e estado antes das ações. O selo Fixada usa Pin e os tokens de sucesso. O menu de reticências concentra as ações secundárias de publicações, perfis e pedidos. Só um painel de detalhes fica aberto por publicação. Salvar uma cópia usa o mesmo diálogo e seletor de destino para uma ou várias obras. A seleção em lote tem revisão opcional e contagens por aba.
 
 ## Cores do perfil
 

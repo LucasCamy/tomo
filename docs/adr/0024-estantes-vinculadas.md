@@ -1,5 +1,7 @@
 # ADR-0024 · Estantes vinculadas e publicação automática
 
+> A [ADR-0025](0025-obras-e-fixacoes.md) substitui a decisão sobre fixações locais e identificação de novidades na 2.12.
+>
 > A partir da 2.11, a leitura individual fica nos cartões pessoais. Os registros de leitura da 2.10 continuam disponíveis para download local. As regras de fixação, autorização e publicação automática permanecem em vigor.
 
 ## Contexto

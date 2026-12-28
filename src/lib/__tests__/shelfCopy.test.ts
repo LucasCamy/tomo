@@ -2,9 +2,10 @@ import 'fake-indexeddb/auto';
 import { expect, it, vi } from 'vitest';
 import {
   createCollectionTab, createSavedLink, deleteCollectionTab, exportShelfBackupJson,
-  importShelfBackupJson, loadShelfState, savePrivateCopy, updateCollectionTab,
+  importShelfBackupJson, loadShelfState, savePrivateCopy, updateCollectionTab, updateSavedLink,
 } from '../db';
-import { indexCopies, planCopy } from '../shelfCopy';
+import { emptyReplica, localReplica, materialize, validateReplica } from '../../sync/replica';
+import { indexCopies, planCopy, workKey } from '../shelfCopy';
 
 const first = { title: 'Leitura', url: 'https://example.org/1' };
 const second = { title: 'Leitura', url: 'https://example.org/2' };
@@ -106,4 +107,35 @@ it('localiza todas as cópias pelo endereço completo e acompanha remoção, mud
   expect(indexCopies([b],[one,two]).get(first.url)).toHaveLength(1);
   expect(indexCopies([b],[{...one,tabId:b.id}]).get(first.url)?.[0].tabName).toBe('B');
   expect(indexCopies([a,b],[]).has(first.url)).toBe(false);
+});
+
+it('reconhece a obra no mesmo site e preserva URLs genéricas e obras distintas', () => {
+  const key = workKey('https://leitor.org/manga/kingdom');
+  for (const path of ['ler/kingdom/cap-12', 'obra/kingdom/capítulo-200', 'manga/kingdom/42.5',
+    'manga/kingdom/chapter/201', 'ler/kingdom-capitulo-9', 'manga/kingdom?cap=12']) {
+    expect(workKey('https://www.leitor.org/' + path)).toEqual(key);
+  }
+  expect(workKey('https://leitor.org/obra/kingdom-2')).not.toBe(key);
+  expect(workKey('https://outro.org/obra/kingdom')).not.toBe(key);
+  expect(workKey('https://leitor.org/manga/cap-12')).not.toBe(workKey('https://leitor.org/manga/cap-13'));
+  expect(workKey('https://leitor.org/ler/view.php?id=1')).not.toBe(workKey('https://leitor.org/ler/view.php?id=2'));
+});
+
+it('mantém a origem após editar o cartão e restaurar por JSON e pela réplica do Drive', async () => {
+  const entry = { title:'Kingdom', url:'https://leitor.org/manga/kingdom/cap-100' };
+  const later = { title:'Outro nome', url:'https://leitor.org/ler/kingdom/chapter-204' };
+  const result = await savePrivateCopy('Minhas leituras', [entry,later]);
+  expect(result).toMatchObject({added:1,skipped:1});
+  const {tabId} = result;
+  const item = (await loadShelfState()).items.find(card => card.tabId === tabId)!;
+  await updateSavedLink(item.id,{title:'Meu nome',url:'https://outra.org/vol-12',progressLabel:'Cap. 255'});
+  const {jsonString} = await exportShelfBackupJson();
+  await importShelfBackupJson(jsonString,'replace');
+  const doc = localReplica(emptyReplica(),await loadShelfState(),crypto.randomUUID());
+  const {tabs,items} = materialize(validateReplica(JSON.parse(JSON.stringify(doc))));
+  expect(indexCopies(tabs,items).get(workKey(later.url)!)).toEqual([
+    {id:item.id,title:'Meu nome',tabId,tabName:'Minhas leituras'},
+  ]);
+  expect(await savePrivateCopy('',[later],tabId)).toMatchObject({added:0,skipped:1});
+  expect(items.find(card => card.id === item.id)).toMatchObject({originalUrl:entry.url,progressLabel:'Cap. 255'});
 });

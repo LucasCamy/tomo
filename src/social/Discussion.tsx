@@ -203,16 +203,16 @@ function Conversation({ topic, mine }: { topic: Topic; mine: boolean }) {
   </>;
 }
 
-export function Discussion({ row, initialItem }: { row: Shelf; initialItem?: number | null }) {
-  const [open, setOpen] = useState(() => initialItem === null || (initialItem !== undefined && !!row.items[initialItem]));
+export function Discussion({ row, initialItem, embedded }: { row: Shelf; embedded?: boolean; initialItem?: number | null }) {
+  const [open, setOpen] = useState(() => embedded || initialItem === null || (initialItem !== undefined && !!row.items[initialItem]));
   const [value, setValue] = useState(() => open && initialItem != null ? String(initialItem) : '');
   const topic = useMemo(() => ({
     shelf: row.id, revision: row.revision, item: value === '' ? null : Number(value),
   }), [row.id, row.revision, value]);
   return <div className="discussion">
-    <button className="btn btn-secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
+    {!embedded && <button className="btn btn-secondary" aria-expanded={open} onClick={() => setOpen(!open)}>
       <MessageCircle size={16} />Comentários{open ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
-    </button>
+    </button>}
     {open && <>
       <SelectDropdown ariaLabel="Conversa" value={value} onChange={setValue} options={[
         { value: '', label: 'Toda a estante' },

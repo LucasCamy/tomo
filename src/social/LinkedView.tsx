@@ -1,18 +1,18 @@
 import { useContext, useEffect, useRef, useState } from 'react';
-import { CircleAlert, Download, RefreshCw, Sparkles, UsersRound } from 'lucide-react';
+import { CircleAlert, Download, Sparkles } from 'lucide-react';
 import { getReadingStatusLabel } from '../components/ShelfIcons';
-import { Collaboration } from './Collaboration';
 import { SharedWork } from './SharedWork';
-import { ShelfCopy } from './ShelfCopy';
-import { LinkedContext, PinControls, type Pinned } from './LinkedShelves';
-import { changePreferences, newWorks, readings, type Readings } from './linked';
+import { ShelfHeader } from './ShelfHeader';
+import { LinkedContext } from './LinkedShelves';
+import { newWorks, readings, workIds, type Readings } from './linked';
+import { updatePin, type Pinned } from './pins';
 
 // A 2.10 armazenava leituras fora do backup pessoal. A recuperação fica local
 // mesmo quando a biblioteca está sincronizada com o Drive.
 function LegacyReadings({pin}: {pin: Pinned}) {
   const {session} = useContext(LinkedContext)!;
   const [records,setRecords] = useState<Readings>();
-  const {row,ids} = pin;
+  const {row} = pin;
   useEffect(() => {
     let active = true;
     readings(session,row.id).then(data => { if (active) setRecords(data); })
@@ -21,7 +21,8 @@ function LegacyReadings({pin}: {pin: Pinned}) {
   }, [session,row.id]);
 
   if (!records || !Object.keys(records).length) return null;
-  function download(data: Readings) {
+  async function download(data: Readings) {
+    const ids = await workIds(row);
     const titles = new Map(ids.map((id,i) => [id,row.items[i].title]));
     const entries = Object.entries(data).map(([id,value]) => [
       titles.get(id) ?? 'Obra removida ou com endereço alterado',
@@ -56,8 +57,6 @@ function Collection({pin,compact}: {pin:Pinned; compact:boolean}) {
   const {session,refresh} = useContext(LinkedContext)!;
   const {row,ids,seen} = pin;
   const [initial] = useState(seen);
-  const [checked, setChecked] = useState(() => new Date());
-  useEffect(() => { setChecked(new Date()); }, [row]);
   const fresh = newWorks(ids, initial);
   const [onlyNew,setOnlyNew] = useState(false);
   const [query,setQuery] = useState('');
@@ -65,11 +64,10 @@ function Collection({pin,compact}: {pin:Pinned; compact:boolean}) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => { heading.current?.focus(); }, []);
   useEffect(() => {
-    if (ids.length === seen.length && ids.every((id,i) => id === seen[i])) return;
-    void changePreferences(session, prefs => {
-      if (prefs.pins[row.id]) prefs.pins[row.id] = ids;
-    }).catch(() => setError('Não foi possível marcar as novidades como vistas.'));
-  }, [session,row.id,ids,seen]);
+    if (ids.length === seen.length || document.hidden) return;
+    void updatePin(session,row,'seen').then(() => setError(''))
+      .catch(() => setError('Não foi possível marcar as novidades como vistas.'));
+  }, [session,row,ids,seen]);
 
   const search = query.trim().toLowerCase();
   const cards = row.items.flatMap(({title,url},index) => {
@@ -80,20 +78,11 @@ function Collection({pin,compact}: {pin:Pinned; compact:boolean}) {
 
   return <main className="shelf-main"><div className="shelf-content linked-content">
     <header className="private-shelf linked-heading">
-      <div className="share-actions">
-        <span className="linked-author"><UsersRound size={17}/>Compartilhada{row.owner && ' por @' + row.owner.handle}</span>
-        <button className="btn btn-ghost btn-sm" onClick={() => void refresh()}><RefreshCw size={15}/>Atualizar</button>
-      </div>
-      <div className="shelf-heading"><h1 tabIndex={-1} ref={heading}>{row.title}</h1></div>
-      <p className="field-hint">{row.count} {row.count === 1 ? 'obra' : 'obras'} · Versão {row.revision} · Conferida às {checked.toLocaleTimeString('pt-BR')}</p>
-      <div className="linked-tools">
-        <Collaboration row={row} reload={refresh} showRole/>
-        <ShelfCopy row={row} key={row.revision} reload={refresh}/>
-        <PinControls row={row} inside/>
-        <LegacyReadings pin={pin}/>
-        {!!fresh.size && <button className="btn btn-secondary" aria-pressed={onlyNew} onClick={() => setOnlyNew(!onlyNew)}>
+      <ShelfHeader row={row} reload={refresh} heading={heading}>
+        {!!fresh.size && <button className="btn btn-primary" aria-pressed={onlyNew} onClick={() => setOnlyNew(!onlyNew)}>
           <Sparkles size={16}/>{onlyNew ? 'Mostrar todas' : 'Ver novidades (' + fresh.size + ')'}</button>}
-      </div>
+        <LegacyReadings pin={pin}/>
+      </ShelfHeader>
     </header>
     <input className="text-input" type="search" aria-label="Buscar na estante compartilhada"
       placeholder="Buscar título ou endereço" value={query} onChange={e => setQuery(e.target.value)}/>

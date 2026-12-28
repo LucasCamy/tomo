@@ -5,6 +5,7 @@ import {
   loadShelfState, PUBLICATION_EPOCH, updateSavedLink,
 } from '../lib/db';
 import { snapshot, socialRequest } from './login';
+import { loadPins, updatePin } from './pins';
 import type { Shelf } from './sharing';
 import {
   changePreferences, newWorks, preferences, previewTab, readings, received, channelName,
@@ -117,4 +118,28 @@ it('não substitui a publicação por uma aba vazia nem grava vínculo após rec
   request.mockResolvedValueOnce(false);
   await expect(syncPublication(account,owner,approval)).rejects.toThrow();
   expect((await preferences(account)).bindings).toEqual({});
+});
+
+it('migra uma fixação antiga, sem transferir histórico local e sem reativar vínculos', async () => {
+  await changePreferences(account,prefs => { prefs.pins[row.id] = ['antigo']; });
+  request.mockResolvedValueOnce(true).mockResolvedValueOnce([{...row, role:'reader',unseen:[0]}]);
+  const [pin] = await loadPins(account,await preferences(account));
+  expect(pin.seen).toEqual([]);
+  expect(request.mock.calls).toEqual([
+    ['shelf_pins',{action:'migrate',shelf:row.id,expected:null}],
+    ['shelf_pins',{action:'list',shelf:null,expected:null}],
+  ]);
+  expect((await preferences(account)).pins).toEqual({});
+  await updatePin(account,row,'unpin');
+  expect(request).toHaveBeenLastCalledWith('shelf_pins',{action:'unpin',shelf:row.id,expected:row.revision});
+});
+
+it('preserva migração quando a conexão falha e bloqueia escrita após troca de conta', async () => {
+  await changePreferences(account,prefs => {prefs.pins[row.id] = ['antigo'];});
+  request.mockRejectedValueOnce(new Error('Offline'));
+  await expect(loadPins(account,await preferences(account))).rejects.toThrow('Offline');
+  expect((await preferences(account)).pins[row.id]).toEqual(['antigo']);
+  vi.mocked(snapshot).mockReturnValue({account:'outra'});
+  await expect(updatePin(account,row,'seen')).rejects.toThrow();
+  expect(request).toHaveBeenCalledTimes(1);
 });

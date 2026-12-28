@@ -49,7 +49,7 @@ export function received(row: Shelf) {
   return !row.mine && !row.pending && row.visibility === 'specific' && row.items.length > 0;
 }
 
-// Identificar novidades e recuperar registros da 2.10 sem guardar URLs recebidas.
+// Identidade antiga, apenas para recuperar registros da 2.10.
 export async function workIds(row: Shelf) {
   return Promise.all(row.items.map(async ({url}) => {
     const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(row.id + ':' + url));

@@ -10,6 +10,7 @@ import {
 } from './profileApi';
 import { InteractionList } from './Interactions';
 import { EditDetails, FavoriteWorks, ProfileAvatar } from './ProfileShowcase';
+import { MoreActions } from './MoreActions';
 import { ShelfCard } from './Shelves';
 import type { SocialAction } from './socialApi';
 import '../styles/profile.css';
@@ -33,7 +34,6 @@ function ContactActions({ relation, handle, onShare, onAction, onReport, reload 
   return <div className="social-controls">
     {relation === 'friend' && <>
       <button className="btn btn-primary" onClick={() => onShare(handle, reload)}><Share2 size={16}/>Compartilhar estante</button>
-      <button className="btn btn-secondary" onClick={act('remove')}><UserMinus size={16}/>Remover amizade</button>
     </>}
     {relation === 'incoming' && <>
       <button className="btn btn-primary" onClick={act('accept')}><Check size={16}/>Aceitar pedido</button>
@@ -41,8 +41,11 @@ function ContactActions({ relation, handle, onShare, onAction, onReport, reload 
     </>}
     {relation === 'outgoing' && <button className="btn btn-secondary" onClick={act('cancel')}><X size={16}/>Cancelar pedido</button>}
     {relation === 'none' && <button className="btn btn-primary" onClick={act('request')}><UserPlus size={16}/>Adicionar amigo</button>}
-    <button className="btn btn-ghost" onClick={act('block')}><Ban size={16}/>Bloquear</button>
-    <button className="btn btn-ghost" onClick={() => onReport(handle)}><Flag size={16}/>Denunciar</button>
+    <MoreActions label={'@' + handle}>
+      {relation === 'friend' && <button onClick={act('remove')}><UserMinus/>Remover amizade</button>}
+      <button className="is-danger" onClick={act('block')}><Ban size={16}/>Bloquear</button>
+      <button onClick={() => onReport(handle)}><Flag/>Denunciar</button>
+    </MoreActions>
   </div>;
 }
 

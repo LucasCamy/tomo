@@ -39,8 +39,8 @@ describe('perfis do Tomo', () => {
   it('abre os links apenas ao navegar para uma estante específica em Explorar', () => {
     const selected = renderToStaticMarkup(<ShelfCard row={shelf} reload={vi.fn()} expandLinks />);
     const regular = renderToStaticMarkup(<ShelfCard row={shelf} reload={vi.fn()} />);
-    expect(selected).toContain('<details open=""><summary>Ver links');
-    expect(regular).toContain('<details><summary>Ver links');
+    expect(selected).toContain('aria-expanded="true"');
+    expect(regular).toContain('aria-expanded="false"');
   });
 
   it('solicita o @ exato e preserva a direção dos compartilhamentos', async () => {
@@ -62,7 +62,7 @@ describe('perfis do Tomo', () => {
 
   it('oculta os controles de proprietário e os leitores na prévia', () => {
     const row = { ...shelf, mine: true, readers: [{ id: '1', hint: 'destinatário', pending: false }] };
-    const html = renderToStaticMarkup(<ShelfCard row={row} reload={() => {}} preview />);
+    const html = renderToStaticMarkup(<ShelfCard row={row} reload={() => {}} preview expandLinks />);
     expect(html).toContain('Exemplo');
     expect(html).not.toMatch(/destinatário|Excluir publicação|Visibilidade e destaque|Gerenciar leitores/);
   });

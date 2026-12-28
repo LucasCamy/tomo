@@ -6,12 +6,12 @@ import {
 import { ModalDialog } from '../components/ModalDialog';
 import { deleteSocialAccount, signOut, snapshot, subscribe } from './login';
 import { SocialEntry } from './SocialEntry';
-import { AccountAction } from './AccountAction';
 import { NotificationCenter } from './NotificationCenter';
 import type { Inbox, NotificationItem } from './notifications';
 import { Feed } from './Feed';
 import { Explore } from './Explore';
 import { ProfileAvatar } from './ProfileShowcase';
+import { MoreActions } from './MoreActions';
 import { ProfileView } from './ProfileView';
 import { Shelves, type ShelfGroup } from './Shelves';
 import {
@@ -19,7 +19,7 @@ import {
   type SocialAction, type SocialProfile, type SocialState,
 } from './socialApi';
 
-type Props = { onShare: (handle: string, reload?: () => void) => void; inbox: Inbox; extension: boolean; onBack: () => void };
+type Props = { initialProfile?: string; onShare: (handle: string, reload?: () => void) => void; inbox: Inbox; extension: boolean; onBack: () => void };
 const AdminPanel = lazy(() => import('./AdminPanel'));
 const ReportDialog = lazy(() => import('./AdminReportDialog'));
 const tabs = [
@@ -103,8 +103,8 @@ function DeleteAccountDialog({ email, close }: { email: string; close: () => voi
   </ModalDialog>;
 }
 
-function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> & { email: string }) {
-  const [viewing, setViewing] = useState<{ handle: string; customize?: boolean; shelf?: string; visibility?: 'public' | 'friends' }>();
+function Community({ email, inbox, onShare, initialProfile }: Pick<Props, 'inbox' | 'onShare' | 'initialProfile'> & { email: string }) {
+  const [viewing, setViewing] = useState<{ handle: string; customize?: boolean; shelf?: string; visibility?: 'public' | 'friends' } | undefined>(initialProfile ? {handle:initialProfile} : undefined);
   const [shelfGroup, setShelfGroup] = useState<ShelfGroup>('mine');
   const [destination, setDestination] = useState<NotificationItem>();
   const [state, setState] = useState<SocialState>();
@@ -212,16 +212,20 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
         <div className="social-controls">
           {tab === 'friends' && <button className="btn btn-secondary" disabled={busy}
             onClick={() => openProfile(person.handle)}><CircleUserRound size={16} />Ver perfil</button>}
-          {options.map(action => {
+          {options.filter(action => action !== 'block').map(action => {
             const [Icon, label] = actions[action];
             return <button key={action} disabled={busy || loading} aria-label={label + ' @' + person.handle}
-              className={'btn ' + (action === 'accept' ? 'btn-primary' : action === 'block' ? 'btn-danger' : 'btn-secondary')}
+              className={'btn ' + (action === 'accept' ? 'btn-primary' : 'btn-secondary')}
               onClick={() => choose(action, person.handle)}><Icon size={16} />{label}</button>;
           })}
-          {tab !== 'friends' && <button className="btn btn-ghost" disabled={busy || loading}
+          {tab !== 'friends' && <MoreActions label={'@' + person.handle}>
+            {options.includes('block') && <button className="is-danger" disabled={busy || loading}
+              onClick={() => choose('block',person.handle)}><Ban/>Bloquear</button>}
+            <button disabled={busy || loading}
             aria-label={'Denunciar @' + person.handle} onClick={() => setReport(person.handle)}>
             <Flag size={16} />Denunciar
-          </button>}
+            </button>
+          </MoreActions>}
         </div>
       </article>)}
     </section>;
@@ -244,20 +248,16 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
         onAction={choose} onReport={setReport} onShare={onShare} onSaved={() => void refresh(true)} />
     </> : <>
     <section className="social-card social-row social-account" aria-label="Minha conta">
-      <div className="social-identity">
+      <button type="button" className="social-identity social-profile-link" disabled={!profile || busy || editing}
+        aria-label={profile ? 'Abrir meu perfil' : email} onClick={() => profile && openProfile(profile.handle)}>
         <ProfileAvatar name={profile?.name || email} avatar={profile?.avatar} />
         <div>
           <strong>{profile?.name || 'Minha conta'}</strong>
           {profile && <div className="social-handle">@{profile.handle}</div>}
           <div className="field-hint">{email}</div>
         </div>
-      </div>
+      </button>
       <div className="account-actions" role="group" aria-label="Ações da conta">
-        {profile && <AccountAction icon={CircleUserRound} label="Meu perfil"
-          disabled={busy || editing} onClick={() => openProfile(profile.handle)}/>}
-        {profile && <AccountAction icon={editing ? X : Pencil} label={editing ? 'Fechar edição' : 'Editar perfil'}
-          disabled={busy} aria-expanded={editing}
-          onClick={() => { switchTab(tab); setEditing(!editing); }}/>}
         <NotificationCenter inbox={inbox} disabled={busy || editing} visit={item => {
           if (item.public && item.handle && item.shelf) {
             openProfile(item.handle, item.shelf, 'public');
@@ -267,11 +267,16 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
           setDestination(item);
           void refresh(true);
         }} />
-        {canManage && <AccountAction icon={ShieldCheck} label="Administração" disabled={busy || editing}
-          onClick={() => { switchTab('friends'); setManaging(true); }}/>}
-        <button className="btn btn-ghost account-exit" disabled={busy} onClick={() => void signOut()}>
-          <LogOut size={17} aria-hidden="true"/>Sair
-        </button>
+        <MoreActions label="minha conta">
+          {profile && <button disabled={busy || editing} onClick={() => openProfile(profile.handle)}>
+            <CircleUserRound/>Meu perfil</button>}
+          {profile && <button disabled={busy} aria-expanded={editing}
+            onClick={() => { switchTab(tab); setEditing(!editing); }}>
+            {editing ? <X/> : <Pencil/>}{editing ? 'Fechar edição' : 'Editar perfil'}</button>}
+          {canManage && <button disabled={busy || editing} onClick={() => { switchTab('friends'); setManaging(true); }}>
+            <ShieldCheck/>Administração</button>}
+          <button disabled={busy} onClick={() => void signOut()}><LogOut/>Sair do Social</button>
+        </MoreActions>
       </div>
     </section>
     <nav className="social-tabs community-tabs" aria-label="Área social">
@@ -400,7 +405,7 @@ function Community({ email, inbox, onShare }: Pick<Props, 'inbox' | 'onShare'> &
   </>;
 }
 
-export function SocialArea({ onShare, inbox, extension, onBack }: Props) {
+export function SocialArea({ onShare, inbox, extension, onBack, initialProfile }: Props) {
   const { email } = useSyncExternalStore(subscribe, snapshot);
   return <main className="shelf-main social-area">
     <header className="shelf-top-sticky">
@@ -410,7 +415,7 @@ export function SocialArea({ onShare, inbox, extension, onBack }: Props) {
       </div>
     </header>
     <div className="shelf-content">
-      {email ? <Community onShare={onShare} inbox={inbox} key={email} email={email} /> : <SignInPanel extension={extension} />}
+      {email ? <Community initialProfile={initialProfile} onShare={onShare} inbox={inbox} key={email} email={email} /> : <SignInPanel extension={extension} />}
     </div>
   </main>;
 }

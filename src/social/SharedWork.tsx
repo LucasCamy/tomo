@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ArrowRight, BookmarkCheck, ExternalLink, Folder, Globe, Plus, Sparkles } from 'lucide-react';
 import { buildMonogram } from '../components/LinkCard';
 import { ModalDialog } from '../components/ModalDialog';
+import { workKey } from '../lib/shelfCopy';
 import { extractDomain } from '../lib/progress';
 import { openExternalLink } from '../lib/chromeBridge';
 import { LinkedContext } from './LinkedShelves';
@@ -24,7 +25,7 @@ export function SharedWork({row,index,reload,fresh,inline}: Props) {
   if (!entry || row.pending || row.mine || row.visibility === 'private') return null;
   const {url,title} = entry;
   const domain = extractDomain(url);
-  const copies = linked?.copies.get(url) ?? [];
+  const copies = linked?.copies.get(workKey(url) ?? '') ?? [];
   const saved = copies.length > 0;
   const multiple = copies.length > 1;
   const saveLabel = saved ? 'Salvar em outra aba' : 'Salvar na minha estante';
@@ -73,7 +74,7 @@ export function SharedWork({row,index,reload,fresh,inline}: Props) {
     {dialog && createPortal(
       <ModalDialog open title={dialog === 'save' ? 'Salvar na minha estante' : 'Escolher minha cópia'}
         onClose={() => setDialog(undefined)}>
-        {dialog === 'save' ? <CopyForm row={row} only={entry} reload={reload}/> :
+        {dialog === 'save' ? <CopyForm row={row} only={entry} reload={reload} close={() => setDialog(undefined)}/> :
           <div className="copy-options">
             {!saved && <p role="status">A cópia foi removida da sua estante.</p>}
             {copies.map(copy => <button className="btn btn-secondary" type="button" key={copy.id}

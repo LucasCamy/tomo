@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { CircleAlert, CircleCheck, ShieldOff, UsersRound } from 'lucide-react';
+import { CircleAlert, CircleCheck, ShieldOff } from 'lucide-react';
 import { publish, removeReader, type Shelf } from './sharing';
 import { Addresses } from './Publication';
 
@@ -20,8 +20,6 @@ export function OwnerTools({row,reload}:{row:Shelf; reload:()=>void}) {
     return <p className="field-hint">Para atualizar os links, prepare uma nova seleção na aba local e escolha esta publicação na prévia.</p>;
   }
   return <>
-    <details>
-      <summary><UsersRound size={15}/> Gerenciar leitores ({row.readers.length})</summary>
       {row.readers.map(reader=><div className="reader-line" key={reader.id}>
         <span>{reader.hint}</span>
         <span className={reader.pending?'share-warning':'share-success'}>
@@ -45,7 +43,6 @@ export function OwnerTools({row,reload}:{row:Shelf; reload:()=>void}) {
         return 'Novos convites criados.';
       })}>Adicionar leitores</button>
       <p className="field-hint">Para substituir os links, prepare uma nova seleção na aba local e escolha esta publicação na prévia.</p>
-    </details>
     {notice && <p role="status" className="share-success"><CircleCheck size={14}/> {notice}</p>}
     {error && <p role="alert" className="field-error"><CircleAlert size={14}/> {error}</p>}
   </>;

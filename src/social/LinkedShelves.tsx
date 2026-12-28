@@ -1,27 +1,25 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { BookOpen, CircleAlert, Pin, PinOff, Radio, UsersRound, Sparkles } from 'lucide-react';
+import { CircleAlert, Radio, UsersRound, Sparkles } from 'lucide-react';
+import { loadPins, type Pinned } from './pins';
 import { indexCopies, type LocalCopy } from '../lib/shelfCopy';
 import { subscribeShelfUpdates } from '../lib/db';
 import type { CollectionTab, SavedLinkItem } from '../types/shelf';
 import { snapshot, subscribe } from './login';
-import { loadShelves, type Shelf } from './sharing';
+import { loadShelves } from './sharing';
 import {
-  channelName, changePreferences, newWorks, preferences, received, syncPublication,
-  workIds, type Account, type Preferences,
+  channelName, changePreferences, newWorks, preferences, syncPublication, type Account, type Preferences,
 } from './linked';
 import '../styles/linked.css';
 
-export type Pinned = { row: Shelf; ids: string[]; seen: string[] };
 type Result = { session: Account; prefs: Preferences; pinned: Pinned[]; issues: Record<string,string> };
 
 export function useLinkedShelves(tabs: CollectionTab[], items: SavedLinkItem[], open: (id: string) => void,
-  goToCopy: (copy: LocalCopy) => void) {
+  goToCopy: (copy: LocalCopy) => void, viewProfile: (handle:string) => void) {
   const session = useSyncExternalStore(subscribe, snapshot);
   const [result, setResult] = useState<Result>();
   const [error, setError] = useState('');
   const sequence = useRef(0);
   const [opening, setOpening] = useState('');
-  const hashes = useRef(new Map<string,{revision:number; ids:string[]}>());
   const refresh = useCallback(async () => {
     const request = ++sequence.current;
     if (!session.account) return;
@@ -29,21 +27,12 @@ export function useLinkedShelves(tabs: CollectionTab[], items: SavedLinkItem[], 
     let prefs: Preferences | undefined;
     try {
       prefs = await preferences(session);
-      const pinned: Pinned[] = [];
       const issues: Record<string,string> = {};
-      const hasLinks = Object.keys(prefs.pins).length || Object.keys(prefs.bindings).length;
-      if (hasLinks && !navigator.onLine) throw new Error('Conecte-se para consultar as estantes vinculadas.');
-      const rows = hasLinks ? await loadShelves() : [];
+      if (!navigator.onLine) throw new Error('Conecte-se para consultar as estantes vinculadas.');
+      const pinned = await loadPins(session, prefs);
       if (!valid()) return;
+      const rows = Object.keys(prefs.bindings).length ? await loadShelves() : [];
       for (const row of rows) {
-        const seen = prefs.pins[row.id];
-        if (seen && received(row)) {
-          const cached = hashes.current.get(row.id);
-          const ids = cached?.revision === row.revision ? cached.ids : await workIds(row);
-          if (!valid()) return;
-          hashes.current.set(row.id, {revision:row.revision,ids});
-          pinned.push({row,seen,ids});
-        }
         if (row.mine && prefs.bindings[row.id]) {
           if (!valid()) return;
           try {
@@ -55,14 +44,11 @@ export function useLinkedShelves(tabs: CollectionTab[], items: SavedLinkItem[], 
       }
       if (!valid()) return;
       // Só limpar vínculos ausentes após consulta autorizada e bem-sucedida.
-      const stale = Object.keys(prefs.pins).filter(id => !pinned.some(pin => pin.row.id === id));
       const removed = Object.keys(prefs.bindings).filter(id => !rows.some(row => row.mine && row.id === id));
-      if (stale.length || removed.length) await changePreferences(session, current => {
-        for (const id of stale) delete current.pins[id];
+      if (removed.length) await changePreferences(session, current => {
         for (const id of removed) delete current.bindings[id];
       });
       if (valid()) {
-        for (const id of hashes.current.keys()) if (!prefs.pins[id] || stale.includes(id)) hashes.current.delete(id);
         setResult({session, prefs, pinned, issues});
         setError('');
       }
@@ -76,7 +62,6 @@ export function useLinkedShelves(tabs: CollectionTab[], items: SavedLinkItem[], 
   }, [session]);
 
   useEffect(() => {
-    hashes.current.clear();
     setResult(undefined);
     setError('');
     setOpening('');
@@ -94,7 +79,7 @@ export function useLinkedShelves(tabs: CollectionTab[], items: SavedLinkItem[], 
     window.addEventListener('online', check);
     window.addEventListener('offline', check);
     document.addEventListener('visibilitychange', check);
-    void refresh();
+    check();
     return () => {
       sequence.current++;
       clearTimeout(debounce);
@@ -115,7 +100,7 @@ export function useLinkedShelves(tabs: CollectionTab[], items: SavedLinkItem[], 
   }
   const copies = useMemo(() => session.account ? indexCopies(tabs,items) : new Map<string,LocalCopy[]>(),
     [tabs,items,session.account]);
-  return { session, tabs, items, copies, goToCopy, open:visit, opening, refresh, error, ...current };
+  return { session, tabs, items, copies, goToCopy, viewProfile, open:visit, opening, refresh, error, ...current };
 }
 
 export const LinkedContext = createContext<ReturnType<typeof useLinkedShelves> | null>(null);
@@ -128,43 +113,6 @@ export function PublicationNotice({tabId}: {tabId?: string}) {
   return paused
     ? <p className="share-warning linked-notice"><CircleAlert size={15}/> Publicação pausada. Confira Social → Estantes.</p>
     : <p className="linked-author linked-notice"><Radio size={15}/> Esta aba publica títulos e links automaticamente no Social.</p>;
-}
-
-export function PinControls({row, inside = false}: {row: Shelf; inside?: boolean}) {
-  const linked = useContext(LinkedContext);
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-  if (!linked?.prefs || !received(row)) return null;
-  const pinned = Boolean(linked.prefs.pins[row.id]);
-  async function toggle() {
-    if (!linked) return;
-    setBusy(true);
-    setError('');
-    try {
-      const ids = pinned ? [] : await workIds(row);
-      await changePreferences(linked.session, prefs => {
-        if (pinned) delete prefs.pins[row.id];
-        else prefs.pins[row.id] = ids;
-      });
-      if (inside) linked.open('');
-      else if (!pinned) linked.open(row.id);
-    } catch {
-      setError('Não foi possível atualizar as abas fixadas.');
-    } finally {
-      setBusy(false);
-    }
-  }
-  const pin = linked.pinned?.find(entry => entry.row.id === row.id);
-  const count = pin ? newWorks(pin.ids,pin.seen).size : 0;
-  return <div className="share-actions">
-    {!inside && !!count && <span className="linked-new"><Sparkles size={15}/>{count} {count === 1 ? 'obra nova' : 'obras novas'}</span>}
-    {pinned && !inside && <button className="btn btn-primary" onClick={() => linked.open(row.id)}>
-      <BookOpen size={16}/>Abrir estante</button>}
-    <button className={pinned ? 'btn btn-secondary' : 'btn btn-primary'} disabled={busy} onClick={() => void toggle()}>
-      {pinned ? <><PinOff size={16}/>Desafixar</> : <><Pin size={16}/>Fixar na minha estante</>}
-    </button>
-    {error && <p role="alert" className="field-error"><CircleAlert size={15}/>{error}</p>}
-  </div>;
 }
 
 export function LinkedTabs({active, mobile}: {active?: string; mobile?: boolean}) {

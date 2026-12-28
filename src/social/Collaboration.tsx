@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import {
-  Check, ChevronDown, ChevronUp, CircleAlert, CircleCheck, Crown, ExternalLink, Eye, History,
-  Pencil, Plus, RefreshCw, RotateCcw, ShieldCheck, Trash2, Users,
+  Check, CircleAlert, CircleCheck, Crown, ExternalLink, Eye, History,
+  Pencil, Plus, RefreshCw, RotateCcw, ShieldCheck, Trash2,
 } from 'lucide-react';
 import { ModalDialog } from '../components/ModalDialog';
 import type { Shelf } from './sharing';
@@ -149,15 +149,13 @@ export function TeamPanel({row,team,choose}: {row:Shelf; team:Team; choose:(chan
   </>;
 }
 
-export function Collaboration({row,reload, showRole}: {row:Shelf; reload:()=>void; showRole?:boolean}) {
-  const [open,setOpen] = useState(false);
+export function Collaboration({row,reload}: {row:Shelf; reload:()=>void}) {
   const [team,setTeam] = useState<Team>();
   const [draft,setDraft] = useState<Draft>();
   const [notice,setNotice] = useState('');
   const [error,setError] = useState('');
   const [refresh,setRefresh] = useState(0);
   useEffect(() => {
-    if (!open && !showRole) return;
     let active = true;
     loadTeam(row).then(next => {
       if (active) { setTeam(next); setError(''); }
@@ -165,7 +163,7 @@ export function Collaboration({row,reload, showRole}: {row:Shelf; reload:()=>voi
       if (active) { setTeam(undefined); setDraft(undefined); setError(e.message); }
     });
     return () => { active = false; };
-  },[row,open,refresh,showRole]);
+  },[row,refresh]);
 
   function choose(change:Change) {
     setNotice('');
@@ -174,18 +172,7 @@ export function Collaboration({row,reload, showRole}: {row:Shelf; reload:()=>voi
     setDraft({change,revision:row.revision,item});
   }
 
-  const [label,Icon] = roles[team?.role ?? 'reader'];
-  if (showRole && !error && (!team || team.revision !== row.revision || team.role === 'reader')) {
-    return team?.revision === row.revision ? <span className="social-success"><Icon size={16}/> {label}</span> : null;
-  }
   return <div className="team-section">
-    {showRole && !open && team?.revision === row.revision && <span className="social-success"><Icon size={16}/> {label}</span>}
-    <button className="btn btn-secondary" aria-expanded={open} onClick={() => {
-      setOpen(!open); if (!showRole) setTeam(undefined); setNotice(''); setError(''); setDraft(undefined);
-    }}>
-      <Users size={16}/>Colaboração{open ? <ChevronUp size={16}/> : <ChevronDown size={16}/>}
-    </button>
-    {open && <>
       {notice && <p className="share-success" role="status"><CircleCheck size={16}/> {notice}</p>}
       {error ? <div className="share-actions">
         <p className="field-error" role="alert"><CircleAlert size={16}/>{error}</p>
@@ -203,6 +190,5 @@ export function Collaboration({row,reload, showRole}: {row:Shelf; reload:()=>voi
         if (draft.change.action === 'permission') setRefresh(value => value + 1);
         else reload();
       }}/>}
-    </>}
   </div>;
 }

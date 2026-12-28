@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Check, CircleAlert, CircleCheck, Eye, Star, TriangleAlert } from 'lucide-react';
+import { Check, CircleAlert, CircleCheck, Star, TriangleAlert } from 'lucide-react';
 import { SelectDropdown } from '../components/SelectDropdown';
 import { setVisibility } from './profileApi';
 import { visibilityOptions, type Shelf, type Visibility } from './sharing';
@@ -38,8 +38,7 @@ export function VisibilityControls({ row, reload, onNotice }: Props) {
     }
   }
 
-  return <details>
-    <summary><Eye size={16}/> Visibilidade e destaque</summary>
+  return <>
     <fieldset className="profile-fields" disabled={saving}>
       <SelectDropdown ariaLabel="Visibilidade da estante" value={visibility} options={options}
         onChange={value => {
@@ -76,5 +75,5 @@ export function VisibilityControls({ row, reload, onNotice }: Props) {
         }}>Cancelar</button>
       </div>}
     </fieldset>
-  </details>;
+  </>;
 }

@@ -4,6 +4,8 @@ A sincronização é opcional. Sem ativação o Tomo mantém o uso local e o JSO
 
 ## Atualização de dispositivos
 
+Na 2.12.0, as cópias pessoais incluem o endereço de origem para que **Já salvo** acompanhe a obra. Atualize a extensão em todos os computadores e reabra a PWA online antes de sincronizar. Uma versão antiga pode recusar o novo campo. As fixações e as novidades das estantes recebidas sincronizam pela conta do Social. A autorização de publicação automática permanece no dispositivo.
+
 Antes de usar notas em estrelas, etiquetas ou os novos estados da 2.5.0, exporte um JSON e atualize o Tomo em cada computador. Reabra a PWA online. Clientes anteriores podem recusar uma réplica com campos desconhecidos. Atualize esses clientes antes de tentar sincronizar novamente. O histórico registra mudanças no progresso salvo e acompanha o cartão na cópia do Drive. A conta social não recebe esses registros.
 
 ## Conexão direta a partir da versão 1.5.0

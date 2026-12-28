@@ -45,8 +45,7 @@ export function AutoPublish({row, reload}: {row: Shelf; reload: () => void}) {
     } catch (e) { setError((e as Error).message); }
     finally { setBusy(false); }
   }
-  return <details className="linked-auto" onToggle={e => { if (!e.currentTarget.open) setApproved(''); }}>
-    <summary><Radio size={16}/> Publicação automática{binding && (issue ? ' · Pausada' : ' · Ativa')}</summary>
+  return <div className="linked-auto">
     {binding && <div className="share-actions">
       {issue ? <p className="share-warning" role="status"><CircleAlert size={16}/>{issue}</p>
         : <span className="share-success"><CircleCheck size={16}/>Vinculada a {tabs.find(t => t.id === binding.tabId)?.name}</span>}
@@ -73,5 +72,5 @@ export function AutoPublish({row, reload}: {row: Shelf; reload: () => void}) {
       </button>
     </>}
     {error && <p role="alert" className="field-error"><CircleAlert size={16}/>{error}</p>}
-  </details>;
+  </div>;
 }
