@@ -2180,3 +2180,41 @@ textarea {
   color: var(--on-action);
   font: 700 12px/1.4 var(--font-data);
 }
+
+/* Aviso da PWA. O diálogo App oferece a mesma ação após adiar. */
+.web-update {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  border: 1px solid var(--action);
+  color: var(--ink);
+}
+.web-update-toast {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 45;
+  width: min(380px, calc(100vw - 24px));
+  max-height: 70dvh;
+  overflow: auto;
+  box-shadow: var(--shadow-dialog);
+}
+.web-update strong { display: flex; align-items: center; gap: 8px; font-size: 15px; }
+.web-update strong svg { color: var(--action); }
+.web-update p { margin: 4px 0 0; font-size: 13px; line-height: 1.6; }
+.web-update [role="status"] p { color: var(--muted); }
+.web-update-actions { display: flex; justify-content: flex-end; align-items: center; flex-wrap: wrap; gap: 8px; }
+.web-update-actions .btn { min-height: 44px; font-size: 13px; padding-inline: 12px; }
+body:has(.modal-backdrop) .web-update-toast { display: none; }
+@media (max-width: 1023px) {
+  .web-update-toast { right: 12px; bottom: calc(78px + env(safe-area-inset-bottom)); }
+  .web-update-toast + .shelf-shell { padding-bottom: 176px; }
+  .modal-panel:has(.web-update) { padding: 16px; gap: 12px; }
+  .modal-panel:has(.web-update) .sync-modal-stack { gap: 10px; }
+}
+@media (max-width: 420px) {
+  .web-update { padding: 12px; }
+  .web-update-actions .btn { flex: 1 1 auto; padding-inline: 8px; }
+}

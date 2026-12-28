@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { CircleAlert, CircleCheck, Download, Loader, WifiOff } from 'lucide-react';
+import { version } from '../../package.json';
+import { useWebUpdate } from './useWebUpdate';
+import { CircleAlert, CircleCheck, Download, Loader, RefreshCw, WifiOff } from 'lucide-react';
 import { DashboardApp } from '../dashboard/DashboardApp';
 import { useDriveSync } from '../sync/useDriveSync';
 import { DrivePanel } from './DrivePanel';
@@ -9,25 +11,25 @@ interface InstallEvent extends Event {
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
 }
 
-async function prepareOffline() {
-  if (!('serviceWorker' in navigator)) return false;
-  try {
-    const registration = await navigator.serviceWorker.register('/sw.js?offline=1', { updateViaCache: 'none' });
-    const worker = registration.active || registration.installing || registration.waiting;
-    if (!worker) return false;
-    return await new Promise<boolean>((resolve) => {
-      const check = () => {
-        if (worker.state === 'activated' || worker.state === 'redundant') {
-          worker.removeEventListener('statechange', check);
-          resolve(worker.state === 'activated');
-        }
-      };
-      worker.addEventListener('statechange', check);
-      check();
-    });
-  } catch {
-    return false;
-  }
+function UpdateNotice({ state, panel = false, syncing }: {
+  state: ReturnType<typeof useWebUpdate>; panel?: boolean; syncing: boolean;
+}) {
+  const { update, visible, apply, dismiss, applying, error } = state;
+  if (!update || (!panel && !visible)) return null;
+  return <section className={'web-update' + (panel ? '' : ' web-update-toast')} aria-label="Atualização do Tomo Web">
+    <div role="status">
+      <strong><RefreshCw size={17} aria-hidden="true"/>Nova versão disponível</strong>
+      <p>Tomo Web {update.release} · {syncing ? 'Aguarde a sincronização terminar.' :
+        'Salve suas edições. Só esta aba será recarregada.'}</p>
+    </div>
+    {error && <p role="alert" className="field-error"><CircleAlert size={16}/>{error}</p>}
+    <div className="web-update-actions">
+      {!panel && <button type="button" className="btn btn-ghost" disabled={applying} onClick={dismiss}>Mais tarde</button>}
+      <button type="button" className="btn btn-primary" disabled={applying || syncing} onClick={apply}>
+        <RefreshCw size={16} aria-hidden="true"/>{applying ? 'Atualizando…' : 'Atualizar agora'}
+      </button>
+    </div>
+  </section>;
 }
 
 function standalone() {
@@ -37,19 +39,13 @@ function standalone() {
 
 export function WebDashboard() {
   const drive = useDriveSync();
-  const [ready, setReady] = useState<boolean>();
+  const updates = useWebUpdate();
+  const { ready } = updates;
   const [online, setOnline] = useState(navigator.onLine);
   const [installed, setInstalled] = useState(standalone);
   const [install, setInstall] = useState<InstallEvent>();
   useEffect(() => {
-    let live = true;
-    const prepare = () => {
-      void prepareOffline().then(ok => { if (live) setReady(ok); });
-    };
-    const network = () => {
-      setOnline(navigator.onLine);
-      if (navigator.onLine) prepare();
-    };
+    const network = () => setOnline(navigator.onLine);
     const offer = (event: Event) => {
       event.preventDefault();
       setInstall(event as InstallEvent);
@@ -62,9 +58,7 @@ export function WebDashboard() {
     window.addEventListener('appinstalled', complete);
     window.addEventListener('online', network);
     window.addEventListener('offline', network);
-    prepare();
     return () => {
-      live = false;
       window.removeEventListener('beforeinstallprompt', offer);
       window.removeEventListener('appinstalled', complete);
       window.removeEventListener('online', network);
@@ -89,18 +83,22 @@ export function WebDashboard() {
   const reconnect = drive.prefs?.enabled && !drive.active && online;
   const attention = online && Boolean(reconnect || drive.warning);
   const showInstall = !installed && online && ready !== false;
-  const ActionIcon = attention ? CircleAlert : showInstall ? Download : StatusIcon;
+  const ActionIcon = attention ? CircleAlert : updates.update ? RefreshCw : showInstall ? Download : StatusIcon;
   return (
+    <>
+    <UpdateNotice state={updates} syncing={drive.working}/>
     <DashboardApp
       driveAttention={attention}
       appAction={
-        <span className={attention ? 'app-warning' : showInstall ? 'app-install' : ready === false || !online ? 'app-warning' : 'app-ready'}>
+        <span className={attention ? 'app-warning' : updates.update || showInstall ? 'app-install' : ready === false || !online ? 'app-warning' : 'app-ready'}>
           <ActionIcon size={14} aria-hidden="true" />
-          {reconnect ? 'Reconectar' : attention ? 'Ver Drive' : showInstall ? 'Instalar app' : !online ? 'Sem conexão' : ready === false ? 'Ver aviso' : 'Meu app'}
+          {reconnect ? 'Reconectar' : attention ? 'Ver Drive' : updates.update ? 'Atualizar app' : showInstall ? 'Instalar app' : !online ? 'Sem conexão' : ready === false ? 'Ver aviso' : 'Meu app'}
         </span>
       }
       appPanel={
         <section className="sync-section" aria-label="Aplicativo Tomo">
+          <strong>Tomo Web · v{version}</strong>
+          <UpdateNotice state={updates} panel syncing={drive.working}/>
           <div role="status" className={`sync-alert sync-alert--${ready === false || !online ? 'warning' : ready ? 'success' : 'action'}`}>
             <strong className="sync-alert-head"><StatusIcon size={17} aria-hidden="true" />{status}</strong>
             <p className="field-hint">
@@ -139,5 +137,6 @@ export function WebDashboard() {
       }
       drivePanel={import.meta.env.VITE_TOMO_GOOGLE_CLIENT_ID ? <DrivePanel drive={drive} /> : undefined}
     />
+    </>
   );
 }

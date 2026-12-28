@@ -3,6 +3,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { version as release } from './package.json';
 
 function offlineShell(): Plugin {
   return {
@@ -26,13 +27,13 @@ function offlineShell(): Plugin {
         const hash = createHash('sha256').update(readFileSync(resolve(dir, name))).digest('base64');
         return ['/' + name, 'sha256-' + hash];
       }));
-      const version = createHash('sha256').update(template).update(html)
+      const version = createHash('sha256').update(release).update(template).update(html)
         .update(JSON.stringify(integrity)).digest('hex').slice(0, 24);
       // O proxy pode acrescentar scripts ao HTML. A marca identifica o build mesmo nesse caso.
       const marker = `<meta name="tomo-build" content="${version}" />`;
       writeFileSync(indexPath, html.replace('</head>', `  ${marker}\n  </head>`));
-      const config = JSON.stringify({ version, integrity });
-      writeFileSync(resolve(dir, 'sw.js'), `const { version, integrity } = ${config};\n${template}`);
+      const config = JSON.stringify({ version, integrity, release });
+      writeFileSync(resolve(dir, 'sw.js'), `const { version, integrity, release } = ${config};\n${template}`);
     },
   };
 }

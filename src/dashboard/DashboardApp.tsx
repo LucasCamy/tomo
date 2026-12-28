@@ -1139,7 +1139,7 @@ export function DashboardApp({ driveAttention, appAction, appPanel, drivePanel }
           <div className="local-status-box">
             <div className="local-status-header">
               <strong>{inExtension ? 'Salvo nesta maquina' : 'Neste navegador'}</strong>
-              <span className="version-pill font-data">{inExtension ? `v${extVersion}` : 'Web'}</span>
+              <span className="version-pill font-data">{inExtension ? `v${extVersion}` : `Web v${extVersion}`}</span>
             </div>
             <span className="font-data">
               {items.length} {items.length === 1 ? 'link salvo' : 'links salvos'} em{' '}

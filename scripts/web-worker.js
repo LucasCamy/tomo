@@ -23,20 +23,52 @@ async function installShell() {
 
 self.addEventListener('install', event => event.waitUntil(installShell()));
 
-// Sem skipWaiting: as abas abertas terminam de usar a versão anterior antes da limpeza.
-self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(
-    keys.filter(key => key.startsWith(prefix) && key !== cacheName)
-      .map(key => caches.delete(key))
-  )));
+// A página só solicita a troca após um clique, com o build que exibiu no aviso.
+self.addEventListener('message', event => {
+  if (event.origin !== self.location.origin || event.source?.type !== 'window') return;
+  if (event.data?.type === 'tomo-build') {
+    event.source.postMessage({ type: 'tomo-build', build: version, release });
+  } else if (event.data?.type === 'tomo-activate' && event.data.build === version) {
+    event.waitUntil(self.skipWaiting());
+  }
 });
+
+// Abas em edição podem pedir módulos da versão anterior depois da ativação.
+// Limpar os caches antigos quando não houver outras janelas usando a estante.
+async function cleanShells() {
+  const keys = await caches.keys();
+  const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  if (windows.some(client => ['/', '/index.html'].includes(new URL(client.url).pathname))) return;
+  const current = keys.indexOf(cacheName);
+  if (current < 0) return;
+  await Promise.all(keys.slice(0, current).filter(key => key.startsWith(prefix)).map(key => caches.delete(key)));
+}
+
+self.addEventListener('activate', event => {
+  event.waitUntil(Promise.all([self.clients.claim(), cleanShells()]));
+});
+
+async function previousAsset(request) {
+  for (const key of await caches.keys()) {
+    if (!key.startsWith(prefix) || key === cacheName) continue;
+    const hit = await caches.match(request, { cacheName: key });
+    if (hit) return hit;
+  }
+  return fetch(request);
+}
 
 self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin || url.search) return;
   const path = url.pathname === '/' ? '/index.html' : url.pathname;
-  if (!shell.has(path)) return;
+  if (path === '/index.html' && request.mode === 'navigate') event.waitUntil(cleanShells());
+  if (!shell.has(path)) {
+    if (/^\/assets\/[\w.-]+-[\w-]{8,}\.(js|css|woff2|png)$/.test(path)) {
+      event.respondWith(previousAsset(request));
+    }
+    return;
+  }
   event.respondWith(caches.match(path, { cacheName }).then(hit => hit || fetch(request)));
 });
 

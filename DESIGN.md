@@ -94,3 +94,7 @@ O perfil usa laranja padrão, verde, azul ou roxo. O destaque é local ao perfil
 ## Ações sociais em telas pequenas
 
 Organize os comandos das estantes por largura de conteúdo, com quebra de linha e alvos de pelo menos 44 × 44 px. Preserve o nome da ação com o ícone. Em telas muito estreitas, o ícone pode ficar acima do nome. O painel aberto e os campos de edição usam a largura disponível. Abas de navegação mantêm colunas de tamanho uniforme.
+
+## Atualização do Tomo Web
+
+O aviso persistente combina ícone RefreshCw, versão disponível e ações **Mais tarde** e **Atualizar agora**. Aparece no canto inferior direito, acima da navegação em telas estreitas. Preserva o foco de quem está editando. Enquanto um diálogo estiver aberto, o aviso externo fica oculto. Em **Configurações → App**, a versão atual e a ação de atualizar continuam disponíveis após adiar. O aviso de reconexão do Drive mantém prioridade no atalho do cabeçalho.
