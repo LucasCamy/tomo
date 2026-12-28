@@ -1,3 +1,4 @@
+import { storeId, stableId, legacyId } from '../extensionIds';
 import { getDashboard, moderate, reportProfile } from '../../social/adminApi';
 import { getSocialState } from '../../social/socialApi';
 import { afterEach, expect, test, vi } from 'vitest';
@@ -100,7 +101,7 @@ test('não aceita sessão sem e-mail confirmado', async () => {
   vi.stubGlobal('fetch',async () => Response.json({user:{app_metadata:{provider:'google'}}}));
   await expect(exchange('code','verifier')).rejects.toThrow('Sessão inválida');
 });
-test.each(['dimiioaaioepjhilifencdkphicimkah','dbeeajlbgjoljicnnoekfbjoofiagfco'])(
+test.each([stableId, legacyId, storeId])(
   'entrada e saída na extensão %s não chamam o Drive', async id => {
     const getAuthToken = vi.fn();
     const getRedirectURL = () => 'https://' + id + '.chromiumapp.org/social';
@@ -124,7 +125,7 @@ test.each(['dimiioaaioepjhilifencdkphicimkah','dbeeajlbgjoljicnnoekfbjoofiagfco'
     expect(getAuthToken).not.toHaveBeenCalled();
   });
 
-test.each(['dimiioaaioepjhilifencdkphicimkah', 'dbeeajlbgjoljicnnoekfbjoofiagfco'])(
+test.each([stableId, legacyId, storeId])(
   'usa a sessão social para moderação e denúncias na extensão %s', async id => {
     const { fetch, getAuthToken } = await mockSession(id);
     const state = {admin:true, profile:null, friends:[], incoming:[], outgoing:[], blocked:[]};

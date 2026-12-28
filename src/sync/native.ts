@@ -1,4 +1,4 @@
-import { stableId, legacyId } from '../lib/extensionIds';
+import { stableId, legacyId, storeId, storeClientId } from '../lib/extensionIds';
 import { deleteMetaValue, getMetaValue, OWNER_KEY, PAIR_KEY, setMetaValue } from '../lib/db';
 import { driveIdentity } from '../lib/drive';
 import { disable, enable, inspectAccount, settings, synchronizer } from './auto';
@@ -7,8 +7,10 @@ const alarm = 'tomo-drive-poll';
 const failure = 'drive:problem';
 export { stableId };
 export function supported() {
-  return Boolean(typeof chrome.identity?.getAuthToken === 'function' && chrome.runtime.id ===
-    (chrome.runtime.getManifest().key ? stableId : legacyId));
+  if (typeof chrome === 'undefined' || typeof chrome.identity?.getAuthToken !== 'function') return false;
+  const manifest = chrome.runtime.getManifest();
+  if (chrome.runtime.id === storeId) return manifest.oauth2?.client_id === storeClientId;
+  return chrome.runtime.id === (manifest.key ? stableId : legacyId);
 }
 
 export async function auth(interactive: boolean) {

@@ -1,11 +1,11 @@
 import { stopPush } from './pushDevice';
-import { stableId, legacyId } from '../lib/extensionIds';
+import { stableId, legacyId, storeId } from '../lib/extensionIds';
 
 import { endpoint, forget, onRemoved, renew, requestSession, restoreSession, SessionEnded, startSession, type Session } from './session';
 
 const site = 'https://tomo.cloudlane.com.br';
 
-const supportedIds = [stableId, legacyId];
+const supportedIds = [stableId, legacyId, storeId];
 const entryError = 'Entrada não concluída. Confira se o Google verificou seu e-mail e tente novamente mais tarde.';
 
 export function supportsSocialLogin(extension: boolean) {

@@ -1,3 +1,4 @@
+import { storeId } from '../lib/extensionIds';
 import { NativePanel, CoverPanel } from './NativePanel';
 import { settings } from './auto';
 import { useEffect, useState } from 'react';
@@ -68,10 +69,10 @@ export function ExtensionPair() {
         }}><AlertCircle size={16} /> {pair.last ? 'Desparear sem apagar links' : 'Cancelar código'}</button>}
       </div>
     </details>}
-    <details className="local-status-box install-guide">
+    {chrome.runtime.id !== storeId && <details className="local-status-box install-guide">
       <summary>Como atualizar sem perder os links?</summary>
       <p>Exporte o JSON. Para esta instalação, use o ZIP <strong>{chrome.runtime.getManifest().key ? 'instalar' : 'atualizar'}</strong>. Em chrome://extensions, confira a pasta atual nos detalhes do Tomo. Substitua os arquivos nessa mesma pasta e recarregue a extensão. Não clique em Remover.</p>
-    </details>
+    </details>}
     <Recovery />
   </section>;
 }

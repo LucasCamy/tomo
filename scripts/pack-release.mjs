@@ -137,8 +137,19 @@ const stable = {
   key: readFileSync(join(rootDir, 'scripts/extension-public-key.txt'), 'utf8').trim(),
   oauth2: { ...manifest.oauth2, client_id: '1045221470283-v3m6v97nojm37kg6ev97j231dn0em2tl.apps.googleusercontent.com' },
 };
-for (const [type, config] of [['atualizar', manifest], ['instalar', stable]]) {
-  const name = 'tomo-chrome-' + type + '-v' + version + '.zip';
+const packages = [['tomo-chrome-atualizar', manifest], ['tomo-chrome-instalar', stable]];
+if (process.argv.includes('--store')) {
+  const store = JSON.parse(readFileSync(join(rootDir, 'src/lib/store.json'), 'utf8'));
+  if (manifest.key || manifest.update_url || manifest.description.length > 132 ||
+      !/^[a-p]{32}$/.test(store.id) || !/^\d+-[a-z0-9]+\.apps\.googleusercontent\.com$/.test(store.clientId)) {
+    throw new Error('Configuração inválida para a Chrome Web Store.');
+  }
+  packages.splice(0, packages.length, ['tomo-cws', {
+    ...manifest, oauth2: { ...manifest.oauth2, client_id: store.clientId },
+  }]);
+}
+for (const [type, config] of packages) {
+  const name = type + '-v' + version + '.zip';
   writeFileSync(join(releaseDir, name), createZipBuffer(files, distDir, config));
   console.log('Pacote gerado: release/' + name);
 }

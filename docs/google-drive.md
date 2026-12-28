@@ -14,7 +14,7 @@ No perfil do Google Chrome com a conta desejada, abra **Drive e manutenção →
 
 Ao migrar do pareamento, a ativação direta invalida o código antigo. Se a web ainda tentar consultar a extensão, desative a sincronização na web e reative sem código. Em perfis com outro ID, use o [guia de atualização](../README.md#atualizar). Na extensão, **Incorporar capas externas** solicita permissão temporária apenas para os domínios das imagens listadas, sem cookies ou referência da página. Imagens indisponíveis conservam o endereço. O JSON e o Drive incluem as capas incorporadas.
 
-Use clientes OAuth do tipo Extensão do Chrome no mesmo projeto da PWA, com o escopo drive.appdata. O cliente em public/manifest.json atende ao ID original registrado, e o empacotador fornece a chave pública e o cliente do ID fixo. Apenas o Chrome administra as credenciais de login nativo.
+Use clientes OAuth do tipo Extensão do Chrome no mesmo projeto da PWA, com o escopo drive.appdata. O cliente em public/manifest.json atende ao ID original registrado, e o empacotador fornece a chave pública e o cliente do ID fixo. Para o ID da loja, `npm run pack:store` injeta o cliente de `src/lib/store.json` sem incluir a chave dos ZIPs. Apenas o Chrome administra as credenciais de login nativo.
 
 ## Alternativa com pareamento na web
 

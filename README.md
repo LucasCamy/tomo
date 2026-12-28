@@ -6,7 +6,7 @@ A estante funciona sem conta. Seus dados ficam no navegador (IndexedDB). Exporta
 
 > **Tomo antigo sem login no Social ou no Drive?** [Confira seu ID e migre com backup](#quero-migrar-para-o-id-fixo). Para trocar de ID, use o ZIP **instalar** em outra pasta e mantenha a extensão antiga até conferir seus links.
 >
-> **Já tem um ID autorizado?** [Atualize na mesma pasta](#atualizar).
+> **Já usa um ZIP com ID autorizado?** [Atualize na mesma pasta](#atualizar).
 >
 > **Primeira instalação** · [**Baixe o pacote instalar na última versão**](https://github.com/LucasCamy/tomo/releases/latest)
 
@@ -39,7 +39,7 @@ Abra **Social** no menu da estante e clique em **Entrar com Google**. Na PWA tam
 
 Crie um perfil com nome e @usuário. Em **Amigos**, digite o @usuário exato e envie um pedido. Em **Pedidos**, aceite, recuse ou cancele. Amigos atuais e futuros podem ler publicações para amigos. Remover a amizade encerra esse acesso e mantém os convites diretos. Bloquear revoga todos os convites e acessos entre vocês. Desbloquear não os restaura. Consulte a [decisão sobre perfis e amizades](docs/adr/0011-perfis-e-amizades.md).
 
-O login direto na extensão usa o ID fixo ou o ID legado autorizado. Se o seu ID for diferente, entre pelo [Tomo Web](https://tomo.cloudlane.com.br/) ou [migre com backup](docs/instalacao.md#quero-migrar-para-o-id-fixo).
+O login direto aceita os IDs dos dois ZIPs e o ID da Chrome Web Store. Se o seu ID for diferente, entre pelo [Tomo Web](https://tomo.cloudlane.com.br/) ou [migre com backup](docs/instalacao.md#quero-migrar-para-o-id-fixo).
 
 Cada conta pode ter 200 amigos, enviar 30 pedidos de amizade e 100 convites de leitura por dia UTC e publicar 20 estantes com até 50 convites diretos e 2 MiB cada. Esses limites não alteram sua estante local. Consulte a [decisão sobre cadastro e proteção](docs/adr/0012-cadastro-social.md).
 
@@ -231,12 +231,23 @@ Funciona no **Google Chrome**, **Brave**, **Microsoft Edge**, **Opera** e **Viva
 
 ---
 
+## Chrome Web Store (rascunho não listado)
+
+Para gerar o pacote da loja, use `npm run pack:store`. Envie apenas `release/tomo-cws-v*.zip` ao item existente. O comando `npm run pack` continua gerando só os dois pacotes de instalação manual. Veja a [configuração de distribuição e login](docs/adr/0027-chrome-web-store.md).
+
+O item ainda não foi publicado. Quando o link estiver disponível, exporte o JSON e confirme a última sincronização antes de desativar a extensão antiga. Mantenha a pasta e a instalação antiga até conferir o resultado.
+
+Instale pelo link da loja e confira o ID `ifigphemkonogbpfppiccjcdlfdpbnnn`. O Chrome separa os dados por ID. Se usava o Drive, reconecte a mesma conta e confira a estante antes de importar qualquer arquivo. Se usava apenas o armazenamento local, importe o JSON na estante nova e vazia. Entre novamente no Social e confira abas, obras, capítulos e capas. Se algo faltar, interrompa a sincronização e volte à instalação antiga.
+
+Nas atualizações seguintes, o Chrome instala a nova versão quando a extensão fica inativa. Se o Chrome avisar enquanto a estante estiver aberta, salve as edições e use **Configurações → Versão → Atualizar agora**.
+
 ## Quero migrar para o ID fixo
 
 **Usa o Tomo antigo e quer entrar no Social e sincronizar pelo Google Drive na extensão?** Abra `chrome://extensions/`, ative **Modo do desenvolvedor** e confira o ID do Tomo no perfil do Chrome em que estão seus links.
 
 | ID atual | O que fazer |
 | --- | --- |
+| `ifigphemkonogbpfppiccjcdlfdpbnnn` | Chrome Web Store. O Chrome cuida das atualizações. Não use os ZIPs. |
 | `dimiioaaioepjhilifencdkphicimkah` | Já tem o ID fixo. Use **instalar** na mesma pasta para atualizar. |
 | `dbeeajlbgjoljicnnoekfbjoofiagfco` | ID antigo autorizado para Social e Drive. Pode usar **atualizar** na mesma pasta, sem migrar. |
 | Outro ID gerado pela pasta | Para os dois logins diretos, migre com **instalar** em **outra pasta**. O ZIP **atualizar** preserva o ID antigo e suas limitações. |

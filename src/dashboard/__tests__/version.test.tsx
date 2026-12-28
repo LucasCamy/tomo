@@ -1,7 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { afterEach, expect, it, vi } from 'vitest';
 import { VersionPanel } from '../VersionPanel';
-import { stableId, legacyId } from '../../lib/extensionIds';
+import { stableId, legacyId, storeId } from '../../lib/extensionIds';
 import { checkGitHubReleaseUpdate, GITHUB_LATEST_RELEASE_API, triggerExtensionReload, validateGitHubReleasePayload } from '../../lib/updater';
 
 const base = 'https://github.com/LucasCamy/tomo/releases';
@@ -15,12 +15,24 @@ function install(id: string, key?: string) {
 afterEach(()=>vi.unstubAllGlobals());
 
 it.each([
+  [storeId, undefined, null],
+  [storeId, 'public', null],
   [stableId, undefined, fixed.name],
   [legacyId, undefined, folder.name],
   ['another', 'custom-key', null],
 ] as const)('seleciona somente a distribuição compatível com %s', (id, key, name) => {
   install(id,key);
   expect(validateGitHubReleasePayload(release,'2.2.0').zipAssetName).toBe(name);
+});
+
+it.each([false, true])('a loja só oferece recarga após o download do Chrome (%s)', ready => {
+  install(storeId);
+  const html = renderToStaticMarkup(<VersionPanel extVersion="2.2.0"
+    updateResult={ready ? { source:'store', hasUpdate:true, latestVersion:'2.3.0' } : null}
+    updateChecking={false} updateError="" handleCheckUpdate={vi.fn()}/>);
+  expect(html).toContain('Chrome Web Store');
+  expect(html.includes('Atualizar agora')).toBe(ready);
+  expect(html).not.toMatch(/GitHub|ZIP|substituí/);
 });
 
 it('ignora pacotes fora da versão, caminho, host ou nome esperados',()=>{

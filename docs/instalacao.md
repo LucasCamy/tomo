@@ -38,12 +38,21 @@ Se já usa o Tomo, abra `chrome://extensions/` no mesmo perfil do Chrome, ative 
 3. Selecione a pasta que contém `manifest.json` diretamente dentro dela. No menu de extensões do Chrome, fixe o Tomo.
 4. Use `Alt+Shift+S` para salvar um site e `Alt+Shift+O` para abrir a estante. O uso local e o backup JSON funcionam sem conta.
 
+## Chrome Web Store (rascunho não listado)
+
+O item ainda não foi publicado. Quando o link estiver disponível, exporte o JSON e confirme a última sincronização antes de desativar a extensão antiga. Mantenha a pasta e a instalação antiga até conferir o resultado.
+
+Instale pelo link da loja e confira o ID `ifigphemkonogbpfppiccjcdlfdpbnnn`. O Chrome separa os dados por ID. Se usava o Drive, reconecte a mesma conta e confira a estante antes de importar qualquer arquivo. Se usava apenas o armazenamento local, importe o JSON na estante nova e vazia. Entre novamente no Social e confira abas, obras, capítulos e capas. Se algo faltar, interrompa a sincronização e volte à instalação antiga.
+
+Nas atualizações seguintes, o Chrome instala a nova versão quando a extensão fica inativa. Se o Chrome avisar enquanto a estante estiver aberta, salve as edições e use **Configurações → Versão → Atualizar agora**.
+
 ## Quero migrar para o ID fixo
 
 **Usa o Tomo antigo e quer entrar no Social e sincronizar pelo Google Drive na extensão?** Abra `chrome://extensions/`, ative **Modo do desenvolvedor** e confira o ID do Tomo no perfil do Chrome em que estão seus links.
 
 | ID atual | O que fazer |
 | --- | --- |
+| `ifigphemkonogbpfppiccjcdlfdpbnnn` | Chrome Web Store. O Chrome cuida das atualizações. Não use os ZIPs. |
 | `dimiioaaioepjhilifencdkphicimkah` | Já tem o ID fixo. Use **instalar** na mesma pasta para atualizar. |
 | `dbeeajlbgjoljicnnoekfbjoofiagfco` | ID antigo autorizado para Social e Drive. Pode usar **atualizar** na mesma pasta, sem migrar. |
 | Outro ID gerado pela pasta | Para os dois logins diretos, migre com **instalar** em **outra pasta**. O ZIP **atualizar** preserva o ID antigo e suas limitações. |

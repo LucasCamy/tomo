@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { storeId } from '../lib/extensionIds';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, CircleCheck, Download, ExternalLink, RefreshCw, RotateCw, Sparkles } from 'lucide-react';
 import { openExternalLink } from '../lib/chromeBridge';
 import {
@@ -6,14 +7,23 @@ import {
   installationPackage, triggerExtensionReload, type UpdateCheckResult,
 } from '../lib/updater';
 
+type StoreUpdate = { source: 'store'; latestVersion: string; hasUpdate: true };
+
 export function useVersionCheck() {
   const extVersion = useMemo(() => getCurrentExtensionVersion(), []);
   const [updateChecking, setUpdateChecking] = useState(false);
-  const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(
-    null
-  );
+  const [updateResult, setUpdateResult] = useState<UpdateCheckResult | StoreUpdate | null>(null);
+  useEffect(() => {
+    if (typeof chrome === 'undefined' || chrome.runtime?.id !== storeId) return;
+    const event = chrome.runtime.onUpdateAvailable;
+    const ready = ({ version }: { version: string }) =>
+      setUpdateResult({ source: 'store', latestVersion: version, hasUpdate: true });
+    event.addListener(ready);
+    return () => event.removeListener(ready);
+  }, []);
   const [updateError, setUpdateError] = useState('');
   const handleCheckUpdate = async () => {
+    if (typeof chrome !== 'undefined' && chrome.runtime?.id === storeId) return;
     setUpdateChecking(true);
     setUpdateResult(null);
     setUpdateError('');
@@ -40,6 +50,23 @@ export function VersionPanel({
   const [backup, setBackup] = useState<'idle' | 'saving' | 'started' | 'failed'>('idle');
   const distribution = installationPackage();
   const currentId = typeof chrome !== 'undefined' ? chrome.runtime?.id : undefined;
+  if (currentId === storeId) {
+    return <section className="sync-section" aria-label="Atualização da extensão">
+      <div className="sync-status-card">
+        <strong>Versão instalada · v{extVersion}</strong>
+        <p className="field-hint">O Chrome atualiza o Tomo automaticamente pela Chrome Web Store quando você fecha a estante e o popup.</p>
+        <p className="field-hint font-data" style={{ overflowWrap:'anywhere', userSelect:'text' }}>ID · {currentId}</p>
+        {result && 'source' in result && <div className="sync-alert sync-alert--action" role="status">
+          <div className="sync-alert-head"><Sparkles size={16}/>Versão {result.latestVersion} pronta para instalar</div>
+          <p className="field-hint">Salve suas edições antes de recarregar a extensão.</p>
+          <button className="btn btn-primary btn-sm" type="button" onClick={() => void triggerExtensionReload()}>
+            <RotateCw size={15}/>Atualizar agora
+          </button>
+        </div>}
+      </div>
+    </section>;
+  }
+  if (result && 'source' in result) return null;
   const same = result?.latestVersion === extVersion;
 
   async function saveBackup() {

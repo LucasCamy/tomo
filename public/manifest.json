@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Tomo · Estante Visual de Links",
   "short_name": "Tomo",
-  "version": "2.12.1",
-  "description": "Organize leituras, mangas e referencias por abas com capa automatica offline, atalhos rapidos, menu de contexto, controle de capitulo e backup JSON.",
+  "version": "2.12.2",
+  "description": "Organize sites e mangás em estantes visuais, salve capas e acompanhe capítulos e leituras no Chrome.",
   "permissions": [
     "activeTab",
     "tabs",

@@ -1,5 +1,5 @@
 import { version as FALLBACK_EXTENSION_VERSION } from '../../package.json';
-import { stableId } from './extensionIds';
+import { stableId, storeId } from './extensionIds';
 
 export const GITHUB_RELEASES_PAGE =
   'https://github.com/LucasCamy/tomo/releases/latest';
@@ -77,6 +77,7 @@ export function sanitizeGitHubReleaseUrl(rawUrl: unknown): string | null {
 export function installationPackage(): 'instalar' | 'atualizar' | null {
   try {
     if (typeof chrome === 'undefined' || !chrome.runtime?.id) return null;
+    if (chrome.runtime.id === storeId) return null;
     if (chrome.runtime.id === stableId) return 'instalar';
     return chrome.runtime.getManifest().key ? null : 'atualizar';
   } catch {

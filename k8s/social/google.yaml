@@ -6,4 +6,4 @@ data:
   GOTRUE_DISABLE_SIGNUP: "false"
   GOTRUE_EXTERNAL_GOOGLE_ENABLED: "true"
   GOTRUE_EXTERNAL_GOOGLE_REDIRECT_URI: https://tomo.cloudlane.com.br/auth/v1/callback
-  GOTRUE_URI_ALLOW_LIST: "https://dimiioaaioepjhilifencdkphicimkah.chromiumapp.org/social,https://dbeeajlbgjoljicnnoekfbjoofiagfco.chromiumapp.org/social"
+  GOTRUE_URI_ALLOW_LIST: "https://dimiioaaioepjhilifencdkphicimkah.chromiumapp.org/social,https://dbeeajlbgjoljicnnoekfbjoofiagfco.chromiumapp.org/social,https://ifigphemkonogbpfppiccjcdlfdpbnnn.chromiumapp.org/social"
